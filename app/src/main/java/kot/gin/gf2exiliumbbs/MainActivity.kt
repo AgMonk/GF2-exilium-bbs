@@ -4,16 +4,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import kot.gin.gf2exiliumbbs.routes.HomeRoute
 import kot.gin.gf2exiliumbbs.routes.Route
+import kot.gin.gf2exiliumbbs.routes.SearchRoute
 import kot.gin.gf2exiliumbbs.ui.theme.GF2exiliumbbsTheme
 
 class MainActivity : ComponentActivity() {
@@ -24,27 +24,47 @@ class MainActivity : ComponentActivity() {
             GF2exiliumbbsTheme {
                 // 路由返回栈, 默认为 Home
                 val backStack = rememberNavBackStack(Route.Home)
-                // 配置路由
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    val modifier = Modifier.padding(innerPadding)
-                    NavDisplay(
-                        modifier = modifier,
-                        backStack = backStack,
-                        entryProvider = entryProvider {
-                            entry<Route.Home> { Greeting("Android1") }
-                            entry<Route.Configuration> { Greeting("Configuration") }
-                        }
-                    )
+                // 导航到某个页面
+                val onNav: (route: Route) -> Unit = fun(route) {
+                    backStack.add(route)
                 }
+                // 返回
+                val onBack: () -> Unit = fun() {
+                    backStack.removeLastOrNull()
+                }
+
+                // 配置路由
+                NavDisplay(
+                    backStack = backStack,
+                    onBack = onBack,
+                    entryProvider = entryProvider {
+                        entry<Route.Home> { HomeRoute(onNav = onNav) }
+                        entry<Route.Search> { SearchRoute(onNav = onNav) }
+                    },
+                    // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
+                    transitionSpec = {
+                        slideInHorizontally(
+                            initialOffsetX = { it -> it },
+                            animationSpec = tween(durationMillis = 500)
+                        ) togetherWith
+                                slideOutHorizontally(
+                                    targetOffsetX = { it -> -it },
+                                    animationSpec = tween(durationMillis = 500)
+                                )
+                    },
+                    // 后退操作预测动画
+                    predictivePopTransitionSpec = {
+                        slideInHorizontally(
+                            initialOffsetX = { -it / 2 },
+                            animationSpec = tween(durationMillis = 500)
+                        ) togetherWith
+                                slideOutHorizontally(
+                                    targetOffsetX = { it / 2 },
+                                    animationSpec = tween(durationMillis = 500)
+                                )
+                    },
+                )
             }
         }
     }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
 }

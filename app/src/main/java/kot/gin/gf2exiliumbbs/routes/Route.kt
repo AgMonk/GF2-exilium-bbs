@@ -14,5 +14,5 @@ sealed interface Route : NavKey {
     data object Home : Route
 
     @Serializable
-    data object Configuration : Route
+    data object Search : Route
 }
