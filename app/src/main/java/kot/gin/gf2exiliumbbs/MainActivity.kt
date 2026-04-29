@@ -11,9 +11,13 @@ import androidx.compose.animation.togetherWith
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import kot.gin.gf2exiliumbbs.routes.AccountRoute
 import kot.gin.gf2exiliumbbs.routes.HomeRoute
+import kot.gin.gf2exiliumbbs.routes.LoginRoute
+import kot.gin.gf2exiliumbbs.routes.MessageRoute
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.routes.SearchRoute
+import kot.gin.gf2exiliumbbs.routes.UserCenterRoute
 import kot.gin.gf2exiliumbbs.ui.theme.GF2exiliumbbsTheme
 
 class MainActivity : ComponentActivity() {
@@ -40,6 +44,10 @@ class MainActivity : ComponentActivity() {
                     entryProvider = entryProvider {
                         entry<Route.Home> { HomeRoute(onNav = onNav) }
                         entry<Route.Search> { SearchRoute(onNav = onNav) }
+                        entry<Route.UserCenter> { UserCenterRoute(it, onNav = onNav) }
+                        entry<Route.Account> { AccountRoute(onNav = onNav) }
+                        entry<Route.Login> { LoginRoute(onNav = onNav) }
+                        entry<Route.Message> { MessageRoute(onNav = onNav) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
                     transitionSpec = {

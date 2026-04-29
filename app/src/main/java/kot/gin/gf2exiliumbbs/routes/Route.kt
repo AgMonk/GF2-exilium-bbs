@@ -13,6 +13,34 @@ sealed interface Route : NavKey {
     @Serializable
     data object Home : Route
 
+    /**
+     * 搜索
+     */
     @Serializable
     data object Search : Route
+
+    /**
+     * 个人中心
+     */
+    @Serializable
+    data class UserCenter(val userId: Int) : Route {
+    }
+
+    /**
+     * 账号管理
+     */
+    @Serializable
+    data object Account : Route
+
+    /**
+     * 登录
+     */
+    @Serializable
+    data object Login : Route
+
+    /**
+     * 提醒消息
+     */
+    @Serializable
+    data object Message : Route
 }
