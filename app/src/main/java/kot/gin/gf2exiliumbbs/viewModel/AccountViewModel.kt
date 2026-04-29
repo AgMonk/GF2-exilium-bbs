@@ -4,6 +4,13 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
+import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.retrofit.callback.GF2Callback
+import kot.gin.retrofit.exception.GF2Exception
+import kot.gin.retrofit.parameter.login.LoginPwdForm
+import kot.gin.retrofit.repository.GF2BbsApiRepository
+import kot.gin.retrofit.repository.callback
+import kot.gin.retrofit.response.login.LoginResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -44,22 +51,33 @@ class AccountViewModel : ViewModel() {
     /**
      * 登录
      */
-    fun loginPwd(callback: () -> Unit = {}) {
+    fun loginPwd(callback: (LoginResult?) -> Unit = {}) {
         dLog("准备执行密码登录，账号：${username.value}")
 
-        // todo 延迟5秒模拟登录, 登录成功后回调
         loading.postValue(true)
-        Thread {
-            Thread.sleep(5000)
-            dLog("登录成功，账号：${username.value}")
-            // 设置状态
-            loading.postValue(false)
-            logged.postValue(true)
-            // 清空表单
-            username.postValue("")
-            password.postValue("")
-            viewModelScope.launch { callback() }
-        }.start()
+
+        GF2BbsApiRepository().loginApi.loginPwd(
+            LoginPwdForm(
+                username = username.value!!,
+                password = password.value!!,
+                pwdEncoded = false,
+            )
+        ).callback(object : GF2Callback<LoginResult.P>() {
+            override fun handleException(exception: GF2Exception) {
+                toast("${exception.code}: ${exception.message}")
+                loading.postValue(false)
+            }
+
+            override fun onSuccess(data: LoginResult.P?) {
+                // 设置状态
+                loading.postValue(false)
+                logged.postValue(true)
+                // 清空表单
+                username.postValue("")
+                password.postValue("")
+                callback(data?.account)
+            }
+        })
     }
 
     /**
@@ -79,7 +97,7 @@ class AccountViewModel : ViewModel() {
             // 清空表单
             username.postValue("")
             verifyCode.postValue("")
-            viewModelScope.launch { callback() }
+            callback()
         }.start()
     }
 
@@ -97,7 +115,7 @@ class AccountViewModel : ViewModel() {
             // 设置状态
             codeFetching.postValue(false)
             codeCanFetchCountDown.postValue(60)
-            viewModelScope.launch { callback() }
+            callback()
         }.start()
     }
 
