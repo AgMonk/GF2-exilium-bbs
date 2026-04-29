@@ -1,27 +1,44 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,7 +47,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kot.gin.gf2exiliumbbs.R
+import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 import kotlinx.coroutines.launch
 
 
@@ -42,27 +62,16 @@ import kotlinx.coroutines.launch
  * @constructor
  */
 data class PageState(
-    val name: String,
-    val icon: @Composable () -> Unit,
-    val content: @Composable () -> Unit
+    val name: String, val icon: @Composable () -> Unit, val content: @Composable () -> Unit
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeRoute(onNav: (Route) -> Unit) {
     val states = listOf(
-        PageState(
-            "日常",
-            { Icon(Icons.Rounded.DateRange, contentDescription = null) },
-            { Text("日常") }),
-        PageState(
-            "社区",
-            { Icon(Icons.Rounded.Home, contentDescription = null) },
-            { Text("社区") }),
-        PageState(
-            "设置",
-            { Icon(Icons.Rounded.Settings, contentDescription = null) },
-            { Text("设置") }),
+        PageState("日常", { Icon(Icons.Rounded.DateRange, contentDescription = null) }, { Text("日常") }),
+        PageState("社区", { Icon(Icons.Rounded.Home, contentDescription = null) }, { Text("社区") }),
+        PageState("设置", { Icon(Icons.Rounded.Settings, contentDescription = null) }, { Text("设置") }),
     )
     // 选中的index
     var selectedIndex by remember { mutableIntStateOf(1) }
@@ -76,58 +85,130 @@ fun HomeRoute(onNav: (Route) -> Unit) {
         }
     }
     // 界面
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(text = stringResource(R.string.app_name)) },
-                // todo 右侧菜单按钮
-                actions = {
-                    //todo 打开链接按钮
-                    //todo 提醒消息
-                    IconButton(onClick = { onNav(Route.Search) }) {
-                        Icon(imageVector = Icons.Filled.Search, contentDescription = "搜索")
-                    }
-                },
-                // todo 左侧菜单按钮
-                navigationIcon = {
-                    IconButton(onClick = {
-                        //todo 打开侧边栏
-                    }) {
-                        Icon(imageVector = Icons.Filled.Person, contentDescription = "用户按钮")
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    ModalNavigationDrawer(
+        drawerContent = { DrawerContent(onNav = onNav) }, drawerState = drawerState
+    ) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(), topBar = {
+                CenterAlignedTopAppBar(
+                    title = { Text(text = stringResource(R.string.app_name)) },
+                    // todo 右侧菜单按钮
+                    actions = {
+                        //todo 打开链接按钮
+                        //todo 提醒消息
+                        IconButton(onClick = { onNav(Route.Search) }) {
+                            Icon(imageVector = Icons.Filled.Search, contentDescription = "搜索")
+                        }
+                    },
+                    // 左侧菜单按钮，控制抽屉开关
+                    navigationIcon = {
+                        IconButton(onClick = {
+                            coroutineScope.launch { drawerState.apply { if (isClosed) open() else close() } }
+                        }) {
+                            Icon(imageVector = Icons.Filled.Person, contentDescription = "用户按钮")
+                        }
+                    })
+            },
+            // 底部导航栏
+            bottomBar = {
+                NavigationBar {
+                    states.forEachIndexed { index, state ->
+                        NavigationBarItem(
+                            // 按钮名称
+                            label = { Text(state.name) },
+                            // 按钮是否已选中，根据按钮序号与 selectedIndex 是否一致来决定
+                            selected = selectedIndex == index,
+                            // 点击按钮时的操作，通过 pagerState 切换页面
+                            onClick = { coroutineScope.launch { pagerState.scrollToPage(index) } },
+                            // 按钮的icon
+                            icon = state.icon,
+                        )
                     }
                 }
-            )
-        },
-        // 底部导航栏
-        bottomBar = {
-            NavigationBar {
-                states.forEachIndexed { index, state ->
-                    NavigationBarItem(
-                        // 按钮名称
-                        label = { Text(state.name) },
-                        // 按钮是否已选中，根据按钮序号与 selectedIndex 是否一致来决定
-                        selected = selectedIndex == index,
-                        // 点击按钮时的操作，通过 pagerState 切换页面
-                        onClick = { coroutineScope.launch { pagerState.scrollToPage(index) } },
-                        // 按钮的icon
-                        icon = state.icon,
-                    )
-                }
+            }) { innerPadding ->
+            // 横向分页器
+            HorizontalPager(
+                state = pagerState, modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxHeight(), verticalAlignment = Alignment.Top
+            ) {
+                // 根据当前页数，展示对应页的正文内容
+                    page ->
+                states[page].content()
             }
         }
-    ) { innerPadding ->
-        // 横向分页器
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxHeight(),
-            verticalAlignment = Alignment.Top
-        ) {
-            // 根据当前页数，展示对应页的正文内容
-                page ->
-            states[page].content()
-        }
     }
+}
+
+/**
+ * 左侧抽屉内容：用户头像、个人中心，账号管理、提醒消息
+ */
+@Composable
+fun DrawerContent(onNav: (Route) -> Unit) {
+    val accountViewModel: AccountViewModel = viewModel()
+    fun routeUserCenter(userId: Int) = onNav(Route.UserCenter(userId))
+    fun routeLogin() = onNav(Route.Login)
+    fun routeAccount() = onNav(Route.Account)
+    fun routeMessage() = onNav(Route.Message)
+    // 登录状态
+    val logged by accountViewModel.logged.observeAsState(false)
+
+    ModalDrawerSheet(modifier = Modifier.requiredWidth(240.dp), content = {
+        // 纵向排列
+        Column {
+            // todo 当前用户头像和昵称
+//            Box(modifier = Modifier.fillMaxWidth()) {
+//                userInfoState.value?.apply {
+//                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
+//                        .fillMaxWidth()
+//                        .clickable {
+//                            onNavigateToUserCenter(UserCenterRoute(uid))
+//                        }) {
+//                        AsyncImage(model = avatar, contentDescription = null, modifier = Modifier
+//                            .clip(CircleShape)
+//                            .size(120.dp))
+//                        Text(nickName, modifier = Modifier.padding(16.dp))
+//                    }
+//                } ?:
+            // 无用户信息 显示占位头像 点击打开对话框登录
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { routeLogin() }) {
+                Icon(imageVector = Icons.Filled.Person, contentDescription = "占位头像", modifier = Modifier.size(120.dp))
+                Text("点击登录", modifier = Modifier.padding(16.dp))
+            }
+        }
+        // 横向分割线
+        HorizontalDivider(Modifier.height(2.dp))
+
+        // 登录后显示
+        if (logged) {
+            NavigationDrawerItem(
+                icon = { Icon(imageVector = Icons.Filled.Person, contentDescription = "个人中心") },
+                label = { Text("个人中心") },
+                selected = false,
+                onClick = { routeUserCenter(1) })
+            NavigationDrawerItem(icon = { Icon(imageVector = Icons.Filled.Email, contentDescription = "消息") }, label = {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("消息")
+                    //todo 未读消息数
+//                unreadCountState.value?.total()?.takeIf { it > 0 }
+//                    ?.also { total -> Badge(content = { Text(total.toString()) }) }
+                }
+            }, selected = false, onClick = { routeMessage() })
+        }
+
+        NavigationDrawerItem(icon = {
+            Icon(
+                imageVector = Icons.Filled.AccountBox, contentDescription = "账号管理"
+            )
+        }, label = { Text("账号管理") }, selected = false, onClick = { routeAccount() })
+
+    })
 }

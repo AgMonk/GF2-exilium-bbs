@@ -2,11 +2,25 @@ package kot.gin.gf2exiliumbbs.app
 
 import android.app.Application
 import android.util.Log
+import android.widget.Toast
 
 class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
 
+
+
+
+
+
+
+
+        INSTANCE = this
+    }
 
     companion object {
+        lateinit var INSTANCE: App
+
         /**
          * debug日志，将简单类名作为TAG
          */
@@ -20,5 +34,11 @@ class App : Application() {
         fun Any.iLog(msg: String) {
             Log.i(this.javaClass.simpleName, msg)
         }
+
+        fun Any.toast(message: String) {
+            dLog(message)
+            Toast.makeText(INSTANCE, message, Toast.LENGTH_SHORT).show()
+        }
+
     }
 }

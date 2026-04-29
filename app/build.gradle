@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     id 'org.jetbrains.kotlin.plugin.serialization' version '2.3.20'
+    id 'kotlin-parcelize'
+    id 'com.google.devtools.ksp'
 }
 
 android {
@@ -20,6 +22,11 @@ android {
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        //指定room.schemaLocation生成的文件路径  处理Room 警告 Schema export Error
+        ksp {
+            arg('room.schemaLocation', "$projectDir/schemas")
+        }
     }
 
     buildTypes {
@@ -63,4 +70,15 @@ dependencies {
 
     // Material Design 3 Icons
     implementation "androidx.compose.material:material-icons-extended"
+
+    // room 数据库
+    implementation "androidx.room:room-runtime:2.6.1"
+    annotationProcessor "androidx.room:room-compiler:2.6.1"
+    ksp "androidx.room:room-compiler:2.6.1"
+
+    // 论坛API
+    implementation "kot.gin.retrofit:api-gf2bbs-exilium:0.0.1"
+
+    // live-data
+    implementation "androidx.compose.runtime:runtime-livedata"
 }

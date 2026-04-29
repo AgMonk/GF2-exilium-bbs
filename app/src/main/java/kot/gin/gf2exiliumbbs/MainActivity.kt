@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
                         entry<Route.Search> { SearchRoute(onNav = onNav) }
                         entry<Route.UserCenter> { UserCenterRoute(it, onNav = onNav) }
                         entry<Route.Account> { AccountRoute(onNav = onNav) }
-                        entry<Route.Login> { LoginRoute(onNav = onNav) }
+                        entry<Route.Login> { LoginRoute(onBack = onBack) }
                         entry<Route.Message> { MessageRoute(onNav = onNav) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
