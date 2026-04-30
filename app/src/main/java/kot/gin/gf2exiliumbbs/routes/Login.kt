@@ -86,9 +86,7 @@ private fun Password(onBack: () -> Unit) {
             // 软键盘为密码键盘
             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Password),
             label = { Text("密码") })
-
         Spacer(Modifier.height(16.dp))
-
         if (loading) {
             CircularProgressIndicator(modifier = Modifier.size(32.dp))
         } else {
@@ -136,18 +134,15 @@ private fun VerifyCode(onBack: () -> Unit) {
                     }
                 },
                 label = { Text("验证码") })
-
             Spacer(Modifier.height(16.dp))
-
             if (loading) {
+                // Loading动画
                 CircularProgressIndicator(modifier = Modifier.size(32.dp))
             } else {
+                // 登录和验证码按钮
                 Row {
                     Button(enabled = username.isNotEmpty() && verifyCode.isNotEmpty(), onClick = {
-                        accountViewModel.loginCode {
-                            toast("登录成功")
-                            onBack()
-                        }
+                        accountViewModel.loginCode { onBack() }
                     }) {
                         Text("登录")
                     }

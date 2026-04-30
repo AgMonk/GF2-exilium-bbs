@@ -5,8 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.retrofit.api.LoginApi
 import kot.gin.retrofit.callback.GF2Callback
 import kot.gin.retrofit.exception.GF2Exception
+import kot.gin.retrofit.parameter.login.FetchCodeForm
+import kot.gin.retrofit.parameter.login.LoginCodeForm
 import kot.gin.retrofit.parameter.login.LoginPwdForm
 import kot.gin.retrofit.repository.GF2BbsApiRepository
 import kot.gin.retrofit.repository.async
@@ -38,6 +41,8 @@ class AccountViewModel : ViewModel() {
     val codeFetching = MutableLiveData(false)
     val codeCanFetchCountDown = MutableLiveData(0)
 
+    private fun api(): LoginApi = GF2BbsApiRepository().loginApi
+
     private fun startTimer() {
         viewModelScope.launch {
             while (true) {
@@ -49,75 +54,97 @@ class AccountViewModel : ViewModel() {
     }
 
     /**
-     * 登录
+     * 登录成功的统一回调
      */
-    fun loginPwd(callback: (LoginResult?) -> Unit = {}) {
-        dLog("准备执行密码登录，账号：${username.value}")
-
-        loading.postValue(true)
-
-        GF2BbsApiRepository().loginApi.loginPwd(
-            LoginPwdForm(
-                username = username.value!!,
-                password = password.value!!,
-                pwdEncoded = false,
-            )
-        ).async(object : GF2Callback<LoginResult.P>() {
+    private fun <T> loginCallback(form: T, callback: (LoginResult?) -> Unit = {}): GF2Callback<LoginResult.P> {
+        return object : GF2Callback<LoginResult.P>() {
             override fun handleException(exception: GF2Exception) {
-                toast("请求异常(${exception.code}): ${exception.message}", TAG)
+                handleGF2Exception(exception)
                 loading.postValue(false)
             }
 
             override fun onSuccess(data: LoginResult.P?) {
+                dLog("登录成功，账号：${username.value}", TAG)
                 toast("登录成功", TAG)
                 // 设置状态
                 loading.postValue(false)
                 logged.postValue(true)
+
+                if (form is LoginPwdForm) {
+                    dLog("密码登录成功, 保存到数据库：用户名、密码、token", TAG)
+                    //todo
+                }
+                if (form is LoginCodeForm) {
+                    dLog("验证码登录成功, 保存到数据库：用户名、token", TAG)
+                    //todo
+                }
+
                 // 清空表单
                 username.postValue("")
                 password.postValue("")
+                verifyCode.postValue("")
+
+
                 callback(data?.account)
+
             }
-        })
+        }
+    }
+
+    /**
+     * 登录
+     */
+    fun loginPwd(callback: (LoginResult?) -> Unit = {}) {
+        val un = username.value?.takeIf { it.isNotEmpty() } ?: return
+        val pwd = password.value?.takeIf { it.isNotEmpty() } ?: return
+        dLog("准备执行密码登录，账号：${un}")
+        loading.postValue(true)
+        val form = LoginPwdForm(un, pwd, false)
+        api().loginPwd(form).async(loginCallback(form, callback))
     }
 
     /**
      * 使用验证码登录
      */
-    fun loginCode(callback: () -> Unit = {}) {
+    fun loginCode(callback: (LoginResult?) -> Unit = {}) {
+        val phone = username.value?.takeIf { it.isNotEmpty() } ?: return
+        val code = verifyCode.value?.takeIf { it.isNotEmpty() } ?: return
         dLog("准备执行验证码登录，账号：${username.value}")
-
-        // todo 延迟5秒模拟登录, 登录成功后回调
         loading.postValue(true)
-        Thread {
-            Thread.sleep(5000)
-            dLog("登录成功，账号：${username.value}")
-            // 设置状态
-            loading.postValue(false)
-            logged.postValue(true)
-            // 清空表单
-            username.postValue("")
-            verifyCode.postValue("")
-            callback()
-        }.start()
+        val form = LoginCodeForm(phone, code)
+        api().loginCode(form).async(loginCallback(form, callback))
     }
 
     /**
      * 获取验证码
      */
     fun fetchCode(callback: () -> Unit = {}) {
-        dLog("准备获取验证码，手机：${username.value}")
-
-        // todo 延迟5秒模拟
+        val phone = username.value ?: return
+        dLog("准备获取验证码，手机：${phone}")
+        // 正则校验手机合法性
+        if (!phone.matches(Regex("^1[3456789]\\d{9}$"))) {
+            toast("手机号不合法")
+            return
+        }
         codeFetching.postValue(true)
-        Thread {
-            Thread.sleep(5000)
-            dLog("验证码获取成功，账号：${username.value}")
-            // 设置状态
-            codeFetching.postValue(false)
-            codeCanFetchCountDown.postValue(60)
-            callback()
-        }.start()
+        api().fetchCode(FetchCodeForm(phone)).async(object : GF2Callback<Void>() {
+            override fun handleException(exception: GF2Exception) {
+                handleGF2Exception(exception)
+                codeFetching.postValue(false)
+            }
+
+            override fun onSuccess(data: Void?) {
+                dLog("验证码获取成功，手机：${phone}", TAG)
+                codeFetching.postValue(false)
+                //开始倒数
+                codeCanFetchCountDown.postValue(60)
+                callback()
+            }
+        })
+    }
+
+    fun handleGF2Exception(exception: GF2Exception) {
+        toast("请求异常(${exception.code}): ${exception.message}")
     }
 
     companion object {
