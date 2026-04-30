@@ -155,7 +155,7 @@ class AccountViewModel : ViewModel() {
         }
     }
 
-    private fun <T> handleLoginResult(result: LoginResult?, enable: Boolean, form: T) {
+    private suspend fun <T> handleLoginResult(result: LoginResult?, enable: Boolean, form: T) {
         if (result == null) {
             toast("登录失败: 请求响应为空")
             return
@@ -177,13 +177,14 @@ class AccountViewModel : ViewModel() {
         // 设置该用户为当前账号
         if (enable) {
             dao.updateEnableByUid(result.uid)
-            currentUid.postValue(result.uid)
+            refreshAccount()
         }
 
         // 清空表单
         username.postValue("")
         password.postValue("")
         verifyCode.postValue("")
+
     }
 
     fun handleGF2Exception(exception: GF2Exception) {

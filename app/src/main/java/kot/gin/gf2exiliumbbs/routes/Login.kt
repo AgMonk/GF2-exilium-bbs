@@ -94,7 +94,10 @@ private fun Password(onBack: () -> Unit, enable: Boolean) {
             CircularProgressIndicator(modifier = Modifier.size(32.dp))
         } else {
             Button(enabled = username.isNotEmpty() && password.isNotEmpty(), onClick = {
-                coroutineScope.launch { accountViewModel.loginPwd(enable) }
+                coroutineScope.launch {
+                    accountViewModel.loginPwd(enable)
+                    onBack()
+                }
             }) {
                 Text("登录")
             }
@@ -146,7 +149,10 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
                 // 登录和验证码按钮
                 Row {
                     Button(enabled = username.isNotEmpty() && verifyCode.isNotEmpty(), onClick = {
-                        coroutineScope.launch { accountViewModel.loginCode(enable) }
+                        coroutineScope.launch {
+                            accountViewModel.loginCode(enable)
+                            onBack()
+                        }
                     }) {
                         Text("登录")
                     }

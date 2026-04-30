@@ -161,17 +161,16 @@ fun DrawerContent(onNav: (Route) -> Unit) {
     val nickname by accountViewModel.nickname.observeAsState("")
 
     ModalDrawerSheet(modifier = Modifier.requiredWidth(240.dp), content = {
-        val uid = currentUid
         // 纵向排列
         Column {
             //  当前用户头像和昵称
             Box(modifier = Modifier.fillMaxWidth()) {
-                if (uid != null) {
+                if (currentUid != null) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                routeUserCenter(uid)
+                                routeUserCenter(currentUid!!)
                             }) {
                         AsyncImage(
                             model = avatar, contentDescription = null, modifier = Modifier
@@ -196,12 +195,12 @@ fun DrawerContent(onNav: (Route) -> Unit) {
         HorizontalDivider(Modifier.height(2.dp))
 
         // 登录后显示
-        if (uid != null) {
+        if (currentUid != null) {
             NavigationDrawerItem(
                 icon = { Icon(imageVector = Icons.Filled.Person, contentDescription = "个人中心") },
                 label = { Text("个人中心") },
                 selected = false,
-                onClick = { routeUserCenter(uid) })
+                onClick = { routeUserCenter(currentUid!!) })
             NavigationDrawerItem(icon = { Icon(imageVector = Icons.Filled.Email, contentDescription = "消息") }, label = {
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
