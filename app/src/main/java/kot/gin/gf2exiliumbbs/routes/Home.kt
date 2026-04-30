@@ -52,7 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 import kotlinx.coroutines.launch

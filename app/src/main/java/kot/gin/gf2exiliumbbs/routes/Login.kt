@@ -22,6 +22,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -32,10 +33,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginRoute(route: Route.Login, onBack: () -> Unit) {
@@ -56,6 +58,7 @@ private fun Password(onBack: () -> Unit, enable: Boolean) {
     val username by accountViewModel.username.observeAsState("")
     val password by accountViewModel.password.observeAsState("")
     val loading by accountViewModel.loading.observeAsState(false)
+    val coroutineScope = rememberCoroutineScope()
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -91,7 +94,7 @@ private fun Password(onBack: () -> Unit, enable: Boolean) {
             CircularProgressIndicator(modifier = Modifier.size(32.dp))
         } else {
             Button(enabled = username.isNotEmpty() && password.isNotEmpty(), onClick = {
-                accountViewModel.loginPwd(enable = enable) { onBack() }
+                coroutineScope.launch { accountViewModel.loginPwd(enable) }
             }) {
                 Text("登录")
             }
@@ -112,6 +115,7 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
         val loading by accountViewModel.loading.observeAsState(false)
         val codeFetching by accountViewModel.codeFetching.observeAsState(false)
         val codeCanFetchCountDown by accountViewModel.codeCanFetchCountDown.observeAsState(0)
+        val coroutineScope = rememberCoroutineScope()
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -142,15 +146,13 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
                 // 登录和验证码按钮
                 Row {
                     Button(enabled = username.isNotEmpty() && verifyCode.isNotEmpty(), onClick = {
-                        accountViewModel.loginCode(enable = enable) { onBack() }
+                        coroutineScope.launch { accountViewModel.loginCode(enable) }
                     }) {
                         Text("登录")
                     }
                     Spacer(Modifier.width(8.dp))
                     Button(enabled = codeCanFetchCountDown <= 0, onClick = {
-                        accountViewModel.fetchCode {
-                            toast("获取验证码成功")
-                        }
+                        coroutineScope.launch { accountViewModel.fetchCode() }
                     }) {
                         if (codeFetching) {
                             Text("获取中...")

@@ -64,7 +64,7 @@ class App : Application() {
          * 使用示例：
          * val result = api.loginPwd(form).awaitSuspend()
          */
-        suspend fun <T> GF2Call<T>.awaitSuspend(): T {
+        suspend fun <T> GF2Call<T>.awaitSuspend(): T? {
             return suspendCancellableCoroutine { continuation ->
                 continuation.invokeOnCancellation {
                     cancel()
@@ -76,7 +76,7 @@ class App : Application() {
                     }
 
                     override fun onSuccess(data: T?) {
-                        continuation.resume(data!!)
+                        continuation.resume(data)
                     }
                 })
             }

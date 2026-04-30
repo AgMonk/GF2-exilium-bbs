@@ -22,16 +22,22 @@ class Repo {
 
     companion object {
         /**
-         * 获取网页请求API
+         * 获取匿名网页请求API
+         */
+        fun anon() = GF2BbsApiRepository(logInterceptor = GF2LogInterceptor())
+
+        /**
+         * 获取当前账号的网页请求API
          */
         suspend fun get(): GF2BbsApiRepository {
+            val anon = anon()
             val interceptor = GF2LogInterceptor()
             // 查询是否有启用状态的账号 如果不存在则返回匿名repo
             val dao = INSTANCE.database.accountDao()
             val account = dao.findEnable()
             if (account == null) {
                 toast("当前无启用账号, 使用匿名访问")
-                return GF2BbsApiRepository(logInterceptor = interceptor)
+                return anon
             }
 
             // 账号存在，获取token，如果Token无效则返回匿名repo
@@ -39,7 +45,7 @@ class Repo {
             val authToken = AuthToken.fromToken(token)
             if (authToken == null) {
                 toast("当前用户Token无效, 请重新登录: ${account.username}")
-                return GF2BbsApiRepository(logInterceptor = interceptor)
+                return anon
             }
             val username = account.username
             val password = account.password
@@ -64,15 +70,15 @@ class Repo {
             } else {
                 // token 已过期，如果密码为空则返回匿名repo
                 if (password.isEmpty()) {
-                    toast("当前用户Token无效, 请重新登录: ${account.username}")
-                    return GF2BbsApiRepository(logInterceptor = interceptor)
+                    toast("当前用户Token已过期, 请重新登录: ${account.username}")
+                    return anon
                 }
                 // 密码非空，执行同步请求更新token
                 try {
-                    val newToken = fetchToken(username, password).awaitSuspend().account.token
-                    if (newToken.isEmpty()) {
+                    val newToken = fetchToken(username, password).awaitSuspend()?.account?.token
+                    if (newToken.isNullOrEmpty()) {
                         toast("自动更新Token失败, 请重新登录: ${account.username}")
-                        return GF2BbsApiRepository(logInterceptor = interceptor)
+                        return anon
                     }
                     // token获取成功，更新数据库，返回已登录repo
                     dao.updateTokenByUid(account.uid, newToken)
@@ -80,7 +86,7 @@ class Repo {
                 } catch (e: Exception) {
                     dLog("自动更新Token失败: ${e.message}")
                     toast("自动更新Token失败, 请重新登录: ${account.username}")
-                    return GF2BbsApiRepository(logInterceptor = interceptor)
+                    return anon
                 }
             }
         }
