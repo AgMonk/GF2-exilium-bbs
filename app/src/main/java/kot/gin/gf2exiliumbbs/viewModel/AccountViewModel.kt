@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.gf2exiliumbbs.network.interceptor.GF2LogInterceptor
 import kot.gin.retrofit.api.LoginApi
 import kot.gin.retrofit.callback.GF2Callback
 import kot.gin.retrofit.exception.GF2Exception
@@ -41,7 +42,7 @@ class AccountViewModel : ViewModel() {
     val codeFetching = MutableLiveData(false)
     val codeCanFetchCountDown = MutableLiveData(0)
 
-    private fun api(): LoginApi = GF2BbsApiRepository().loginApi
+    private fun api(): LoginApi = GF2BbsApiRepository(logInterceptor = GF2LogInterceptor()).loginApi
 
     private fun startTimer() {
         viewModelScope.launch {
