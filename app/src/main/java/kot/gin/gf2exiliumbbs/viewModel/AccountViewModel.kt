@@ -9,7 +9,7 @@ import kot.gin.retrofit.callback.GF2Callback
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.login.LoginPwdForm
 import kot.gin.retrofit.repository.GF2BbsApiRepository
-import kot.gin.retrofit.repository.callback
+import kot.gin.retrofit.repository.async
 import kot.gin.retrofit.response.login.LoginResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -62,13 +62,14 @@ class AccountViewModel : ViewModel() {
                 password = password.value!!,
                 pwdEncoded = false,
             )
-        ).callback(object : GF2Callback<LoginResult.P>() {
+        ).async(object : GF2Callback<LoginResult.P>() {
             override fun handleException(exception: GF2Exception) {
-                toast("${exception.code}: ${exception.message}")
+                toast("请求异常(${exception.code}): ${exception.message}", TAG)
                 loading.postValue(false)
             }
 
             override fun onSuccess(data: LoginResult.P?) {
+                toast("登录成功", TAG)
                 // 设置状态
                 loading.postValue(false)
                 logged.postValue(true)
@@ -119,4 +120,7 @@ class AccountViewModel : ViewModel() {
         }.start()
     }
 
+    companion object {
+        val TAG = AccountViewModel::class.simpleName
+    }
 }

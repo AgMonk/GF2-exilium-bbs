@@ -10,8 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -20,6 +24,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -55,18 +62,25 @@ private fun Password(onBack: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         // 用户名输入框
-        TextField(
-            value = username,
-            onValueChange = { accountViewModel.username.postValue(it) },
-            label = { Text("手机 或 邮箱") },
-            // 软键盘右下角按钮为“下一个”
-            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Next)
-        )
+        UsernameField("手机 或 邮箱")
         Spacer(Modifier.height(4.dp))
         // 密码输入框
         TextField(
             value = password,
             onValueChange = { accountViewModel.password.postValue(it) },
+            trailingIcon = {
+                if (password.isNotEmpty()) {
+                    IconButton(onClick = {
+                        accountViewModel.password.postValue("")
+                    }) {
+                        Icon(Icons.Default.Clear, contentDescription = "清空")
+                    }
+                }
+            },
+            // 适配密码管理器
+            modifier = Modifier.semantics {
+                contentType = ContentType.Password
+            },
             // 密码替换为 * 号
             visualTransformation = PasswordVisualTransformation(),
             // 软键盘为密码键盘
@@ -79,10 +93,7 @@ private fun Password(onBack: () -> Unit) {
             CircularProgressIndicator(modifier = Modifier.size(32.dp))
         } else {
             Button(enabled = username.isNotEmpty() && password.isNotEmpty(), onClick = {
-                accountViewModel.loginPwd {
-                    toast("登录成功")
-                    onBack()
-                }
+                accountViewModel.loginPwd { onBack() }
             }) {
                 Text("登录")
             }
@@ -109,21 +120,21 @@ private fun VerifyCode(onBack: () -> Unit) {
             verticalArrangement = Arrangement.Center,
         ) {
             // 用户名输入框
-            TextField(
-                value = username,
-                onValueChange = { accountViewModel.username.postValue(it) },
-                label = { Text("手机") },
-                keyboardOptions = KeyboardOptions.Default.copy(
-                    // 软键盘右下角按钮为“下一个”
-                    imeAction = ImeAction.Next,
-                    keyboardType = KeyboardType.Phone
-                )
-            )
+            UsernameField("手机")
             Spacer(Modifier.height(4.dp))
-            // 密码输入框
+            // 验证码输入框
             TextField(
                 value = verifyCode,
                 onValueChange = { accountViewModel.verifyCode.postValue(it) },
+                trailingIcon = {
+                    if (verifyCode.isNotEmpty()) {
+                        IconButton(onClick = {
+                            accountViewModel.verifyCode.postValue("")
+                        }) {
+                            Icon(Icons.Default.Clear, contentDescription = "清空")
+                        }
+                    }
+                },
                 label = { Text("验证码") })
 
             Spacer(Modifier.height(16.dp))
@@ -158,4 +169,33 @@ private fun VerifyCode(onBack: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun UsernameField(label: String) {
+    val accountViewModel: AccountViewModel = viewModel()
+    val username by accountViewModel.username.observeAsState("")
+
+    // 用户名输入框
+    TextField(
+        value = username,
+        onValueChange = { accountViewModel.username.postValue(it) },
+        label = { Text(label) },
+        trailingIcon = {
+            if (username.isNotEmpty()) {
+                IconButton(onClick = { accountViewModel.username.postValue("") }) {
+                    Icon(Icons.Default.Clear, contentDescription = "清空")
+                }
+            }
+        },
+        keyboardOptions = KeyboardOptions.Default.copy(
+            // 软键盘右下角按钮为“下一个”
+            imeAction = ImeAction.Next,
+            keyboardType = KeyboardType.Phone
+        ),
+        // 适配密码管理器
+        modifier = Modifier.semantics {
+            contentType = ContentType.Username
+        }
+    )
 }

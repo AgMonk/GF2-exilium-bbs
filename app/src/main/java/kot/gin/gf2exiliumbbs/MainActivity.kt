@@ -33,20 +33,20 @@ class MainActivity : ComponentActivity() {
                     backStack.add(route)
                 }
                 // 返回
-                val onBack: () -> Unit = fun() {
-                    backStack.removeLastOrNull()
+                val onBack: (route: Route) -> Unit = fun(route: Route) {
+                    // 如果当前页面就是要返回的页面，则删除，防止执行回调前手动退出后回调重复退出
+                    if (backStack.lastOrNull() == route) backStack.removeLastOrNull()
                 }
 
                 // 配置路由
                 NavDisplay(
                     backStack = backStack,
-                    onBack = onBack,
                     entryProvider = entryProvider {
                         entry<Route.Home> { HomeRoute(onNav = onNav) }
                         entry<Route.Search> { SearchRoute(onNav = onNav) }
                         entry<Route.UserCenter> { UserCenterRoute(it, onNav = onNav) }
                         entry<Route.Account> { AccountRoute(onNav = onNav) }
-                        entry<Route.Login> { LoginRoute(onBack = onBack) }
+                        entry<Route.Login> { LoginRoute(onBack = { onBack(it) }) }
                         entry<Route.Message> { MessageRoute(onNav = onNav) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出

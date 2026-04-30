@@ -27,19 +27,19 @@ class App : Application() {
         /**
          * debug日志，将简单类名作为TAG
          */
-        fun Any.dLog(msg: String) {
-            Log.d(this.javaClass.simpleName, msg)
+        fun Any.dLog(msg: String, tag: String? = null) {
+            Log.d(tag ?: this.javaClass.simpleName, msg)
         }
 
         /**
          * info日志，将简单类名作为TAG
          */
-        fun Any.iLog(msg: String) {
-            Log.i(this.javaClass.simpleName, msg)
+        fun Any.iLog(msg: String, tag: String? = null) {
+            Log.i(tag ?: this.javaClass.simpleName, msg)
         }
 
-        fun Any.toast(message: String) {
-            dLog(message)
+        fun Any.toast(message: String, tag: String? = null) {
+            dLog(message, tag)
             mainHandler.post {
                 Toast.makeText(INSTANCE, message, Toast.LENGTH_SHORT).show()
             }
