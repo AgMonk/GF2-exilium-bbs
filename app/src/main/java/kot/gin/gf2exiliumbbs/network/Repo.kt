@@ -1,6 +1,7 @@
 package kot.gin.gf2exiliumbbs.network
 
 import kot.gin.gf2exiliumbbs.app.App.Companion.INSTANCE
+import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.iLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
@@ -10,7 +11,6 @@ import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.login.LoginPwdForm
 import kot.gin.retrofit.repository.GF2BbsApiRepository
 import kot.gin.retrofit.repository.async
-import kot.gin.retrofit.repository.await
 import kot.gin.retrofit.response.login.AuthToken
 import kot.gin.retrofit.response.login.LoginResult
 import java.time.ZonedDateTime
@@ -59,7 +59,7 @@ class Repo {
                         }
                     })
                 }
-
+                dLog("Token有效, 返回已登录repo")
                 return GF2BbsApiRepository(token = account.token, logInterceptor = interceptor)
             } else {
                 // token 已过期，如果密码为空则返回匿名repo
@@ -69,8 +69,8 @@ class Repo {
                 }
                 // 密码非空，执行同步请求更新token
                 try {
-                    val newToken = fetchToken(username, password).await()?.account?.token
-                    if (newToken.isNullOrEmpty()) {
+                    val newToken = fetchToken(username, password).awaitSuspend().account.token
+                    if (newToken.isEmpty()) {
                         toast("自动更新Token失败, 请重新登录: ${account.username}")
                         return GF2BbsApiRepository(logInterceptor = interceptor)
                     }

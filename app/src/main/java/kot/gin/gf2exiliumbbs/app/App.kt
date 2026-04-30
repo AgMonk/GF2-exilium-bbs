@@ -7,6 +7,12 @@ import android.util.Log
 import android.widget.Toast
 import androidx.room.Room
 import kot.gin.gf2exiliumbbs.database.GF2Database
+import kot.gin.retrofit.callback.GF2Callback
+import kot.gin.retrofit.exception.GF2Exception
+import kot.gin.retrofit.repository.GF2Call
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class App : Application() {
     lateinit var database: GF2Database
@@ -52,5 +58,28 @@ class App : Application() {
             }
         }
 
+        /**
+         * 将 Retrofit Call 转换为 suspend 函数
+         *
+         * 使用示例：
+         * val result = api.loginPwd(form).awaitSuspend()
+         */
+        suspend fun <T> GF2Call<T>.awaitSuspend(): T {
+            return suspendCancellableCoroutine { continuation ->
+                continuation.invokeOnCancellation {
+                    cancel()
+                }
+
+                enqueue(object : GF2Callback<T>() {
+                    override fun handleException(exception: GF2Exception) {
+                        continuation.resumeWithException(exception)
+                    }
+
+                    override fun onSuccess(data: T?) {
+                        continuation.resume(data!!)
+                    }
+                })
+            }
+        }
     }
 }

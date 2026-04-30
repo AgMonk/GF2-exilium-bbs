@@ -38,12 +38,12 @@ import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 
 @Composable
-fun LoginRoute(onBack: () -> Unit) {
+fun LoginRoute(route: Route.Login, onBack: () -> Unit) {
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         TabRowPager(
             listOf(
-                TabInfo("密码登录") { Password(onBack = onBack) },
-                TabInfo("验证码登录") { VerifyCode(onBack = onBack) },
+                TabInfo("密码登录") { Password(onBack = onBack, enable = route.enable) },
+                TabInfo("验证码登录") { VerifyCode(onBack = onBack, enable = route.enable) },
             ),
             tabsAtBottom = true, modifier = Modifier.padding(innerPadding)
         )
@@ -51,7 +51,7 @@ fun LoginRoute(onBack: () -> Unit) {
 }
 
 @Composable
-private fun Password(onBack: () -> Unit) {
+private fun Password(onBack: () -> Unit, enable: Boolean) {
     val accountViewModel: AccountViewModel = viewModel()
     val username by accountViewModel.username.observeAsState("")
     val password by accountViewModel.password.observeAsState("")
@@ -91,7 +91,7 @@ private fun Password(onBack: () -> Unit) {
             CircularProgressIndicator(modifier = Modifier.size(32.dp))
         } else {
             Button(enabled = username.isNotEmpty() && password.isNotEmpty(), onClick = {
-                accountViewModel.loginPwd { onBack() }
+                accountViewModel.loginPwd(enable = enable) { onBack() }
             }) {
                 Text("登录")
             }
@@ -100,7 +100,7 @@ private fun Password(onBack: () -> Unit) {
 }
 
 @Composable
-private fun VerifyCode(onBack: () -> Unit) {
+private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -142,7 +142,7 @@ private fun VerifyCode(onBack: () -> Unit) {
                 // 登录和验证码按钮
                 Row {
                     Button(enabled = username.isNotEmpty() && verifyCode.isNotEmpty(), onClick = {
-                        accountViewModel.loginCode { onBack() }
+                        accountViewModel.loginCode(enable = enable) { onBack() }
                     }) {
                         Text("登录")
                     }

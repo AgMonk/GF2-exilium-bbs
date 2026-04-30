@@ -2,6 +2,7 @@ package kot.gin.gf2exiliumbbs.routes
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Email
@@ -46,9 +48,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 import kotlinx.coroutines.launch
@@ -148,48 +152,56 @@ fun HomeRoute(onNav: (Route) -> Unit) {
 fun DrawerContent(onNav: (Route) -> Unit) {
     val accountViewModel: AccountViewModel = viewModel()
     fun routeUserCenter(userId: Int) = onNav(Route.UserCenter(userId))
-    fun routeLogin() = onNav(Route.Login)
+    fun routeLogin() = onNav(Route.Login(true))
     fun routeAccount() = onNav(Route.Account)
     fun routeMessage() = onNav(Route.Message)
     // 登录状态
-    val logged by accountViewModel.logged.observeAsState(false)
+    val currentUid by accountViewModel.currentUid.observeAsState()
+    val avatar by accountViewModel.avatar.observeAsState("")
+    val nickname by accountViewModel.nickname.observeAsState("")
 
     ModalDrawerSheet(modifier = Modifier.requiredWidth(240.dp), content = {
+        val uid = currentUid
         // 纵向排列
         Column {
-            // todo 当前用户头像和昵称
-//            Box(modifier = Modifier.fillMaxWidth()) {
-//                userInfoState.value?.apply {
-//                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
-//                        .fillMaxWidth()
-//                        .clickable {
-//                            onNavigateToUserCenter(UserCenterRoute(uid))
-//                        }) {
-//                        AsyncImage(model = avatar, contentDescription = null, modifier = Modifier
-//                            .clip(CircleShape)
-//                            .size(120.dp))
-//                        Text(nickName, modifier = Modifier.padding(16.dp))
-//                    }
-//                } ?:
-            // 无用户信息 显示占位头像 点击打开对话框登录
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { routeLogin() }) {
-                Icon(imageVector = Icons.Filled.Person, contentDescription = "占位头像", modifier = Modifier.size(120.dp))
-                Text("点击登录", modifier = Modifier.padding(16.dp))
+            //  当前用户头像和昵称
+            Box(modifier = Modifier.fillMaxWidth()) {
+                if (uid != null) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                routeUserCenter(uid)
+                            }) {
+                        AsyncImage(
+                            model = avatar, contentDescription = null, modifier = Modifier
+                                .clip(CircleShape)
+                                .size(120.dp)
+                        )
+                        Text(nickname, modifier = Modifier.padding(16.dp))
+                    }
+                } else {
+                    // 无用户信息 显示占位头像 点击打开对话框登录
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { routeLogin() }) {
+                        Icon(imageVector = Icons.Filled.Person, contentDescription = "占位头像", modifier = Modifier.size(120.dp))
+                        Text("点击登录", modifier = Modifier.padding(16.dp))
+                    }
+                }
             }
         }
         // 横向分割线
         HorizontalDivider(Modifier.height(2.dp))
 
         // 登录后显示
-        if (logged) {
+        if (uid != null) {
             NavigationDrawerItem(
                 icon = { Icon(imageVector = Icons.Filled.Person, contentDescription = "个人中心") },
                 label = { Text("个人中心") },
                 selected = false,
-                onClick = { routeUserCenter(1) })
+                onClick = { routeUserCenter(uid) })
             NavigationDrawerItem(icon = { Icon(imageVector = Icons.Filled.Email, contentDescription = "消息") }, label = {
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,

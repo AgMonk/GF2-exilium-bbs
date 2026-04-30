@@ -81,4 +81,11 @@ dependencies {
 
     // live-data
     implementation "androidx.compose.runtime:runtime-livedata"
+
+//    coil
+    def coilVersion = "2.7.0"
+//    implementation "io.coil-kt:io.coil-kt.coil3:coil-network-okhttp:$coilVersion"
+    implementation "io.coil-kt:coil-compose:$coilVersion"
+    implementation "io.coil-kt:coil-gif:$coilVersion"
+
 }

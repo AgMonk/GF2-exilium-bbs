@@ -19,9 +19,9 @@ import androidx.room.PrimaryKey
 data class GF2Account(
     @PrimaryKey
     val uid: Int,
-    val username: String,
-    val password: String,
     val token: String,
+    val username: String = "",
+    val password: String = "",
     val enable: Boolean = false,
     val autoSignIn: Boolean = false,
     val autoDailyTask: Boolean = false,
