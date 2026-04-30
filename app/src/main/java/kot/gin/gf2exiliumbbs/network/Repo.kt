@@ -80,7 +80,7 @@ class Repo {
                 } catch (e: Exception) {
                     dLog("自动更新Token失败: ${e.message}")
                     toast("自动更新Token失败, 请重新登录: ${account.username}")
-                    return GF2BbsApiRepository()
+                    return GF2BbsApiRepository(logInterceptor = interceptor)
                 }
             }
         }
