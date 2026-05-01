@@ -77,17 +77,20 @@ fun AccountRoute(onNav: (Route) -> Unit) {
 @Composable
 private fun AccountRow(account: GF2Account) {
     // 信息脱敏，用户名如果是手机，将手机第3-7位替换成同等长度*, 如果是邮箱将@前的3位替换成同等长度*
-    val username = when {
-        account.username.startsWith("1") -> account.username.replaceRange(3, 7, "*".repeat(4))
-        account.username.contains("@") -> account.username.replaceRange(
-            0,
-            account.username.indexOf("@"),
-            account.username.substring(0, 3)
-                .replace(account.username.substring(0, 3), "*".repeat(3))
-        )
-
-        else -> account.username
+    val username = if (account.username.startsWith("1")) {
+        val phone = account.username
+        "${phone.substring(0, 3)}****${phone.substring(7, phone.length)}"
+    } else if (account.username.contains("@")) {
+        // 从@位置替换前面3位为*号，如果长度不足则全部替换
+        val email = account.username
+        val end = email.indexOf("@")
+        val start = 0.coerceAtLeast(end - 4)
+        val replacement = "*".repeat(end - start)
+        "${email.substring(0, start)}$replacement${email.substring(end, email.length)}"
+    } else {
+        account.username
     }
+
     val hasPwd = account.password.isNotEmpty()
     val isEnable = account.enable
     val expireDateTime = AuthToken.fromToken(account.token)?.expireDateTime
