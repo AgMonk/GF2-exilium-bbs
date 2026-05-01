@@ -36,7 +36,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
@@ -95,8 +94,9 @@ private fun Password(onBack: () -> Unit, enable: Boolean) {
         } else {
             Button(enabled = username.isNotEmpty() && password.isNotEmpty(), onClick = {
                 coroutineScope.launch {
-                    accountViewModel.loginPwd(enable)
-                    onBack()
+                    if (accountViewModel.loginPwd(enable)) {
+                        onBack()
+                    }
                 }
             }) {
                 Text("登录")
@@ -150,8 +150,9 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
                 Row {
                     Button(enabled = username.isNotEmpty() && verifyCode.isNotEmpty(), onClick = {
                         coroutineScope.launch {
-                            accountViewModel.loginCode(enable)
-                            onBack()
+                            if (accountViewModel.loginCode(enable)) {
+                                onBack()
+                            }
                         }
                     }) {
                         Text("登录")

@@ -84,16 +84,18 @@ class AccountViewModel : ViewModel() {
      * 登录
      * @param enable 登录成功后是否将其设置为当前账号
      */
-    suspend fun loginPwd(enable: Boolean) {
-        val un = username.value?.takeIf { it.isNotEmpty() } ?: return
-        val pwd = password.value?.takeIf { it.isNotEmpty() } ?: return
+    suspend fun loginPwd(enable: Boolean): Boolean {
+        val un = username.value?.takeIf { it.isNotEmpty() } ?: return false
+        val pwd = password.value?.takeIf { it.isNotEmpty() } ?: return false
         dLog("准备执行密码登录，账号：${un}")
         loading.postValue(true)
         val form = LoginPwdForm(un, pwd, false)
         try {
             handleLoginResult(api().loginPwd(form).awaitSuspend()?.account, enable, form)
+            return true
         } catch (e: GF2Exception) {
             handleGF2Exception(e)
+            return false
         } finally {
             loading.postValue(false)
         }
@@ -103,16 +105,18 @@ class AccountViewModel : ViewModel() {
      * 使用验证码登录
      * @param enable 登录成功后是否将其设置为当前账号
      */
-    suspend fun loginCode(enable: Boolean) {
-        val phone = username.value?.takeIf { it.isNotEmpty() } ?: return
-        val code = verifyCode.value?.takeIf { it.isNotEmpty() } ?: return
+    suspend fun loginCode(enable: Boolean): Boolean {
+        val phone = username.value?.takeIf { it.isNotEmpty() } ?: return false
+        val code = verifyCode.value?.takeIf { it.isNotEmpty() } ?: return false
         dLog("准备执行验证码登录，账号：${username.value}")
         loading.postValue(true)
         val form = LoginCodeForm(phone, code)
         try {
             handleLoginResult(api().loginCode(form).awaitSuspend()?.account, enable, form)
+            return true
         } catch (e: GF2Exception) {
             handleGF2Exception(e)
+            return false
         } finally {
             loading.postValue(false)
         }
