@@ -58,6 +58,9 @@ class App : Application() {
             }
         }
 
+        fun Any.toastDev(message: String, tag: String? = null) =
+            toast("待开发功能: $message", "TODO-DEV")
+
         /**
          * 将 Retrofit Call 转换为 suspend 函数
          *

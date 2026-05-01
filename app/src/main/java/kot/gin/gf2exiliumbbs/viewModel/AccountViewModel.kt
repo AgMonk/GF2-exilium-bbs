@@ -80,6 +80,10 @@ class AccountViewModel : ViewModel() {
         }
     }
 
+    fun setCurrentAccount(uid: Int) = dao().updateEnableByUid(uid)
+
+    fun removeAccount(uid: Int) = dao().delete(uid)
+
     /**
      * 登录
      * @param enable 登录成功后是否将其设置为当前账号

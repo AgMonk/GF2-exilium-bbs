@@ -38,8 +38,8 @@ class MainActivity : ComponentActivity() {
                     if (backStack.lastOrNull() == route) backStack.removeLastOrNull()
                 }
 
-                // 开发测试
-                backStack.add(Route.Account)
+//                 开发测试
+//                backStack.add(Route.Account)
 
                 // 配置路由
                 NavDisplay(
