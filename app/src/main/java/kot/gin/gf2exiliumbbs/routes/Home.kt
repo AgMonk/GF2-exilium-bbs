@@ -155,29 +155,29 @@ fun DrawerContent(onNav: (Route) -> Unit) {
     fun routeLogin() = onNav(Route.Login(true))
     fun routeAccount() = onNav(Route.Account)
     fun routeMessage() = onNav(Route.Message)
-    // 登录状态
-    val currentUid by accountViewModel.currentUid.observeAsState()
-    val avatar by accountViewModel.avatar.observeAsState("")
-    val nickname by accountViewModel.nickname.observeAsState("")
+    // 当前账号
+    val account by accountViewModel.account.observeAsState()
+    // 当前用户详情
+    val user by accountViewModel.userDetail.observeAsState()
 
     ModalDrawerSheet(modifier = Modifier.requiredWidth(240.dp), content = {
         // 纵向排列
         Column {
             //  当前用户头像和昵称
             Box(modifier = Modifier.fillMaxWidth()) {
-                if (currentUid != null) {
+                if (account != null && user != null) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                routeUserCenter(currentUid!!)
+                                routeUserCenter(account!!.uid)
                             }) {
                         AsyncImage(
-                            model = avatar, contentDescription = null, modifier = Modifier
+                            model = user!!.avatar, contentDescription = null, modifier = Modifier
                                 .clip(CircleShape)
                                 .size(120.dp)
                         )
-                        Text(nickname, modifier = Modifier.padding(16.dp))
+                        Text(user!!.nickName, modifier = Modifier.padding(16.dp))
                     }
                 } else {
                     // 无用户信息 显示占位头像 点击打开对话框登录
@@ -195,12 +195,12 @@ fun DrawerContent(onNav: (Route) -> Unit) {
         HorizontalDivider(Modifier.height(2.dp))
 
         // 登录后显示
-        if (currentUid != null) {
+        if (account != null) {
             NavigationDrawerItem(
                 icon = { Icon(imageVector = Icons.Filled.Person, contentDescription = "个人中心") },
                 label = { Text("个人中心") },
                 selected = false,
-                onClick = { routeUserCenter(currentUid!!) })
+                onClick = { routeUserCenter(account!!.uid) })
             NavigationDrawerItem(icon = { Icon(imageVector = Icons.Filled.Email, contentDescription = "消息") }, label = {
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,

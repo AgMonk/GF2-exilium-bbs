@@ -1,11 +1,11 @@
 package kot.gin.gf2exiliumbbs.database.dao
 
+import androidx.lifecycle.LiveData
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kot.gin.gf2exiliumbbs.database.entity.GF2Account
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface GF2AccountDao {
@@ -19,7 +19,10 @@ interface GF2AccountDao {
     fun list(): List<GF2Account>
 
     @Query("select * from GF2Account")
-    fun listFlow(): Flow<List<GF2Account>>
+    fun listLiveData(): LiveData<List<GF2Account>>
+
+    @Query("select * from GF2Account where enable=1 limit 1")
+    fun findEnableLiveData(): LiveData<GF2Account?>
 
     @Query("select * from GF2Account where enable=1 limit 1")
     fun findEnable(): GF2Account?

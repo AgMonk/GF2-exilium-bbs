@@ -2,6 +2,7 @@ package kot.gin.gf2exiliumbbs.viewModel
 
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
@@ -18,6 +19,7 @@ import kot.gin.retrofit.parameter.login.LoginPwdForm
 import kot.gin.retrofit.parameter.user.UserDetailForm
 import kot.gin.retrofit.repository.GF2BbsApiRepository
 import kot.gin.retrofit.response.login.LoginResult
+import kot.gin.retrofit.response.user.UserDetail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -29,8 +31,9 @@ import kotlinx.coroutines.launch
  * @property verifyCode 验证码
  * @property codeFetching 验证码加载状态
  * @property codeCanFetchCountDown 验证码可再次获取倒数
- * @property currentUid 当前账号uid
- * @property avatar 当前账号头像
+ * @property accounts 所有账号列表
+ * @property account 当前账号
+ * @property userDetail 当前账号对应的用户信息
  */
 class AccountViewModel : ViewModel() {
     val loading = MutableLiveData(false)
@@ -40,18 +43,27 @@ class AccountViewModel : ViewModel() {
     val verifyCode = MutableLiveData("")
     val codeFetching = MutableLiveData(false)
     val codeCanFetchCountDown = MutableLiveData(0)
-    val currentUid = MutableLiveData<Int>(null)
-    val avatar = MutableLiveData("")
-    val nickname = MutableLiveData("")
+    val accounts = dao().listLiveData()
+    val account = dao().findEnableLiveData()
+    val userDetail = account.switchMap { acc ->
+        // 通过switchMap监听account变化，自动触发网络请求获取用户详情
+        val liveData = MutableLiveData<UserDetail?>()
+        if (acc != null) {
+            viewModelScope.launch {
+                liveData.postValue(
+                    Repo.get().userApi.detail(UserDetailForm(acc.uid)).awaitSuspend()?.user
+                )
+            }
+        }
+        liveData
+    }
 
     init {
         dLog("ViewModel初始化")
         startTimer()
-
-        viewModelScope.launch {
-            refreshAccount()
-        }
     }
+
+    private fun dao() = App.INSTANCE.database.accountDao()
 
     /**
      * 创建匿名repo执行登录相关请求
@@ -65,30 +77,6 @@ class AccountViewModel : ViewModel() {
                 val value = codeCanFetchCountDown.value?.minus(1) ?: 0
                 codeCanFetchCountDown.postValue(value)
             }
-        }
-    }
-
-    /**
-     * 刷新当前账号信息
-     */
-    suspend fun refreshAccount() {
-        // 获取当前账号
-        val account = App.INSTANCE.database.accountDao().findEnable() ?: return
-        dLog("当前账号：${account.username}")
-        currentUid.postValue(account.uid)
-
-        // 发起请求获取头像
-        dLog("发起请求获取用户信息")
-        val repo = Repo.get()
-        try {
-            val user = repo.userApi.detail(UserDetailForm(account.uid))
-                .awaitSuspend()?.user
-            user?.also {
-                avatar.postValue(it.avatar)
-                nickname.postValue(it.nickName)
-            }
-        } catch (e: GF2Exception) {
-            toast("获取用户信息失败(${e.code}): ${e.message}")
         }
     }
 
@@ -177,14 +165,12 @@ class AccountViewModel : ViewModel() {
         // 设置该用户为当前账号
         if (enable) {
             dao.updateEnableByUid(result.uid)
-            refreshAccount()
         }
 
         // 清空表单
         username.postValue("")
         password.postValue("")
         verifyCode.postValue("")
-
     }
 
     fun handleGF2Exception(exception: GF2Exception) {
