@@ -64,8 +64,10 @@ dependencies {
     // viewmodel-compose
     implementation libs.androidx.lifecycle.viewmodel.compose
 
-    // Navigation
+    // Navigation3
     implementation "androidx.navigation3:navigation3-runtime:1.2.0-alpha01"
+    // Source: https://mvnrepository.com/artifact/org.jetbrains.androidx.lifecycle/lifecycle-viewmodel-navigation3
+    implementation 'org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3:2.11.0-alpha03'
     implementation "androidx.navigation3:navigation3-ui:1.2.0-alpha01"
 
     // Material Design 3 Icons

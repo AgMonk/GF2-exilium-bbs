@@ -35,7 +35,6 @@ class AccountViewModel : ViewModel() {
     }
 
     override fun onCleared() {
-        super.onCleared()
         dLog("ViewModel Cleared")
     }
 

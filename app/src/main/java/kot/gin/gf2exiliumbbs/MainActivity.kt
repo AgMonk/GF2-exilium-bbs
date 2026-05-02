@@ -8,8 +8,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kot.gin.gf2exiliumbbs.routes.AccountRoute
 import kot.gin.gf2exiliumbbs.routes.HomeRoute
@@ -43,6 +45,12 @@ class MainActivity : ComponentActivity() {
 
                 // 配置路由
                 NavDisplay(
+                    entryDecorators = listOf(
+                        // Add the default decorators for managing scenes and saving state
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        // Then add the view model store decorator
+                        rememberViewModelStoreNavEntryDecorator()
+                    ),
                     backStack = backStack,
                     entryProvider = entryProvider {
                         entry<Route.Home> { HomeRoute(onNav = onNav) }
