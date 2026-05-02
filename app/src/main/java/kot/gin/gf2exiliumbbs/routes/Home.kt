@@ -1,10 +1,8 @@
 package kot.gin.gf2exiliumbbs.routes
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,10 +15,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
@@ -57,6 +53,7 @@ import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
+import kot.gin.gf2exiliumbbs.composable.SearchActionButton
 import kot.gin.gf2exiliumbbs.routes.home.Community
 import kot.gin.gf2exiliumbbs.routes.home.Daily
 import kot.gin.gf2exiliumbbs.routes.home.Setting
@@ -109,9 +106,7 @@ fun HomeRoute(onNav: (Route) -> Unit) {
                             Icon(imageVector = Icons.Filled.Link, contentDescription = "打开链接")
                         }
                         MessageActionButton(onNav = onNav)
-                        IconButton(onClick = { onNav(Route.Search) }) {
-                            Icon(imageVector = Icons.Filled.Search, contentDescription = "搜索")
-                        }
+                        SearchActionButton(onNav = onNav)
                     },
                     // 左侧菜单按钮，控制抽屉开关
                     navigationIcon = {
@@ -209,18 +204,6 @@ private fun DrawerContent(onNav: (Route) -> Unit) {
                 label = { Text("个人中心") },
                 selected = false,
                 onClick = { routeUserCenter(account!!.uid) })
-            NavigationDrawerItem(icon = { Icon(imageVector = Icons.Filled.Email, contentDescription = "消息") }, label = {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("消息")
-                    //todo 未读消息数
-//                unreadCountState.value?.total()?.takeIf { it > 0 }
-//                    ?.also { total -> Badge(content = { Text(total.toString()) }) }
-                }
-            }, selected = false, onClick = { routeMessage() })
         }
 
         NavigationDrawerItem(icon = {

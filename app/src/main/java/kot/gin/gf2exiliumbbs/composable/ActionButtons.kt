@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,15 +22,23 @@ import kot.gin.gf2exiliumbbs.viewModel.MessageViewModel
 @Composable
 fun MessageActionButton(onNav: (Route) -> Unit) {
     val viewModel: MessageViewModel = viewModel()
-    val unreadCount by viewModel.unreadCount.observeAsState(0)
+    val unreadCount by viewModel.unreadCount.observeAsState()
     IconButton(onClick = { onNav(Route.Message) }) {
         Box(contentAlignment = Alignment.TopEnd) {
             Icon(imageVector = Icons.Filled.Mail, contentDescription = "提醒消息")
-            if (unreadCount > 0) {
+            val total = unreadCount?.total ?: 0
+            if (total > 0) {
                 Badge(modifier = Modifier.offset(4.dp, (-4).dp)) {
-                    Text(text = unreadCount.toString())
+                    Text(text = total.toString())
                 }
             }
         }
+    }
+}
+
+@Composable
+fun SearchActionButton(onNav: (Route) -> Unit) {
+    IconButton(onClick = { onNav(Route.Search) }) {
+        Icon(imageVector = Icons.Filled.Search, contentDescription = "搜索")
     }
 }
