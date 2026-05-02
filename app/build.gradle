@@ -92,4 +92,8 @@ dependencies {
     // Source: https://mvnrepository.com/artifact/io.coil-kt.coil3/coil-gif
     implementation "io.coil-kt.coil3:coil-gif:${coilVersion}"
 
+    def pagingVersion = "3.3.6"
+    implementation "androidx.paging:paging-compose:${pagingVersion}"
+    implementation "androidx.paging:paging-runtime:${pagingVersion}"
+
 }

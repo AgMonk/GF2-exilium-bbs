@@ -3,21 +3,39 @@ package kot.gin.gf2exiliumbbs.viewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.database.entity.GF2Account
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.gf2exiliumbbs.paging.source.MessageListPagingSource
+import kot.gin.retrofit.enums.MessageType
 import kot.gin.retrofit.exception.GF2Exception
+import kot.gin.retrofit.response.message.MessageInfo
 import kot.gin.retrofit.response.message.UnreadNums
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 class MessageViewModel : ViewModel() {
     val account = App.INSTANCE.database.accountDao().findEnableLiveData()
     val unreadCount = MutableLiveData<UnreadNums?>()
     val loadingUnreadCount = MutableLiveData(false)
+
+    val pagingMap = mutableMapOf<MessageType, Flow<PagingData<MessageInfo>>>()
+
+    // 1. 配置分页参数
+    private val pagingConfig = PagingConfig(
+        pageSize = 10, // 每页加载10条数据
+        prefetchDistance = 2, // 滑动到倒数第2条时预加载下一页
+        enablePlaceholders = false, // 关闭占位（Compose 推荐关闭）
+        initialLoadSize = 10 // 首次加载数量
+    )
 
     init {
         // 监听 account 变化，自动获取未读消息数
@@ -29,6 +47,12 @@ class MessageViewModel : ViewModel() {
             } else {
                 unreadCount.postValue(null)
             }
+        }
+    }
+
+    fun getPagingFlow(type: MessageType): Flow<PagingData<MessageInfo>> {
+        return pagingMap.getOrPut(type) {
+            Pager(pagingConfig) { MessageListPagingSource(type) }.flow.cachedIn(viewModelScope)
         }
     }
 
