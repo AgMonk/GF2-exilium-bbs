@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.rounded.DateRange
@@ -54,6 +55,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.R
+import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
+import kot.gin.gf2exiliumbbs.composable.MessageActionButton
+import kot.gin.gf2exiliumbbs.routes.home.Community
+import kot.gin.gf2exiliumbbs.routes.home.Daily
+import kot.gin.gf2exiliumbbs.routes.home.Setting
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 import kotlinx.coroutines.launch
 
@@ -65,7 +71,7 @@ import kotlinx.coroutines.launch
  * @param content 页面正文内容
  * @constructor
  */
-data class PageState(
+private data class PageState(
     val name: String, val icon: @Composable () -> Unit, val content: @Composable () -> Unit
 )
 
@@ -73,9 +79,9 @@ data class PageState(
 @Composable
 fun HomeRoute(onNav: (Route) -> Unit) {
     val states = listOf(
-        PageState("日常", { Icon(Icons.Rounded.DateRange, contentDescription = null) }, { Text("日常") }),
-        PageState("社区", { Icon(Icons.Rounded.Home, contentDescription = null) }, { Text("社区") }),
-        PageState("设置", { Icon(Icons.Rounded.Settings, contentDescription = null) }, { Text("设置") }),
+        PageState("日常", { Icon(Icons.Rounded.DateRange, contentDescription = null) }, { Daily(onNav = onNav) }),
+        PageState("社区", { Icon(Icons.Rounded.Home, contentDescription = null) }, { Community(onNav = onNav) }),
+        PageState("设置", { Icon(Icons.Rounded.Settings, contentDescription = null) }, { Setting(onNav = onNav) }),
     )
     // 选中的index
     var selectedIndex by remember { mutableIntStateOf(1) }
@@ -97,10 +103,12 @@ fun HomeRoute(onNav: (Route) -> Unit) {
             modifier = Modifier.fillMaxSize(), topBar = {
                 CenterAlignedTopAppBar(
                     title = { Text(text = stringResource(R.string.app_name)) },
-                    // todo 右侧菜单按钮
+                    //  右侧菜单按钮
                     actions = {
-                        //todo 打开链接按钮
-                        //todo 提醒消息
+                        IconButton(onClick = { toastDev("打开链接") }) {
+                            Icon(imageVector = Icons.Filled.Link, contentDescription = "打开链接")
+                        }
+                        MessageActionButton(onNav = onNav)
                         IconButton(onClick = { onNav(Route.Search) }) {
                             Icon(imageVector = Icons.Filled.Search, contentDescription = "搜索")
                         }
@@ -149,7 +157,7 @@ fun HomeRoute(onNav: (Route) -> Unit) {
  * 左侧抽屉内容：用户头像、个人中心，账号管理、提醒消息
  */
 @Composable
-fun DrawerContent(onNav: (Route) -> Unit) {
+private fun DrawerContent(onNav: (Route) -> Unit) {
     val accountViewModel: AccountViewModel = viewModel()
     fun routeUserCenter(userId: Int) = onNav(Route.UserCenter(userId))
     fun routeLogin() = onNav(Route.Login(true))

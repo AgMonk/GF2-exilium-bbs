@@ -31,7 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kot.gin.gf2exiliumbbs.composable.Loading
+import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.viewModel.LoginViewModel
@@ -92,7 +92,7 @@ private fun Password(onBack: () -> Unit, enable: Boolean) {
             label = { Text("密码") })
         Spacer(Modifier.height(16.dp))
         if (loading) {
-            Loading()
+            LoadingSop()
         } else {
             Button(enabled = username.isNotEmpty() && password.isNotEmpty(), onClick = {
                 coroutineScope.launch {
@@ -145,7 +145,7 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
                 label = { Text("验证码") })
             Spacer(Modifier.height(16.dp))
             if (loading) {
-                Loading()
+                LoadingSop()
             } else {
                 // 登录和验证码按钮
                 Row {

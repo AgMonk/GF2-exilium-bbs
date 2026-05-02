@@ -73,11 +73,11 @@ class MainActivity : ComponentActivity() {
                     // 后退操作预测动画
                     predictivePopTransitionSpec = {
                         slideInHorizontally(
-                            initialOffsetX = { -it / 2 },
-                            animationSpec = tween(durationMillis = 500)
+                            initialOffsetX = { -it },
+                            animationSpec = tween(durationMillis = 800)
                         ) togetherWith slideOutHorizontally(
-                            targetOffsetX = { it / 2 },
-                            animationSpec = tween(durationMillis = 500)
+                            targetOffsetX = { it },
+                            animationSpec = tween(durationMillis = 800)
                         )
                     },
                 )
