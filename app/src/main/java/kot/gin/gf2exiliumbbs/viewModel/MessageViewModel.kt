@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
+import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.database.entity.GF2Account
 import kot.gin.gf2exiliumbbs.network.Repo
@@ -29,8 +30,20 @@ class MessageViewModel : ViewModel() {
                 unreadCount.postValue(null)
             }
         }
+    }
 
-        // 循环获取未读消息数
+    override fun onCleared() {
+        dLog("ViewModel Cleared")
+    }
+
+    init {
+        dLog("ViewModel 初始化")
+    }
+
+    /**
+     * 开启自动刷新未读消息数
+     */
+    fun autoRefresh() {
         viewModelScope.launch {
             while (true) {
                 findUnreadCount()

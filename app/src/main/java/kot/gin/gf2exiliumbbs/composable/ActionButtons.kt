@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.composable
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
@@ -16,12 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.viewModel.MessageViewModel
 
 @Composable
 fun MessageActionButton(onNav: (Route) -> Unit) {
-    val viewModel: MessageViewModel = viewModel()
+    val viewModel: MessageViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
+    viewModel.autoRefresh()
     val unreadCount by viewModel.unreadCount.observeAsState()
     IconButton(onClick = { onNav(Route.Message) }) {
         Box(contentAlignment = Alignment.TopEnd) {
