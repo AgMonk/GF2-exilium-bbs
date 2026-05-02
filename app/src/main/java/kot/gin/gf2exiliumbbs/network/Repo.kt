@@ -5,6 +5,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.iLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.gf2exiliumbbs.database.entity.GF2Account
 import kot.gin.gf2exiliumbbs.network.interceptor.GF2LogInterceptor
 import kot.gin.retrofit.callback.GF2Callback
 import kot.gin.retrofit.exception.GF2Exception
@@ -28,13 +29,14 @@ class Repo {
 
         /**
          * 获取当前账号的网页请求API
+         * @param targetAccount 目标账号，如果为null则使用当前账号
          */
-        suspend fun get(): GF2BbsApiRepository {
+        suspend fun get(targetAccount: GF2Account? = null): GF2BbsApiRepository {
             val anon = anon()
             val interceptor = GF2LogInterceptor()
             // 查询是否有启用状态的账号 如果不存在则返回匿名repo
             val dao = INSTANCE.database.accountDao()
-            val account = dao.findEnable()
+            val account = targetAccount ?: dao.findEnable()
             if (account == null) {
                 toast("当前无启用账号, 使用匿名访问")
                 return anon

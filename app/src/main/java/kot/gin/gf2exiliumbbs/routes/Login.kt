@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -33,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kot.gin.gf2exiliumbbs.composable.Loading
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.viewModel.LoginViewModel
@@ -93,7 +92,7 @@ private fun Password(onBack: () -> Unit, enable: Boolean) {
             label = { Text("密码") })
         Spacer(Modifier.height(16.dp))
         if (loading) {
-            CircularProgressIndicator(modifier = Modifier.size(32.dp))
+            Loading()
         } else {
             Button(enabled = username.isNotEmpty() && password.isNotEmpty(), onClick = {
                 coroutineScope.launch {
@@ -146,8 +145,7 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
                 label = { Text("验证码") })
             Spacer(Modifier.height(16.dp))
             if (loading) {
-                // Loading动画
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                Loading()
             } else {
                 // 登录和验证码按钮
                 Row {

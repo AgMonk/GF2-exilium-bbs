@@ -27,7 +27,7 @@ class AccountViewModel : ViewModel() {
         if (acc != null) {
             viewModelScope.launch {
                 liveData.postValue(
-                    Repo.get().userApi.detail(UserDetailForm(acc.uid)).awaitSuspend()?.user
+                    Repo.get(acc).userApi.detail(UserDetailForm(acc.uid)).awaitSuspend()?.user
                 )
             }
         }
