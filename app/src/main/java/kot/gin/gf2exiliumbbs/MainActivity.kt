@@ -55,24 +55,22 @@ class MainActivity : ComponentActivity() {
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
                     transitionSpec = {
                         slideInHorizontally(
-                            initialOffsetX = { it -> it },
+                            initialOffsetX = { it },
                             animationSpec = tween(durationMillis = 500)
-                        ) togetherWith
-                                slideOutHorizontally(
-                                    targetOffsetX = { it -> -it },
-                                    animationSpec = tween(durationMillis = 500)
-                                )
+                        ) togetherWith slideOutHorizontally(
+                            targetOffsetX = { -it },
+                            animationSpec = tween(durationMillis = 500)
+                        )
                     },
                     // 后退操作预测动画
                     predictivePopTransitionSpec = {
                         slideInHorizontally(
                             initialOffsetX = { -it / 2 },
                             animationSpec = tween(durationMillis = 500)
-                        ) togetherWith
-                                slideOutHorizontally(
-                                    targetOffsetX = { it / 2 },
-                                    animationSpec = tween(durationMillis = 500)
-                                )
+                        ) togetherWith slideOutHorizontally(
+                            targetOffsetX = { it / 2 },
+                            animationSpec = tween(durationMillis = 500)
+                        )
                     },
                 )
             }

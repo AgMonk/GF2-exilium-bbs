@@ -35,11 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
-import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
+import kot.gin.gf2exiliumbbs.viewModel.LoginViewModel
 import kotlinx.coroutines.launch
 
 @Composable
 fun LoginRoute(route: Route.Login, onBack: () -> Unit) {
+    val viewModel: LoginViewModel = viewModel()
+    viewModel.username.postValue(route.username ?: "")
+
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         TabRowPager(
             listOf(
@@ -53,10 +56,10 @@ fun LoginRoute(route: Route.Login, onBack: () -> Unit) {
 
 @Composable
 private fun Password(onBack: () -> Unit, enable: Boolean) {
-    val accountViewModel: AccountViewModel = viewModel()
-    val username by accountViewModel.username.observeAsState("")
-    val password by accountViewModel.password.observeAsState("")
-    val loading by accountViewModel.loading.observeAsState(false)
+    val viewModel: LoginViewModel = viewModel()
+    val username by viewModel.username.observeAsState("")
+    val password by viewModel.password.observeAsState("")
+    val loading by viewModel.loading.observeAsState(false)
     val coroutineScope = rememberCoroutineScope()
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -69,11 +72,11 @@ private fun Password(onBack: () -> Unit, enable: Boolean) {
         // 密码输入框
         TextField(
             value = password,
-            onValueChange = { accountViewModel.password.postValue(it) },
+            onValueChange = { viewModel.password.postValue(it) },
             trailingIcon = {
                 if (password.isNotEmpty()) {
                     IconButton(onClick = {
-                        accountViewModel.password.postValue("")
+                        viewModel.password.postValue("")
                     }) {
                         Icon(Icons.Default.Clear, contentDescription = "清空")
                     }
@@ -94,7 +97,7 @@ private fun Password(onBack: () -> Unit, enable: Boolean) {
         } else {
             Button(enabled = username.isNotEmpty() && password.isNotEmpty(), onClick = {
                 coroutineScope.launch {
-                    if (accountViewModel.loginPwd(enable)) {
+                    if (viewModel.loginPwd(enable)) {
                         onBack()
                     }
                 }
@@ -112,12 +115,12 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        val accountViewModel: AccountViewModel = viewModel()
-        val username by accountViewModel.username.observeAsState("")
-        val verifyCode by accountViewModel.verifyCode.observeAsState("")
-        val loading by accountViewModel.loading.observeAsState(false)
-        val codeFetching by accountViewModel.codeFetching.observeAsState(false)
-        val codeCanFetchCountDown by accountViewModel.codeCanFetchCountDown.observeAsState(0)
+        val viewModel: LoginViewModel = viewModel()
+        val username by viewModel.username.observeAsState("")
+        val verifyCode by viewModel.verifyCode.observeAsState("")
+        val loading by viewModel.loading.observeAsState(false)
+        val codeFetching by viewModel.codeFetching.observeAsState(false)
+        val codeCanFetchCountDown by viewModel.codeCanFetchCountDown.observeAsState(0)
         val coroutineScope = rememberCoroutineScope()
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -130,11 +133,11 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
             // 验证码输入框
             TextField(
                 value = verifyCode,
-                onValueChange = { accountViewModel.verifyCode.postValue(it) },
+                onValueChange = { viewModel.verifyCode.postValue(it) },
                 trailingIcon = {
                     if (verifyCode.isNotEmpty()) {
                         IconButton(onClick = {
-                            accountViewModel.verifyCode.postValue("")
+                            viewModel.verifyCode.postValue("")
                         }) {
                             Icon(Icons.Default.Clear, contentDescription = "清空")
                         }
@@ -150,7 +153,7 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
                 Row {
                     Button(enabled = username.isNotEmpty() && verifyCode.isNotEmpty(), onClick = {
                         coroutineScope.launch {
-                            if (accountViewModel.loginCode(enable)) {
+                            if (viewModel.loginCode(enable)) {
                                 onBack()
                             }
                         }
@@ -159,7 +162,7 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
                     }
                     Spacer(Modifier.width(8.dp))
                     Button(enabled = codeCanFetchCountDown <= 0, onClick = {
-                        coroutineScope.launch { accountViewModel.fetchCode() }
+                        coroutineScope.launch { viewModel.fetchCode() }
                     }) {
                         if (codeFetching) {
                             Text("获取中...")
@@ -177,17 +180,17 @@ private fun VerifyCode(onBack: () -> Unit, enable: Boolean) {
 
 @Composable
 private fun UsernameField(label: String) {
-    val accountViewModel: AccountViewModel = viewModel()
-    val username by accountViewModel.username.observeAsState("")
+    val viewModel: LoginViewModel = viewModel()
+    val username by viewModel.username.observeAsState("")
 
     // 用户名输入框
     TextField(
         value = username,
-        onValueChange = { accountViewModel.username.postValue(it) },
+        onValueChange = { viewModel.username.postValue(it) },
         label = { Text(label) },
         trailingIcon = {
             if (username.isNotEmpty()) {
-                IconButton(onClick = { accountViewModel.username.postValue("") }) {
+                IconButton(onClick = { viewModel.username.postValue("") }) {
                     Icon(Icons.Default.Clear, contentDescription = "清空")
                 }
             }

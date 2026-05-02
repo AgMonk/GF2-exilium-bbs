@@ -120,8 +120,7 @@ fun AccountRoute(onNav: (Route) -> Unit) {
                         }
                         Button(onClick = {
                             // 指定一个用户名重新登录
-                            accountViewModel.username.postValue(username)
-                            onNav(Route.Login(false))
+                            onNav(Route.Login(false, username))
                         }) { Text(text = "重新登录") }
                         Spacer(modifier = Modifier.width(10.dp))
 
