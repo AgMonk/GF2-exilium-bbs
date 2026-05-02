@@ -44,7 +44,7 @@ fun LoginRoute(route: Route.Login, onBack: () -> Unit) {
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         TabRowPager(
-            listOf(
+            tabList = listOf(
                 TabInfo("密码登录") { Password(onBack = onBack, enable = route.enable) },
                 TabInfo("验证码登录") { VerifyCode(onBack = onBack, enable = route.enable) },
             ),

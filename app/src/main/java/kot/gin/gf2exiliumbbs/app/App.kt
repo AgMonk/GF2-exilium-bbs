@@ -1,10 +1,13 @@
 package kot.gin.gf2exiliumbbs.app
 
 import android.app.Application
+import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.Toast
+import androidx.core.net.toUri
 import androidx.room.Room
 import kot.gin.gf2exiliumbbs.database.GF2Database
 import kot.gin.retrofit.callback.GF2Callback
@@ -83,6 +86,11 @@ class App : Application() {
                     }
                 })
             }
+        }
+
+        fun openUrl(url: String, context: Context) {
+            val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+            context.startActivity(intent)
         }
     }
 }

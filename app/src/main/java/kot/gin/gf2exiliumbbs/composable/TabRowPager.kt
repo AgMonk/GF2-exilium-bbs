@@ -49,10 +49,10 @@ data class TabInfo(
  */
 @Composable
 fun TabRowPager(
+    modifier: Modifier = Modifier,
     tabList: List<TabInfo>,
     scrollable: Boolean = false,
     tabsAtBottom: Boolean = false,
-    modifier: Modifier = Modifier,
 ) {
     var activeIndex by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()

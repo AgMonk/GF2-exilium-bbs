@@ -25,14 +25,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.SubcomposeAsyncImage
-import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.composable.LoadingCircular
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.viewModel.home.CommunityViewModel
+import kot.gin.retrofit.response.index.BannerInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -42,12 +44,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun Community(onNav: (Route) -> Unit) {
     Column {
-        Banner()
+        Banner(onNav = onNav)
 
+        // tabPager
     }
-
-    //todo 轮播图
-
 
 }
 
@@ -58,9 +58,10 @@ fun Community(onNav: (Route) -> Unit) {
 @Composable
 private fun Banner(
     duration: Int = 5,
+    onNav: (Route) -> Unit,
 ) {
     val viewModel: CommunityViewModel = viewModel()
-
+    val context = LocalContext.current
     val banners by viewModel.banners.observeAsState()
     val loading by viewModel.loadingBanners.observeAsState(false)
 
@@ -98,7 +99,6 @@ private fun Banner(
         Box {
             HorizontalPager(state = pagerState, pageSpacing = 8.dp) { page ->
                 val item = banners!![page]
-
                 SubcomposeAsyncImage(
                     model = item.imgAddr,
                     contentDescription = "轮播图片",
@@ -110,7 +110,18 @@ private fun Banner(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            toastDev("跳转链接: ${item.jumpAddr}")
+                            if (item.jumpType == BannerInfo.JumpType.INNER_LINK) {
+                                val route = Route.parseFromUrl(item.jumpAddr)
+                                if (route != null) {
+                                    onNav(route)
+                                } else {
+                                    App.openUrl(item.jumpAddr, context)
+                                }
+                            }
+                            if (item.jumpType == BannerInfo.JumpType.OUT_LINK) {
+                                // 打开浏览器
+                                App.openUrl(item.jumpAddr, context)
+                            }
                         })
             }
 
