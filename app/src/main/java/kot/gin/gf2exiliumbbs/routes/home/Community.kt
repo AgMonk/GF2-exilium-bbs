@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,9 +31,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.SubcomposeAsyncImage
+import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.composable.LoadingCircular
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
+import kot.gin.gf2exiliumbbs.composable.TabInfo
+import kot.gin.gf2exiliumbbs.composable.TabRowPager
+import kot.gin.gf2exiliumbbs.composable.TodoComp
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.viewModel.home.CommunityViewModel
 import kot.gin.retrofit.response.index.BannerInfo
@@ -45,8 +51,15 @@ import kotlinx.coroutines.launch
 fun Community(onNav: (Route) -> Unit) {
     Column {
         Banner(onNav = onNav)
-
         // tabPager
+        TabRowPager(
+            tabList = listOf(
+                TabInfo("版面", R.drawable.ic_dashboard_24) { CategoryList(onNav = onNav) },
+                TabInfo("话题", R.drawable.ic_grid_3x3_24) { HotTheme(onNav = onNav) },
+                TabInfo("推荐", iconVector = Icons.Filled.Person) { UserRecommend(onNav = onNav) },
+                TabInfo("攻略", R.drawable.ic_recommend_24) { StrategyList(onNav = onNav) },
+            ),
+        )
     }
 
 }
@@ -56,10 +69,7 @@ fun Community(onNav: (Route) -> Unit) {
  * @param duration 轮播间隔时间(秒)
  */
 @Composable
-private fun Banner(
-    duration: Int = 5,
-    onNav: (Route) -> Unit,
-) {
+private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
     val viewModel: CommunityViewModel = viewModel()
     val context = LocalContext.current
     val banners by viewModel.banners.observeAsState()
@@ -149,3 +159,36 @@ private fun Banner(
 
 
 }
+
+/**
+ * 版面列表
+ */
+@Composable
+fun CategoryList(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
+    TodoComp("版面")
+}
+
+/**
+ * 热门话题
+ */
+@Composable
+fun HotTheme(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
+    TodoComp("热门话题")
+}
+
+/**
+ * 推荐关注
+ */
+@Composable
+fun UserRecommend(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
+    TodoComp("推荐关注")
+}
+
+/**
+ * 攻略列表
+ */
+@Composable
+fun StrategyList(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
+    TodoComp("攻略列表")
+}
+
