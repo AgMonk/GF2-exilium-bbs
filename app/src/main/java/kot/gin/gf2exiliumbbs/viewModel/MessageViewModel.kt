@@ -27,8 +27,8 @@ class MessageViewModel : ViewModel() {
     val account = App.INSTANCE.database.accountDao().findEnableLiveData()
     val unreadCount = MutableLiveData<UnreadNums?>()
     val loadingUnreadCount = MutableLiveData(false)
-
     val pagingMap = mutableMapOf<MessageType, Flow<PagingData<MessageInfo>>>()
+    val autoRefresh = MutableLiveData(false)
 
     // 1. 配置分页参数
     private val pagingConfig = PagingConfig(
@@ -47,6 +47,15 @@ class MessageViewModel : ViewModel() {
                 }
             } else {
                 unreadCount.postValue(null)
+            }
+        }
+
+        viewModelScope.launch {
+            while (true) {
+                if (autoRefresh.value == true) {
+                    findUnreadCount()
+                }
+                delay(30 * 1000)
             }
         }
     }

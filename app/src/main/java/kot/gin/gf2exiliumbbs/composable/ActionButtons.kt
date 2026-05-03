@@ -24,7 +24,7 @@ import kot.gin.gf2exiliumbbs.viewModel.MessageViewModel
 @Composable
 fun MessageActionButton(onNav: (Route) -> Unit) {
     val viewModel: MessageViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
-    viewModel.autoRefresh()
+    viewModel.autoRefresh.postValue(true)
     val unreadCount by viewModel.unreadCount.observeAsState()
     IconButton(onClick = { onNav(Route.Message) }) {
         Box(contentAlignment = Alignment.TopEnd) {

@@ -157,7 +157,6 @@ private fun DrawerContent(onNav: (Route) -> Unit) {
     fun routeUserCenter(userId: Int) = onNav(Route.UserCenter(userId))
     fun routeLogin() = onNav(Route.Login(true))
     fun routeAccount() = onNav(Route.Account)
-    fun routeMessage() = onNav(Route.Message)
     // 当前账号
     val account by accountViewModel.account.observeAsState()
     // 当前用户详情
