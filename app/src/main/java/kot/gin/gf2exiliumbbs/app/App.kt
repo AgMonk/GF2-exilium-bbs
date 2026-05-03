@@ -14,6 +14,7 @@ import kot.gin.retrofit.callback.GF2Callback
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.repository.GF2Call
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.time.format.DateTimeFormatter
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -39,6 +40,8 @@ class App : Application() {
         lateinit var INSTANCE: App
         private val mainHandler = Handler(Looper.getMainLooper())
         const val DEFAULT_TAG = "GF2-APP"
+
+        val SIMPLE_DATE_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yy-MM-dd HH:mm")
 
         /**
          * debug日志，将简单类名作为TAG

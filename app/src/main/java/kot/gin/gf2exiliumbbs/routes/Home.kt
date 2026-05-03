@@ -15,7 +15,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Home
@@ -51,8 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.R
-import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
+import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
 import kot.gin.gf2exiliumbbs.composable.SearchActionButton
 import kot.gin.gf2exiliumbbs.routes.home.Community
 import kot.gin.gf2exiliumbbs.routes.home.Daily
@@ -102,9 +101,7 @@ fun HomeRoute(onNav: (Route) -> Unit) {
                     title = { Text(text = stringResource(R.string.app_name)) },
                     //  右侧菜单按钮
                     actions = {
-                        IconButton(onClick = { toastDev("打开链接") }) {
-                            Icon(imageVector = Icons.Filled.Link, contentDescription = "打开链接")
-                        }
+                        OpenLinkActionButton(onNav = onNav)
                         MessageActionButton(onNav = onNav)
                         SearchActionButton(onNav = onNav)
                     },
