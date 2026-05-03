@@ -1,6 +1,5 @@
 package kot.gin.gf2exiliumbbs.routes
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,11 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -82,32 +80,28 @@ private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
     { innerPadding ->
         LazyColumn(modifier = Modifier.padding(innerPadding)) {
             // 置顶贴
-            items(toppedTopics) {
-                Card(
-                    border = BorderStroke(2.dp, CardDefaults.cardColors().disabledContentColor),
-                    shape = RoundedCornerShape(4.dp),
+            itemsIndexed(toppedTopics) { index, it ->
+                Row(
                     modifier = Modifier
-                        .padding(2.dp)
                         .fillMaxWidth()
-                        .clickable {
-                            openTopic(it.topicId)
-                        }
+                        .clickable { openTopic(it.topicId) },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(modifier = Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(it.type)
-                        Column {
-                            // 标题
-                            Text(it.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2)
-                            // 时间
-                            Text(
-                                it.createDateTime.withZoneSameInstant(ZoneId.systemDefault()).format(SIMPLE_DATE_TIME_FORMATTER),
-                                modifier = Modifier.graphicsLayer { alpha = 0.7f })
+                    Text(it.type)
+                    Column {
+                        // 标题
+                        Text(it.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2)
+                        // 时间
+                        Text(
+                            it.createDateTime.withZoneSameInstant(ZoneId.systemDefault()).format(SIMPLE_DATE_TIME_FORMATTER),
+                            modifier = Modifier.graphicsLayer { alpha = 0.7f })
 
-                        }
                     }
                 }
             }
-
+            item {
+                HorizontalDivider(Modifier, 3.dp, DividerDefaults.color)
+            }
             // todo 常规贴
         }
     }
