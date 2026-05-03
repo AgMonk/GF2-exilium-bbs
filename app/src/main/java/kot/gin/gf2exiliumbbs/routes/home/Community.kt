@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.pager.HorizontalPager
@@ -20,6 +21,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -106,14 +108,11 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
             HorizontalPager(state = pagerState, pageSpacing = 8.dp) { page ->
                 val item = banners[page]
                 SubcomposeAsyncImage(
-                    model = item.imgAddr,
-                    contentDescription = "轮播图片",
-                    loading = {
+                    model = item.imgAddr, contentDescription = "轮播图片", loading = {
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             LoadingSop(64.dp)
                         }
-                    },
-                    modifier = Modifier
+                    }, modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
                             if (item.jumpType == BannerInfo.JumpType.INNER_LINK) {
@@ -165,7 +164,8 @@ fun CategoryList(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
     DataSourceBox(viewModel.categoryDataSource) { list ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            modifier = Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             items(list.size) { Category(list[it], onNav = onNav) }
@@ -192,9 +192,32 @@ private fun Category(item: TopicCategory, onNav: (Route) -> Unit) {
  * 热门话题
  */
 @Composable
-fun HotTheme(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
-    TodoComp("热门话题")
+fun HotTheme(onNav: (Route) -> Unit) {
+    val viewModel: CommunityViewModel = viewModel()
+    DataSourceBox(viewModel.hotThemeDataSource) { list ->
+        Column(Modifier.fillMaxWidth()) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp)
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(list.size) {
+                    Text("#${list[it].name}", fontSize = 32.sp, modifier = Modifier.clickable {
+                        onNav(Route.Theme(list[it].id))
+                    })
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.Center, modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp)
+            ) { Button(onClick = { onNav(Route.ThemeCenter) }) { Text("话题中心") } }
+        }
+    }
 }
+
 
 /**
  * 推荐关注

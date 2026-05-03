@@ -17,8 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
+import kot.gin.gf2exiliumbbs.datasource.base.DataSource
 import kot.gin.gf2exiliumbbs.datasource.base.LoadStatus
-import kot.gin.gf2exiliumbbs.datasource.base.StaticDataSource
 import kot.gin.retrofit.exception.GF2Exception
 
 /**
@@ -29,7 +29,7 @@ import kot.gin.retrofit.exception.GF2Exception
  */
 @Composable
 fun <D> DataSourceBox(
-    ds: StaticDataSource<*, D>,
+    ds: DataSource<*, D>,
     mofifier: Modifier = Modifier
         .fillMaxWidth()
         .padding(4.dp)

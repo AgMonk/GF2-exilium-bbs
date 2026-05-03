@@ -6,7 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * 静态数据源
+ * 数据源，适用于一些相对静态的，无参或参数固定的数据的查询
  * @param P 数据源参数类型
  * @param D 数据源数据类型
  * @property param 数据源参数
@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
  * @property status 加载状态
  * @property scope 协程作用域, 建议使用 ViewModelScope
  */
-abstract class StaticDataSource<P, D>(val scope: CoroutineScope, val param: P? = null) {
+abstract class DataSource<P, D>(val scope: CoroutineScope, val param: P? = null) {
     val data = MutableLiveData<D>()
     val status = MutableLiveData(LoadStatus.PREPARED)
     val throwable = MutableLiveData<Throwable>()

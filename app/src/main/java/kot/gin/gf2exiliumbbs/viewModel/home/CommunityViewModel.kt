@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kot.gin.gf2exiliumbbs.datasource.BannerDataSource
 import kot.gin.gf2exiliumbbs.datasource.CategoryDataSource
+import kot.gin.gf2exiliumbbs.datasource.HotThemeDataSource
 
 /**
  * 首页-社区Tab使用的ViewModel
@@ -11,6 +12,7 @@ import kot.gin.gf2exiliumbbs.datasource.CategoryDataSource
 class CommunityViewModel : ViewModel() {
     val bannerDataSource = BannerDataSource(viewModelScope)
     val categoryDataSource = CategoryDataSource(viewModelScope)
+    val hotThemeDataSource = HotThemeDataSource(viewModelScope)
 
     //todo 话题列表
     //todo 推荐关注

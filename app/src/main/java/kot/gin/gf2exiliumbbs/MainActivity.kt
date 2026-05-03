@@ -21,6 +21,8 @@ import kot.gin.gf2exiliumbbs.routes.LoginRoute
 import kot.gin.gf2exiliumbbs.routes.MessageRoute
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.routes.SearchRoute
+import kot.gin.gf2exiliumbbs.routes.ThemeCenterRoute
+import kot.gin.gf2exiliumbbs.routes.ThemeRoute
 import kot.gin.gf2exiliumbbs.routes.TopicRoute
 import kot.gin.gf2exiliumbbs.routes.UserCenterRoute
 import kot.gin.gf2exiliumbbs.ui.theme.GF2exiliumbbsTheme
@@ -69,6 +71,8 @@ class MainActivity : ComponentActivity() {
                         entry<Route.Topic> { TopicRoute(it, onNav = onNav) }
                         entry<Route.Comment> { CommentRoute(it, onNav = onNav) }
                         entry<Route.Category> { CategoryRoute(it, onNav = onNav) }
+                        entry<Route.Theme> { ThemeRoute(it, onNav = onNav) }
+                        entry<Route.ThemeCenter> { ThemeCenterRoute(it, onNav = onNav) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
                     transitionSpec = {

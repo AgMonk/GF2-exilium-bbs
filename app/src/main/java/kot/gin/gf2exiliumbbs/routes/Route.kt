@@ -64,6 +64,11 @@ sealed interface Route : NavKey {
     @Serializable
     data class Category(val categoryId: Int) : Route
 
+    @Serializable
+    data class Theme(val themeId: Int) : Route
+
+    @Serializable
+    data object ThemeCenter : Route
     companion object {
         const val TAG = "GF2-ROUTE"
         const val HOST = "gf2-bbs.exiliumgf.com"

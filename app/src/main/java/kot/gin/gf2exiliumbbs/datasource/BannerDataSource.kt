@@ -3,14 +3,14 @@ package kot.gin.gf2exiliumbbs.datasource
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.gf2exiliumbbs.datasource.base.DataSource
 import kot.gin.gf2exiliumbbs.datasource.base.LoadResult
-import kot.gin.gf2exiliumbbs.datasource.base.StaticDataSource
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.response.index.BannerInfo
 import kotlinx.coroutines.CoroutineScope
 
-class BannerDataSource(scope: CoroutineScope) : StaticDataSource<Nothing?, List<BannerInfo>>(scope) {
+class BannerDataSource(scope: CoroutineScope) : DataSource<Nothing?, List<BannerInfo>>(scope) {
     override suspend fun load(param: Nothing?): LoadResult<Nothing?, List<BannerInfo>?> {
         try {
             return LoadResult.Success(null, Repo.anon().indexApi.banner().awaitSuspend()?.bannerList)
