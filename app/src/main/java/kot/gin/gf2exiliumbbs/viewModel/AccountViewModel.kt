@@ -26,9 +26,12 @@ class AccountViewModel : ViewModel() {
         val liveData = MutableLiveData<UserDetail?>()
         if (acc != null) {
             viewModelScope.launch {
-                liveData.postValue(
-                    Repo.get(acc).userApi.detail(UserDetailForm(acc.uid)).awaitSuspend()?.user
-                )
+                try {
+                    val user = Repo.get(acc).userApi.detail(UserDetailForm(acc.uid)).awaitSuspend()?.user
+                    liveData.postValue(user)
+                } catch (e: Exception) {
+                    dLog("获取当前用户信息失败: ${e.message}")
+                }
             }
         }
         liveData

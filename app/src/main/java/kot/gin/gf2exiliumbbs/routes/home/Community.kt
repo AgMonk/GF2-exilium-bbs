@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,11 +40,11 @@ import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App
-import kot.gin.gf2exiliumbbs.composable.LoadingCircular
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.composable.TodoComp
+import kot.gin.gf2exiliumbbs.datasource.DataSourceBox
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.viewModel.home.CommunityViewModel
 import kot.gin.retrofit.response.index.BannerInfo
@@ -82,22 +80,10 @@ fun Community(onNav: (Route) -> Unit) {
 private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
     val viewModel: CommunityViewModel = viewModel()
     val context = LocalContext.current
-    val banners by viewModel.banners.observeAsState()
-    val loading by viewModel.loadingBanners.observeAsState(false)
 
-    if (loading) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(80.dp)
-        ) {
-            LoadingCircular(64.dp)
-        }
-    } else if (!banners.isNullOrEmpty()) {
-        val pagerState = rememberPagerState(pageCount = { banners!!.size })
+    DataSourceBox(viewModel.bannerDataSource) { banners ->
+        val pagerState = rememberPagerState(pageCount = { banners.size })
         var currentPageKey by remember { mutableIntStateOf(0) }
-
         // 自动滚动
         if (duration > 0) {
             val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
@@ -118,7 +104,7 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
 
         Box {
             HorizontalPager(state = pagerState, pageSpacing = 8.dp) { page ->
-                val item = banners!![page]
+                val item = banners[page]
                 SubcomposeAsyncImage(
                     model = item.imgAddr,
                     contentDescription = "轮播图片",
@@ -176,14 +162,7 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
 @Composable
 fun CategoryList(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
     val viewModel: CommunityViewModel = viewModel()
-    val loading by viewModel.loadingCategories.observeAsState(false)
-    val list by viewModel.categories.observeAsState(listOf())
-
-    if (loading) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            LoadingSop(80.dp)
-        }
-    } else {
+    DataSourceBox(viewModel.categoryDataSource) { list ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
