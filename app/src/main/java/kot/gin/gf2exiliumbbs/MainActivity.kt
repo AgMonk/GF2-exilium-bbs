@@ -14,11 +14,14 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kot.gin.gf2exiliumbbs.routes.AccountRoute
+import kot.gin.gf2exiliumbbs.routes.CategoryRoute
+import kot.gin.gf2exiliumbbs.routes.CommentRoute
 import kot.gin.gf2exiliumbbs.routes.HomeRoute
 import kot.gin.gf2exiliumbbs.routes.LoginRoute
 import kot.gin.gf2exiliumbbs.routes.MessageRoute
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.routes.SearchRoute
+import kot.gin.gf2exiliumbbs.routes.TopicRoute
 import kot.gin.gf2exiliumbbs.routes.UserCenterRoute
 import kot.gin.gf2exiliumbbs.ui.theme.GF2exiliumbbsTheme
 
@@ -43,6 +46,10 @@ class MainActivity : ComponentActivity() {
 //                 开发测试
 //                backStack.add(Route.Account)
 
+                // 测试特定路由
+//                onNav(Route.Login)
+
+
                 // 配置路由
                 NavDisplay(
                     entryDecorators = listOf(
@@ -59,6 +66,9 @@ class MainActivity : ComponentActivity() {
                         entry<Route.Account> { AccountRoute(onNav = onNav) }
                         entry<Route.Login> { LoginRoute(route = it, onBack = { onBack(it) }) }
                         entry<Route.Message> { MessageRoute(onNav = onNav) }
+                        entry<Route.Topic> { TopicRoute(it, onNav = onNav) }
+                        entry<Route.Comment> { CommentRoute(it, onNav = onNav) }
+                        entry<Route.Category> { CategoryRoute(it, onNav = onNav) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
                     transitionSpec = {

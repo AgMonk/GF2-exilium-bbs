@@ -49,6 +49,21 @@ sealed interface Route : NavKey {
     @Serializable
     data object Message : Route
 
+    /**
+     * 主题
+     */
+    @Serializable
+    data class Topic(val topicId: Int) : Route
+
+    /**
+     * 单个回复
+     */
+    @Serializable
+    data class Comment(val commentId: Int) : Route
+
+    @Serializable
+    data class Category(val categoryId: Int) : Route
+
     companion object {
         const val TAG = "GF2-ROUTE"
         const val HOST = "gf2-bbs.exiliumgf.com"

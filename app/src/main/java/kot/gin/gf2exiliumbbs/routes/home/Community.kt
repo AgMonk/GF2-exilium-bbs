@@ -3,19 +3,26 @@ package kot.gin.gf2exiliumbbs.routes.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Card
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +36,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App
@@ -41,6 +50,7 @@ import kot.gin.gf2exiliumbbs.composable.TodoComp
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.viewModel.home.CommunityViewModel
 import kot.gin.retrofit.response.index.BannerInfo
+import kot.gin.retrofit.response.index.TopicCategory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -165,7 +175,38 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
  */
 @Composable
 fun CategoryList(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
-    TodoComp("版面")
+    val viewModel: CommunityViewModel = viewModel()
+    val loading by viewModel.loadingCategories.observeAsState(false)
+    val list by viewModel.categories.observeAsState(listOf())
+
+    if (loading) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            LoadingSop(80.dp)
+        }
+    } else {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items(list.size) { Category(list[it], onNav = onNav) }
+        }
+    }
+}
+
+@Composable
+private fun Category(item: TopicCategory, onNav: (Route) -> Unit) {
+    Card(onClick = { onNav(Route.Category(item.id)) }) {
+        Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(
+                model = if (item.discoverPage) item.imgC else item.img,
+                contentDescription = "版面图标",
+                modifier = Modifier.size(50.dp)
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(item.name, fontSize = 22.sp)
+        }
+    }
 }
 
 /**

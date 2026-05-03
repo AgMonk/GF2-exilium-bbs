@@ -16,6 +16,7 @@ import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.paging.source.MessageListPagingSource
 import kot.gin.retrofit.enums.MessageType
 import kot.gin.retrofit.exception.GF2Exception
+import kot.gin.retrofit.parameter.message.ReadForm
 import kot.gin.retrofit.response.message.MessageInfo
 import kot.gin.retrofit.response.message.UnreadNums
 import kotlinx.coroutines.delay
@@ -56,6 +57,19 @@ class MessageViewModel : ViewModel() {
         }
     }
 
+    /**
+     * 设置提醒消息已读
+     */
+    fun read(type: MessageType, msgId: Int) {
+        viewModelScope.launch {
+            try {
+                api().read(ReadForm(type, msgId)).awaitSuspend()
+            } catch (e: GF2Exception) {
+                toast("提醒消息已读失败(${e.code}): ${e.message}")
+            }
+        }
+    }
+
     override fun onCleared() {
         dLog("ViewModel Cleared")
     }
@@ -80,7 +94,7 @@ class MessageViewModel : ViewModel() {
     suspend fun findUnreadCount(acc: GF2Account? = null) {
         try {
             loadingUnreadCount.postValue(true)
-            Repo.get(acc).messageApi.unreadNum().awaitSuspend()?.let {
+            api(acc).unreadNum().awaitSuspend()?.let {
                 unreadCount.postValue(it)
             }
         } catch (e: GF2Exception) {
@@ -89,5 +103,7 @@ class MessageViewModel : ViewModel() {
             loadingUnreadCount.postValue(false)
         }
     }
+
+    private suspend fun api(acc: GF2Account? = null) = Repo.get(acc).messageApi
 
 }

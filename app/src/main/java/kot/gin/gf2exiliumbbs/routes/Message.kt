@@ -1,15 +1,18 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -94,13 +97,13 @@ fun MessageRoute(onNav: (Route) -> Unit) {
             TabRowPager(
                 Modifier.padding(innerPadding),
                 listOf(TabInfo(text = if (commentUnreadNum > 0) "回复($commentUnreadNum)" else "回复") {
-                    MessageTab(MessageType.COMMENT)
-                }, TabInfo(text = if (followUnreadNum > 0) "关注($followUnreadNum)" else "关注") {
-                    MessageTab(MessageType.FOLLOW)
+                    MessageTab(MessageType.COMMENT, onNav = onNav)
                 }, TabInfo(text = if (likeUnreadNum > 0) "点赞($likeUnreadNum)" else "点赞") {
-                    MessageTab(MessageType.LIKE)
+                    MessageTab(MessageType.LIKE, onNav = onNav)
+                }, TabInfo(text = if (followUnreadNum > 0) "关注($followUnreadNum)" else "关注") {
+                    MessageTab(MessageType.FOLLOW, onNav = onNav)
                 }, TabInfo(text = if (noticeUnreadNum > 0) "通知($noticeUnreadNum)" else "通知") {
-                    MessageTab(MessageType.NOTICE)
+                    MessageTab(MessageType.NOTICE, onNav = onNav)
                 })
             )
         }
@@ -108,7 +111,7 @@ fun MessageRoute(onNav: (Route) -> Unit) {
 }
 
 @Composable
-private fun MessageTab(type: MessageType) {
+private fun MessageTab(type: MessageType, onNav: (Route) -> Unit) {
     val viewModel: MessageViewModel = viewModel()
 
     val msgItems = viewModel.getPagingFlow(type).collectAsLazyPagingItems()
@@ -121,7 +124,12 @@ private fun MessageTab(type: MessageType) {
         verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         items(msgItems.itemCount, key = { it }) {
-            msgItems[it]?.let { msg -> MessageCard(msg) }
+            msgItems[it]?.let { msg ->
+                MessageCard(msg, onNav = onNav, onRead = { id ->
+                    viewModel.read(type, id)
+                    msg.read = true
+                })
+            }
         }
 
         when (msgItems.loadState.append) {
@@ -135,13 +143,15 @@ private fun MessageTab(type: MessageType) {
 
             is LoadState.Error -> {
                 item {
-                    Text(text = "加载失败")
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        Text(text = "加载失败")
+                    }
                 }
             }
 
             else -> {
-                if (msgItems.itemCount == 0) {
-                    item {
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         Text(text = "没有更多了")
                     }
                 }
@@ -152,12 +162,23 @@ private fun MessageTab(type: MessageType) {
 }
 
 @Composable
-fun MessageCard(item: MessageInfo) {
+fun MessageCard(item: MessageInfo, onNav: (Route) -> Unit, onRead: (Int) -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(2.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            .padding(2.dp)
+            .clickable {
+                onRead(item.id)
+                // 按照优先级选择跳转目标
+                val tid = item.topicId
+                val pid = item.commentId
+                val uid = item.userId
+                when {
+                    pid != null -> onNav(Route.Comment(pid))
+                    tid != null -> onNav(Route.Topic(tid))
+                    uid != null -> onNav(Route.UserCenter(uid))
+                }
+            }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.padding(2.dp)) {
             if (!item.read) Badge(
@@ -165,17 +186,44 @@ fun MessageCard(item: MessageInfo) {
                     .size(12.dp)
                     .offset((-4).dp, (4).dp)
             )
-            Row {
-                AsyncImage(
-                    model = item.avatarUrl, contentDescription = "头像", modifier = Modifier
-                        .clip(CircleShape)
-                        .size(80.dp)
-                )
-                Column {
-                    Text(text = item.title)
-                    item.content?.let { Text(text = it, modifier = Modifier.graphicsLayer { alpha = 0.7f }) }
+            Column {
+                Row {
+                    AsyncImage(
+                        model = item.avatarUrl,
+                        contentDescription = "头像",
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .size(80.dp)
+                            .clickable {
+                                if (item.userId != null) {
+                                    onNav(Route.UserCenter(item.userId!!))
+                                    onRead(item.id)
+                                } else {
+                                    toast("该类型消息不支持跳转用户中心")
+                                }
+                            })
+                    Column {
+                        Text(text = item.title)
+                        item.content?.let { Text(text = it, modifier = Modifier.graphicsLayer { alpha = 0.7f }) }
+                    }
+
+                }
+                Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row {
+                        val tid = item.topicId
+                        val pid = item.commentId
+                        if (tid != null && pid != null) {
+                            Text("[打开主题]", modifier = Modifier.clickable {
+                                onNav(Route.Topic(tid))
+                                onRead(item.id)
+                            })
+                            Spacer(Modifier.width(5.dp))
+                        }
+                    }
                     Text(
-                        item.logTime, textAlign = TextAlign.End, modifier = Modifier
+                        item.logTime,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier
                             .fillMaxWidth()
                             .graphicsLayer { alpha = 0.7f })
                 }
