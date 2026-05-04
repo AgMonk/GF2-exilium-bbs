@@ -24,13 +24,13 @@ import kot.gin.retrofit.exception.GF2Exception
 /**
  * 封装静态数据源的显示界面，提供加载动画、加载异常的显示界面，点击重新加载
  * @param ds 数据源
- * @param mofifier 容器修饰器
+ * @param modifier 容器修饰器
  * @param content 显示内容
  */
 @Composable
 fun <D> DataSourceBox(
     ds: DataSource<*, D>,
-    mofifier: Modifier = Modifier
+    modifier: Modifier = Modifier
         .fillMaxWidth()
         .padding(4.dp)
         .height(120.dp),
@@ -40,33 +40,45 @@ fun <D> DataSourceBox(
 
     val status by ds.status.observeAsState(LoadStatus.PREPARED)
     val data by ds.data.observeAsState()
-    val throwable by ds.throwable.observeAsState()
     if (status == LoadStatus.LOADING) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = mofifier.clickable {
-                ds.query()
-            }
-        ) { LoadingSop(80.dp) }
+        LoadingBox(modifier, ds)
     } else if (status == LoadStatus.ERROR) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = mofifier.clickable {
-                ds.query()
-            }
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Icon(imageVector = Icons.Filled.WarningAmber, contentDescription = "警告信息")
-                throwable?.let {
-                    if (it is GF2Exception) {
-                        Text("加载失败(${it.code}): ${it.message}")
-                    } else {
-                        Text("${it.message}")
-                    }
-                }
-            }
-        }
+        ErrorBox(modifier, ds)
     } else if (data != null) {
         content(data!!)
     }
+}
+
+@Composable
+fun <D> ErrorBox(modifier: Modifier, ds: DataSource<*, D>) {
+    val throwable by ds.throwable.observeAsState()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .clickable {
+                ds.query()
+            }
+            .padding(4.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Icon(imageVector = Icons.Filled.WarningAmber, contentDescription = "警告信息")
+            throwable?.let {
+                if (it is GF2Exception) {
+                    Text("加载失败(${it.code}): ${it.message}")
+                } else {
+                    Text("${it.message}")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun <D> LoadingBox(modifier: Modifier, ds: DataSource<*, D>) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.clickable {
+            ds.query()
+        }
+    ) { LoadingSop(80.dp) }
 }

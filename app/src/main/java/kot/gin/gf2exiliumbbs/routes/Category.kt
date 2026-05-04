@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -31,6 +32,9 @@ import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
 import kot.gin.gf2exiliumbbs.composable.RefreshActionButton
 import kot.gin.gf2exiliumbbs.composable.SearchActionButton
 import kot.gin.gf2exiliumbbs.composable.TodoComp
+import kot.gin.gf2exiliumbbs.datasource.ErrorBox
+import kot.gin.gf2exiliumbbs.datasource.LoadingBox
+import kot.gin.gf2exiliumbbs.datasource.base.LoadStatus
 import kot.gin.gf2exiliumbbs.viewModel.CategoryViewModel
 import java.time.ZoneId
 
@@ -57,7 +61,18 @@ private fun FollowedTopics(onNav: (Route) -> Unit) {
 private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
     val viewModel: CategoryViewModel = viewModel()
     val categories by viewModel.categoryDataSource.also { it.firstQuery() }.data.observeAsState(listOf())
-    val toppedTopics by viewModel.findToppedTopicDataSource(categoryId).also { it.firstQuery() }.data.observeAsState(listOf())
+
+    // 置顶帖数据
+    val ttDs = viewModel.findToppedTopicDataSource(categoryId).also { it.firstQuery() }
+    val toppedTopics by ttDs.data.observeAsState(listOf())
+    val ttStatus by ttDs.status.observeAsState(LoadStatus.PREPARED)
+    val dsModifier = Modifier
+        .fillMaxWidth()
+        .padding(4.dp)
+        .height(120.dp)
+
+    // 常规贴数据
+    // todo
 
     fun openTopic(topicId: Int) = onNav(Route.Topic(topicId))
 
@@ -79,29 +94,38 @@ private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
         })
     { innerPadding ->
         LazyColumn(modifier = Modifier.padding(innerPadding)) {
-            // 置顶贴
-            itemsIndexed(toppedTopics) { index, it ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { openTopic(it.topicId) },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(it.type)
-                    Column {
-                        // 标题
-                        Text(it.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2)
-                        // 时间
-                        Text(
-                            it.createDateTime.withZoneSameInstant(ZoneId.systemDefault()).format(SIMPLE_DATE_TIME_FORMATTER),
-                            modifier = Modifier.graphicsLayer { alpha = 0.7f })
-
+            if (ttStatus == LoadStatus.LOADING) {
+                item { LoadingBox(dsModifier, ttDs) }
+            }
+            if (ttStatus == LoadStatus.ERROR) {
+                item { ErrorBox(dsModifier, ttDs) }
+            }
+            if (ttStatus == LoadStatus.SUCCESS) {
+                // 置顶贴
+                itemsIndexed(toppedTopics) { index, it ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { openTopic(it.topicId) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(it.type)
+                        Column {
+                            // 标题
+                            Text(it.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2)
+                            // 时间
+                            Text(
+                                it.createDateTime.withZoneSameInstant(ZoneId.systemDefault()).format(SIMPLE_DATE_TIME_FORMATTER),
+                                modifier = Modifier.graphicsLayer { alpha = 0.7f })
+                        }
                     }
                 }
             }
             item {
                 HorizontalDivider(Modifier, 3.dp, DividerDefaults.color)
             }
+
+
             // todo 常规贴
         }
     }
