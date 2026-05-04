@@ -1,17 +1,24 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -20,13 +27,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
+import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
-import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
+import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
 import kot.gin.gf2exiliumbbs.composable.RefreshActionButton
@@ -36,6 +48,7 @@ import kot.gin.gf2exiliumbbs.datasource.ErrorBox
 import kot.gin.gf2exiliumbbs.datasource.LoadingBox
 import kot.gin.gf2exiliumbbs.datasource.base.LoadStatus
 import kot.gin.gf2exiliumbbs.viewModel.CategoryViewModel
+import kot.gin.retrofit.response.topic.TopicInfo
 import java.time.ZoneId
 
 @Composable
@@ -59,11 +72,11 @@ private fun FollowedTopics(onNav: (Route) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
-    val viewModel: CategoryViewModel = viewModel()
+    val viewModel = viewModel { CategoryViewModel(categoryId) }
     val categories by viewModel.categoryDataSource.also { it.firstQuery() }.data.observeAsState(listOf())
 
     // 置顶帖数据
-    val ttDs = viewModel.findToppedTopicDataSource(categoryId).also { it.firstQuery() }
+    val ttDs = viewModel.toppedTopicDataSource.also { it.firstQuery() }
     val toppedTopics by ttDs.data.observeAsState(listOf())
     val ttStatus by ttDs.status.observeAsState(LoadStatus.PREPARED)
     val dsModifier = Modifier
@@ -73,12 +86,14 @@ private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
 
     // 常规贴数据
     // todo
+    val flow by viewModel.categoryFlow.observeAsState()
+    val pagingItems = flow?.collectAsLazyPagingItems()
+
 
     fun openTopic(topicId: Int) = onNav(Route.Topic(topicId))
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
+        modifier = Modifier.fillMaxSize(), topBar = {
             TopAppBar(
                 title = { Text(categories.firstOrNull { it.id == categoryId }?.name ?: "版面名称") },
                 //  右侧菜单按钮
@@ -87,12 +102,10 @@ private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
                     MessageActionButton(onNav = onNav)
                     SearchActionButton(onNav = onNav)
                     RefreshActionButton {
-                        toastDev("刷新页面")
+                        pagingItems?.refresh()
                     }
-                }
-            )
-        })
-    { innerPadding ->
+                })
+        }) { innerPadding ->
         LazyColumn(modifier = Modifier.padding(innerPadding)) {
             if (ttStatus == LoadStatus.LOADING) {
                 item { LoadingBox(dsModifier, ttDs) }
@@ -103,20 +116,22 @@ private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
             if (ttStatus == LoadStatus.SUCCESS) {
                 // 置顶贴
                 itemsIndexed(toppedTopics) { index, it ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { openTopic(it.topicId) },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(it.type)
-                        Column {
-                            // 标题
-                            Text(it.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2)
-                            // 时间
-                            Text(
-                                it.createDateTime.withZoneSameInstant(ZoneId.systemDefault()).format(SIMPLE_DATE_TIME_FORMATTER),
-                                modifier = Modifier.graphicsLayer { alpha = 0.7f })
+                    TopicFrame(index, onClick = { openTopic(it.topicId) }) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { openTopic(it.topicId) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(it.type)
+                            Column {
+                                // 标题
+                                Text(it.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2)
+                                // 时间
+                                Text(
+                                    it.createDateTime.withZoneSameInstant(ZoneId.systemDefault())
+                                        .format(SIMPLE_DATE_TIME_FORMATTER), modifier = Modifier.graphicsLayer { alpha = 0.7f })
+                            }
                         }
                     }
                 }
@@ -124,9 +139,105 @@ private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
             item {
                 HorizontalDivider(Modifier, 3.dp, DividerDefaults.color)
             }
+            // 常规贴
+            if (pagingItems != null) {
+                items(pagingItems.itemCount, key = { it }) {
+                    pagingItems[it]?.let { info ->
+                        TopicFrame(it + toppedTopics.size, onClick = { openTopic(info.topicId) }) {
+                            TopicCard(info)
+                        }
 
+                    }
+                }
 
-            // todo 常规贴
+                when (pagingItems.loadState.append) {
+                    is LoadState.Loading -> {
+                        item {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                                LoadingSop(64.dp)
+                            }
+                        }
+                    }
+
+                    is LoadState.Error -> {
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        pagingItems.retry()
+                                    }, horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(text = "加载失败, 点击重试")
+                            }
+                        }
+                    }
+
+                    else -> {
+                        item {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                                Text(text = "没有更多了")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TopicFrame(
+    index: Int, onClick: () -> Unit,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .background(
+                // todo 斑马色优化
+                color = if (index % 2 == 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer
+            )
+            .fillMaxWidth()
+            .clickable { onClick() },
+        content = content,
+    )
+}
+
+@Composable
+private fun TopicCard(info: TopicInfo) {
+    Column {
+        // 标题，赞回数
+        Row {
+            Text(info.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("回:${info.commentNum}, 赞:${info.likeNum}")
+        }
+        // 正文摘要
+        if (info.content.isNotEmpty()) Text(info.content, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // todo 镇楼图
+
+        // 底部信息
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    AsyncImage(
+                        model = info.userAvatar, contentDescription = "头像", modifier = Modifier
+                            .clip(CircleShape)
+                            .size(32.dp)
+                    )
+                    info.avatarFrame.takeIf { it.isNotEmpty() }?.let {
+                        AsyncImage(
+                            model = it, contentDescription = "头像框", modifier = Modifier.size(32.dp)
+                        )
+                    }
+                }
+                Text("${info.userNickName} Lv${info.userLevel}")
+            }
+            // todo 发布时间简化
+            Text(info.createTime)
         }
     }
 }

@@ -115,7 +115,6 @@ private fun MessageTab(type: MessageType, onNav: (Route) -> Unit) {
     val viewModel: MessageViewModel = viewModel()
 
     val msgItems = viewModel.getPagingFlow(type).collectAsLazyPagingItems()
-
     LazyColumn(
         Modifier
             .fillMaxSize()
