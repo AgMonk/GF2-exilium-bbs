@@ -1,20 +1,24 @@
 package kot.gin.gf2exiliumbbs.routes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -28,6 +32,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,10 +48,12 @@ import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
 import kot.gin.gf2exiliumbbs.composable.RefreshActionButton
 import kot.gin.gf2exiliumbbs.composable.SearchActionButton
+import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
 import kot.gin.gf2exiliumbbs.composable.TodoComp
 import kot.gin.gf2exiliumbbs.datasource.ErrorBox
 import kot.gin.gf2exiliumbbs.datasource.LoadingBox
 import kot.gin.gf2exiliumbbs.datasource.base.LoadStatus
+import kot.gin.gf2exiliumbbs.ui.theme.green
 import kot.gin.gf2exiliumbbs.viewModel.CategoryViewModel
 import kot.gin.retrofit.response.topic.TopicInfo
 import java.time.ZoneId
@@ -123,7 +130,14 @@ private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
                                 .clickable { openTopic(it.topicId) },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(it.type)
+                            Box(
+                                Modifier.border(
+                                    width = 2.dp, color = MaterialTheme.colorScheme.error, shape = RoundedCornerShape(4.dp)
+                                )
+                            ) {
+                                Text(it.type, Modifier.padding(2.dp))
+                            }
+                            Spacer(Modifier.width(4.dp))
                             Column {
                                 // 标题
                                 Text(it.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2)
@@ -210,10 +224,13 @@ private fun TopicCard(info: TopicInfo) {
         // 标题，赞回数
         Row {
             Text(info.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("回:${info.commentNum}, 赞:${info.likeNum}")
+            Text("回:${info.commentNum}")
+            Spacer(Modifier.width(2.dp))
+            Text("赞:${info.likeNum}", color = if (info.isLike) green else Color.Unspecified)
         }
         // 正文摘要
-        if (info.content.isNotEmpty()) Text(info.content, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (info.content.isNotEmpty()) Text(
+            info.content, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.graphicsLayer { alpha = 0.6f })
         // todo 镇楼图
 
         // 底部信息
@@ -238,7 +255,8 @@ private fun TopicCard(info: TopicInfo) {
                 Text("${info.userNickName} Lv${info.userLevel}")
             }
             // todo 发布时间简化
-            Text(info.createTime)
+//            Text(info.createTime)
+            SimpleDateTime(info.createDateTime)
         }
     }
 }
