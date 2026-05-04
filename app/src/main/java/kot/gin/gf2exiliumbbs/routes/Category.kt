@@ -194,10 +194,11 @@ fun TopicFrame(
     Box(
         modifier = Modifier
             .background(
-                // todo 斑马色优化
-                color = if (index % 2 == 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer
+                color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
+                else MaterialTheme.colorScheme.tertiaryContainer
             )
             .fillMaxWidth()
+            .padding(4.dp)
             .clickable { onClick() },
         content = content,
     )

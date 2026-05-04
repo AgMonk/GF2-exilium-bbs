@@ -25,14 +25,14 @@ import kot.gin.gf2exiliumbbs.routes.ThemeCenterRoute
 import kot.gin.gf2exiliumbbs.routes.ThemeRoute
 import kot.gin.gf2exiliumbbs.routes.TopicRoute
 import kot.gin.gf2exiliumbbs.routes.UserCenterRoute
-import kot.gin.gf2exiliumbbs.ui.theme.GF2exiliumbbsTheme
+import kot.gin.gf2exiliumbbs.ui.theme.AppTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            GF2exiliumbbsTheme {
+            AppTheme {
                 // 路由返回栈, 默认为 Home
                 val backStack = rememberNavBackStack(Route.Home)
                 // 导航到某个页面
