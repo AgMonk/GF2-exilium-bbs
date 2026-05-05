@@ -7,9 +7,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
+import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.datasource.CategoryDataSource
-import kot.gin.gf2exiliumbbs.datasource.ToppedTopicDataSource
-import kot.gin.gf2exiliumbbs.paging.source.TopicListPagingSource
+import kot.gin.gf2exiliumbbs.paging.source.CategoryPagingSource
 import kot.gin.retrofit.enums.TopicSortType
 
 class CategoryViewModel(val categoryId: Int) : ViewModel() {
@@ -19,12 +19,16 @@ class CategoryViewModel(val categoryId: Int) : ViewModel() {
         enablePlaceholders = false, // 关闭占位（Compose 推荐关闭）
         initialLoadSize = 10 // 首次加载数量
     )
-    val toppedTopicDataSource = ToppedTopicDataSource(viewModelScope, categoryId)
     val categoryDataSource = CategoryDataSource(viewModelScope)
+    val sortType = MutableLiveData<TopicSortType>()
 
-    // todo 从配置选项中加载默认值
-    val sortType = MutableLiveData(TopicSortType.DEFAULT)
-    val categoryFlow = sortType.map { type ->
-        Pager(pagingConfig) { TopicListPagingSource(categoryId, type) }.flow.cachedIn(viewModelScope)
+    init {
+        dLog("ViewModel 初始化")
+        // todo 从配置选项中加载默认值
+        sortType.postValue(TopicSortType.DEFAULT)
+    }
+
+    val topicFlow = sortType.map { type ->
+        Pager(pagingConfig) { CategoryPagingSource(categoryId, type) }.flow.cachedIn(viewModelScope)
     }
 }

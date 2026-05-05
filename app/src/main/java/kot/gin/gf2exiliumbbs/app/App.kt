@@ -68,7 +68,7 @@ class App : Application(), SingletonImageLoader.Factory {
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("image_cache").toOkioPath())
-                    .maxSizeBytes(200L * 1024 * 1024)
+                    .maxSizeBytes(400L * 1024 * 1024)
                     .build()
             }
             .logger(DebugLogger())

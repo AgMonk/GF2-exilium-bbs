@@ -9,7 +9,12 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
@@ -35,7 +40,7 @@ import kot.gin.gf2exiliumbbs.routes.ThemeRoute
 import kot.gin.gf2exiliumbbs.routes.TopicRoute
 import kot.gin.gf2exiliumbbs.routes.UserCenterRoute
 import kot.gin.gf2exiliumbbs.ui.theme.AppTheme
-import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
+import kot.gin.gf2exiliumbbs.viewModel.LaunchViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,14 +65,19 @@ class MainActivity : ComponentActivity() {
 
                 // 测试特定路由
 //                onNav(Route.Login)
-                val accountViewModel: AccountViewModel = viewModel()
-                val checked by accountViewModel.accountChecked.observeAsState(false)
-                accountViewModel.tokenCheck()
+                val launchViewModel = viewModel<LaunchViewModel>()
+                val completed by launchViewModel.completed.observeAsState(false)
+                val logFlow by launchViewModel.logFlow.collectAsState()
 
                 // 配置路由
-                if (!checked) {
+                if (!completed) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        LoadingSop(100.dp)
+                        Column {
+                            LoadingSop(100.dp)
+                            LazyColumn {
+                                items(items = logFlow) { Text(it) }
+                            }
+                        }
                     }
                 } else NavDisplay(
                     entryDecorators = listOf(

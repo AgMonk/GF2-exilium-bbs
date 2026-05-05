@@ -14,7 +14,7 @@ class TopicListPagingSource(
     val sortType: TopicSortType
 ) : PagingSource<TopicListPagingSource.Key, TopicInfo>() {
     override fun getRefreshKey(state: PagingState<Key, TopicInfo>) = null
-    suspend fun api() = Repo.get().topicApi
+    fun api() = Repo.get().topicApi
 
     override suspend fun load(params: LoadParams<Key>): LoadResult<Key, TopicInfo> {
         return try {
