@@ -44,7 +44,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
+import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
@@ -225,6 +227,8 @@ fun TopicFrame(
 
 @Composable
 private fun TopicCard(info: TopicInfo) {
+    val pictures = info.picList ?: listOf()
+
     Column {
         // 标题，赞回数
         Row {
@@ -236,7 +240,20 @@ private fun TopicCard(info: TopicInfo) {
         // 正文摘要
         if (info.content.isNotEmpty()) Text(
             info.content, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.graphicsLayer { alpha = 0.6f })
-        // todo 镇楼图
+
+        //  镇楼图
+        if (pictures.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                pictures.subList(0, pictures.size.coerceAtMost(3)).forEach { url ->
+                    SubcomposeAsyncImage(
+                        model = url, contentDescription = "镇楼图", loading = {
+                            LoadingSop(64.dp)
+                        }, modifier = Modifier
+                            .size(100.dp)
+                            .clickable { toastDev("打开图片预览") })
+                }
+            }
+        }
 
         // 底部信息
         Row(
@@ -259,8 +276,6 @@ private fun TopicCard(info: TopicInfo) {
                 }
                 Text("${info.userNickName} Lv${info.userLevel}")
             }
-            // todo 发布时间简化
-//            Text(info.createTime)
             SimpleDateTime(info.createDateTime)
         }
     }
