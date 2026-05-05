@@ -134,4 +134,6 @@ dependencies {
     implementation "androidx.paging:paging-compose:${pagingVersion}"
     implementation "androidx.paging:paging-runtime:${pagingVersion}"
 
+
+    implementation 'com.tencent:mmkv:2.4.0'
 }

@@ -18,6 +18,7 @@ import coil3.gif.GifDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.util.DebugLogger
+import com.tencent.mmkv.MMKV
 import kot.gin.gf2exiliumbbs.database.GF2Database
 import kot.gin.retrofit.callback.GF2Callback
 import kot.gin.retrofit.exception.GF2Exception
@@ -44,6 +45,8 @@ class App : Application(), SingletonImageLoader.Factory {
                 .build()
 
 
+        MMKV.initialize(this)
+        
         INSTANCE = this
     }
 
