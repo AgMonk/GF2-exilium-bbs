@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,13 +40,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
+import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
@@ -67,14 +66,20 @@ import java.time.ZoneId
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
+    // 主要数据
     val viewModel = viewModel<CategoryViewModel> { CategoryViewModel(route.categoryId) }
     val categories by viewModel.categoryDataSource.also { it.firstQuery() }.data.observeAsState(listOf())
-    val sortType by viewModel.sortType.observeAsState()
     val flow by viewModel.topicFlow.observeAsState()
     val pagingItems = flow?.collectAsLazyPagingItems()
+
     // 界面数据
     val state = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val isFollow = route.categoryId == 100
+
+
+    // 当前排序方式、排序菜单
+    val sortType by viewModel.sortType.observeAsState()
     val sortMenu = TopicSortType.entries.map {
         MenuItem(it.description, trailingIcon = {
             if (sortType == it) Icon(Icons.Filled.Check, contentDescription = "当前选中的排序方式")
@@ -89,9 +94,8 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
                 //  右侧菜单按钮
                 actions = {
                     // 排序选择按钮
-                    DropdownMenuButton(
-                        icon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "排序按钮") },
-                        list = sortMenu
+                    if (!isFollow) DropdownMenuButton(
+                        icon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "排序按钮") }, list = sortMenu
                     )
                     OpenLinkActionButton(onNav = onNav)
                     MessageActionButton(onNav = onNav)
@@ -104,51 +108,18 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
                     }
                 })
         }) { innerPadding ->
-        LazyColumn(state = state, modifier = Modifier.padding(innerPadding)) {
-            // 常规贴
-            items(pagingItems?.itemCount ?: 0, key = { it }) {
-                pagingItems?.get(it)?.let { info ->
-                    val (topic, topped) = info
-                    if (topic != null) TopicFrame(it, onClick = { openTopic(topic.topicId) }) {
-                        TopicCard(topic)
-                    }
-                    if (topped != null) TopicFrame(it, onClick = { openTopic(topped.topicId) }) {
-                        ToppedCard(topped)
-                    }
 
-                }
+        LoadingLazyColumn(
+            modifier = Modifier.padding(innerPadding),
+            lazyPagingItems = pagingItems,
+            state = state
+        ) { info, index ->
+            val (topic, topped) = info
+            if (topic != null) TopicFrame(index, onClick = { openTopic(topic.topicId) }) {
+                TopicCard(topic)
             }
-
-            when (pagingItems?.loadState?.append) {
-                is LoadState.Loading -> {
-                    item {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                            LoadingSop(64.dp)
-                        }
-                    }
-                }
-
-                is LoadState.Error -> {
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    pagingItems.retry()
-                                }, horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(text = "加载失败, 点击重试")
-                        }
-                    }
-                }
-
-                else -> {
-                    item {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                            Text(text = "没有更多了")
-                        }
-                    }
-                }
+            if (topped != null) TopicFrame(index, onClick = { openTopic(topped.topicId) }) {
+                ToppedCard(topped)
             }
         }
     }
@@ -231,8 +202,7 @@ private fun TopicCard(info: TopicInfo) {
 @Composable
 private fun ToppedCard(item: TopicTopped) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             Modifier.border(
@@ -247,8 +217,8 @@ private fun ToppedCard(item: TopicTopped) {
             Text(item.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2)
             // 时间
             Text(
-                item.createDateTime.withZoneSameInstant(ZoneId.systemDefault())
-                    .format(SIMPLE_DATE_TIME_FORMATTER), modifier = Modifier.graphicsLayer { alpha = 0.7f })
+                item.createDateTime.withZoneSameInstant(ZoneId.systemDefault()).format(SIMPLE_DATE_TIME_FORMATTER),
+                modifier = Modifier.graphicsLayer { alpha = 0.7f })
         }
     }
 

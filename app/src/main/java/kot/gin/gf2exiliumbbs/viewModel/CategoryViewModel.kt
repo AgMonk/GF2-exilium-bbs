@@ -15,7 +15,7 @@ import kot.gin.retrofit.enums.TopicSortType
 class CategoryViewModel(val categoryId: Int) : ViewModel() {
     private val pagingConfig = PagingConfig(
         pageSize = 10, // 每页加载10条数据
-        prefetchDistance = 2, // 滑动到倒数第2条时预加载下一页
+        prefetchDistance = 4, // 滑动到倒数第2条时预加载下一页
         enablePlaceholders = false, // 关闭占位（Compose 推荐关闭）
         initialLoadSize = 10 // 首次加载数量
     )
