@@ -1,9 +1,19 @@
+import java.text.SimpleDateFormat
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     id 'org.jetbrains.kotlin.plugin.serialization' version '2.3.20'
     id 'kotlin-parcelize'
     id 'com.google.devtools.ksp'
+}
+
+//引入密码文件
+def props = new Properties()
+props.load(new FileInputStream(rootProject.file("/jks/props.properties")))
+// 按照指定格式生成打包时间
+static def packageTime() {
+    return new SimpleDateFormat("yyyy-MM-dd_HHmmss").format(new Date())
 }
 
 android {
@@ -29,12 +39,40 @@ android {
         }
     }
 
-    buildTypes {
+    signingConfigs {
+        // 开发证书
+        debug {
+            storeFile rootProject.file(props['DEBUG_FILE'])
+            keyAlias props['DEBUG_KEY_ALIAS']
+            storePassword props['DEBUG_STORE_PASSWORD']
+            keyPassword props['DEBUG_KEY_PASSWORD']
+
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            storeFile rootProject.file(props['RELEASE_FILE'])
+            keyAlias props['RELEASE_KEY_ALIAS']
+            storePassword props['RELEASE_STORE_PASSWORD']
+            keyPassword props['RELEASE_KEY_PASSWORD']
+
+            v1SigningEnabled true
+            v2SigningEnabled true
         }
     }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.release
+        }
+        release {
+//            shrinkResources true
+            signingConfig signingConfigs.release
+//            minifyEnabled true
+//            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
