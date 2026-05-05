@@ -151,7 +151,6 @@ fun HomeRoute(onNav: (Route) -> Unit) {
 @Composable
 private fun DrawerContent(onNav: (Route) -> Unit) {
     val accountViewModel: AccountViewModel = viewModel()
-    accountViewModel.tokenCheck()
     fun routeUserCenter(userId: Int) = onNav(Route.UserCenter(userId))
     fun routeLogin() = onNav(Route.Login(true))
     fun routeAccount() = onNav(Route.Account)

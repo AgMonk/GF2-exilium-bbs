@@ -50,7 +50,7 @@ class AccountViewModel : ViewModel() {
      * 检查Token有效性, 提供了密码的且有效时间小于1天的，自动更新token
      */
     fun tokenCheck() {
-        if (accountChecking.value == true) return
+        if (accountChecking.value == true || accountChecked.value == true) return
         dLog("开始检查账号Token有效性")
         viewModelScope.launch {
             accountChecking.postValue(true)

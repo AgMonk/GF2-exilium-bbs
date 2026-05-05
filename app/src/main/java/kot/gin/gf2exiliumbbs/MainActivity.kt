@@ -8,11 +8,20 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.routes.AccountRoute
 import kot.gin.gf2exiliumbbs.routes.CategoryRoute
 import kot.gin.gf2exiliumbbs.routes.CommentRoute
@@ -26,6 +35,7 @@ import kot.gin.gf2exiliumbbs.routes.ThemeRoute
 import kot.gin.gf2exiliumbbs.routes.TopicRoute
 import kot.gin.gf2exiliumbbs.routes.UserCenterRoute
 import kot.gin.gf2exiliumbbs.ui.theme.AppTheme
+import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,10 +60,16 @@ class MainActivity : ComponentActivity() {
 
                 // 测试特定路由
 //                onNav(Route.Login)
-
+                val accountViewModel: AccountViewModel = viewModel()
+                val checked by accountViewModel.accountChecked.observeAsState(false)
+                accountViewModel.tokenCheck()
 
                 // 配置路由
-                NavDisplay(
+                if (!checked) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        LoadingSop(100.dp)
+                    }
+                } else NavDisplay(
                     entryDecorators = listOf(
                         // Add the default decorators for managing scenes and saving state
                         rememberSaveableStateHolderNavEntryDecorator(),
