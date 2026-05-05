@@ -9,16 +9,28 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.room.Room
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.gif.AnimatedImageDecoder
+import coil3.gif.GifDecoder
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.CachePolicy
+import coil3.util.DebugLogger
 import kot.gin.gf2exiliumbbs.database.GF2Database
 import kot.gin.retrofit.callback.GF2Callback
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.repository.GF2Call
 import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.OkHttpClient
+import okio.Path.Companion.toOkioPath
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-class App : Application() {
+class App : Application(), SingletonImageLoader.Factory {
     lateinit var database: GF2Database
     override fun onCreate() {
         super.onCreate()
@@ -32,8 +44,35 @@ class App : Application() {
                 .build()
 
 
-
         INSTANCE = this
+    }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        val okHttpClient = OkHttpClient.Builder()
+            .connectTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .build()
+
+        return ImageLoader.Builder(context)
+            .components {
+                add(OkHttpNetworkFetcherFactory(okHttpClient))
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    add(AnimatedImageDecoder.Factory())
+                } else {
+                    add(GifDecoder.Factory())
+                }
+            }
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(context.cacheDir.resolve("image_cache").toOkioPath())
+                    .maxSizeBytes(200L * 1024 * 1024)
+                    .build()
+            }
+            .logger(DebugLogger())
+            .build()
     }
 
     companion object {
