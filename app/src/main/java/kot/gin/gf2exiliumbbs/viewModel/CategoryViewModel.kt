@@ -24,10 +24,7 @@ class CategoryViewModel(val categoryId: Int) : ViewModel() {
 
     // todo 从配置选项中加载默认值
     val sortType = MutableLiveData(TopicSortType.DEFAULT)
-    val categoryPagingSource = sortType.map { type ->
-        TopicListPagingSource(categoryId, type)
-    }
-    val categoryFlow = categoryPagingSource.map {
-        Pager(pagingConfig) { it }.flow.cachedIn(viewModelScope)
+    val categoryFlow = sortType.map { type ->
+        Pager(pagingConfig) { TopicListPagingSource(categoryId, type) }.flow.cachedIn(viewModelScope)
     }
 }

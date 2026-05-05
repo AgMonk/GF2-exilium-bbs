@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DividerDefaults
@@ -29,6 +30,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +58,7 @@ import kot.gin.gf2exiliumbbs.datasource.base.LoadStatus
 import kot.gin.gf2exiliumbbs.ui.theme.green
 import kot.gin.gf2exiliumbbs.viewModel.CategoryViewModel
 import kot.gin.retrofit.response.topic.TopicInfo
+import kotlinx.coroutines.launch
 import java.time.ZoneId
 
 @Composable
@@ -92,11 +95,10 @@ private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
         .height(120.dp)
 
     // 常规贴数据
-    // todo
     val flow by viewModel.categoryFlow.observeAsState()
     val pagingItems = flow?.collectAsLazyPagingItems()
-
-
+    val state = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
     fun openTopic(topicId: Int) = onNav(Route.Topic(topicId))
 
     Scaffold(
@@ -109,11 +111,14 @@ private fun CategoryTopics(categoryId: Int, onNav: (Route) -> Unit) {
                     MessageActionButton(onNav = onNav)
                     SearchActionButton(onNav = onNav)
                     RefreshActionButton {
+                        coroutineScope.launch {
+                            state.scrollToItem(0)
+                        }
                         pagingItems?.refresh()
                     }
                 })
         }) { innerPadding ->
-        LazyColumn(modifier = Modifier.padding(innerPadding)) {
+        LazyColumn(state = state, modifier = Modifier.padding(innerPadding)) {
             if (ttStatus == LoadStatus.LOADING) {
                 item { LoadingBox(dsModifier, ttDs) }
             }
