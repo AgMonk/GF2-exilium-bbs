@@ -47,12 +47,13 @@ import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
 import kot.gin.gf2exiliumbbs.composable.RefreshActionButton
 import kot.gin.gf2exiliumbbs.composable.SearchActionButton
-import kot.gin.gf2exiliumbbs.composable.TodoComp
 import kot.gin.gf2exiliumbbs.ui.theme.blue
+import kot.gin.gf2exiliumbbs.ui.theme.red
 import kot.gin.gf2exiliumbbs.viewModel.TopicViewModel
 import kot.gin.retrofit.enums.CommentSortType
 import kot.gin.retrofit.response.comment.CommentInfo
 import kot.gin.retrofit.response.topic.TopicDetail
+import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_FORMATTER
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,15 +106,88 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
                 DetailCard(detail, onNav = onNav)
             })
             if (comment != null) CommentFrame(index, {
-                CommentCard(comment)
+                CommentCard(comment, onNav = onNav)
             })
         }
     }
 }
 
 @Composable
-private fun CommentCard(info: CommentInfo) {
-    TodoComp("回复楼层")
+private fun CommentCard(info: CommentInfo, onNav: (Route) -> Unit) {
+    Column {
+        Row {
+            // 头像，IP，等级
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable {
+                onNav(Route.UserCenter(info.userId))
+            }) {
+                Avatar(size = 64.dp, avatar = info.userAvatar, frame = info.avatarFrame)
+                Text(info.ipLocation)
+                Text("Lv.${info.userLevel}", Modifier.padding(2.dp))
+                if (info.isAuthor) Text("[楼主]", color = red)
+            }
+            Column(modifier = Modifier.padding(4.dp)) {
+                // 昵称
+                Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
+                    onNav(Route.UserCenter(info.userId))
+                })
+                // 创建时间
+                Text(DEFAULT_DATE_TIME_FORMATTER.format(info.createDateTime))
+                // todo 正文改为富文本
+                Text(info.content)
+
+                // 楼中楼
+                if (info.replyNum > 0) Column(
+                    Modifier
+                        .padding(8.dp)
+                        .clickable { onNav(Route.Comment(info.commentId)) }) {
+                    info.commentReply.subList(0, 2.coerceAtMost(info.replyNum)).forEach {
+                        Row {
+                            Avatar(size = 16.dp, avatar = it.userAvatar, frame = it.avatarFrame)
+                            // todo 正文改为富文本
+                            Text(": ${it.content}")
+                        }
+                    }
+                    Text("点击查看全部 ${info.replyNum} 个回复")
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            // 楼层号
+            Text("${info.floorNum}楼", modifier = Modifier.clickable { onNav(Route.Comment(info.commentId)) })
+            // 统计信息
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.clickable {
+                    toastDev("回复楼层")
+                }) {
+                    Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "回复数")
+                    Spacer(Modifier.width(2.dp))
+                    Text(info.replyNum.toString())
+                }
+                Row(Modifier.clickable {
+                    toastDev("点赞")
+                }) {
+                    if (info.isLike) {
+                        Icon(painterResource(R.drawable.ic_thumb_up_24), contentDescription = "已赞")
+                    } else {
+                        Icon(painterResource(R.drawable.ic_thumb_up_off_alt_24), contentDescription = "未赞")
+                    }
+                    Spacer(Modifier.width(2.dp))
+                    Text(info.likeNum.toString())
+                }
+                Row(Modifier.clickable {
+                    toastDev("点踩")
+                }) {
+                    if (info.isDislike) {
+                        Icon(painterResource(R.drawable.ic_thumb_down_24), contentDescription = "已踩")
+                    } else {
+                        Icon(painterResource(R.drawable.ic_thumb_down_off_alt_24), contentDescription = "未踩")
+                    }
+                    Spacer(Modifier.width(2.dp))
+                    Text(info.dislikeNum.toString())
+                }
+            }
+        }
+    }
 }
 
 @Composable
