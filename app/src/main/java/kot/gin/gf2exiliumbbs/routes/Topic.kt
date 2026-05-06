@@ -162,10 +162,19 @@ fun CommentCard(info: CommentInfo, topicId: Int, sub: Boolean = false, onNav: (R
                 if (info.isAuthor) Text("[楼主]", color = red)
             }
             Column(modifier = Modifier.padding(4.dp)) {
-                // 昵称
-                Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
-                    onNav(Route.UserCenter(info.userId))
-                })
+                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    // 昵称
+                    Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
+                        onNav(Route.UserCenter(info.userId))
+                    })
+
+                    // 回复目标
+                    if (info.replyToUid != null) {
+                        Text("To: ${info.replyTo}", modifier = Modifier.clickable {
+                            onNav(Route.UserCenter(info.replyToUid!!))
+                        })
+                    }
+                }
                 // 创建时间
                 Text(DEFAULT_DATE_TIME_FORMATTER.format(info.createDateTime))
 //                Text(info.content)
@@ -196,7 +205,7 @@ fun CommentCard(info: CommentInfo, topicId: Int, sub: Boolean = false, onNav: (R
                             HtmlText(it.content)
                         }
                     }
-                    Text("点击查看全部 ${info.replyNum} 个回复", modifier = Modifier.padding(3.dp))
+                    if (info.replyNum > 2) Text("点击查看全部 ${info.replyNum} 个回复", modifier = Modifier.padding(3.dp))
                 }
             }
         }
@@ -211,7 +220,7 @@ fun CommentCard(info: CommentInfo, topicId: Int, sub: Boolean = false, onNav: (R
                     toastDev("回复楼层")
                 }) {
                     Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "回复数")
-                    if (!sub) {
+                    if (info.replyNum > 0) {
                         Spacer(Modifier.width(2.dp))
                         Text(info.replyNum.toString())
                     }

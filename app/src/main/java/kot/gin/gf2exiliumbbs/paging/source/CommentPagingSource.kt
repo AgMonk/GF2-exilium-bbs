@@ -18,7 +18,7 @@ class CommentPagingSource(
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, CommentInfo> {
         val result = mutableListOf<CommentInfo>()
         try {
-            dLog("查询单个楼层...")
+            dLog("查询单个楼层...tid: $topicId, commentId: $commentId")
 
             val res = Repo.get().commentApi.detail(CommentFloorForm(topicId, commentId)).awaitSuspend()
                 ?: throw GF2Exception(-1, "回复列表为空")

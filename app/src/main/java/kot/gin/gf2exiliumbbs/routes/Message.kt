@@ -137,9 +137,9 @@ fun MessageCard(item: MessageInfo, index: Int, onNav: (Route) -> Unit, onRead: (
             .clickable {
                 onRead(item.id)
                 // 按照优先级选择跳转目标
-                val tid = item.topicId
-                val pid = item.commentId
-                val uid = item.userId
+                val tid = item.topicId?.takeIf { it > 0 }
+                val pid = item.commentId?.takeIf { it > 0 }
+                val uid = item.userId?.takeIf { it > 0 }
                 when {
                     tid != null && pid != null -> onNav(Route.Comment(tid, pid))
                     tid != null -> onNav(Route.Topic(tid))
@@ -177,8 +177,8 @@ fun MessageCard(item: MessageInfo, index: Int, onNav: (Route) -> Unit, onRead: (
                 }
                 Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row {
-                        val tid = item.topicId
-                        val pid = item.commentId
+                        val tid = item.topicId?.takeIf { it > 0 }
+                        val pid = item.commentId?.takeIf { it > 0 }
                         if (tid != null && pid != null) {
                             Text("[打开主题]", modifier = Modifier.clickable {
                                 onNav(Route.Topic(tid))
