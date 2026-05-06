@@ -1,15 +1,25 @@
 package kot.gin.gf2exiliumbbs.routes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.RemoveRedEye
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,10 +30,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
+import kot.gin.gf2exiliumbbs.R
+import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
+import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MenuItem
@@ -57,6 +73,9 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
         }) { viewModel.sortType.postValue(it) }
     }
 
+    // 主楼信息
+    val detail = if (pagingItems != null && pagingItems.itemCount > 0) pagingItems[0]?.detail else null
+
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
         TopAppBar(
             title = { Text("主题名称") },
@@ -78,13 +97,11 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             })
     }) { innerPadding ->
         LoadingLazyColumn(
-            modifier = Modifier.padding(innerPadding),
-            lazyPagingItems = pagingItems,
-            state = state
+            modifier = Modifier.padding(innerPadding), lazyPagingItems = pagingItems, state = state
         ) { info, index ->
             val (comment, detail) = info
             if (detail != null) CommentFrame(index, {
-                DetailCard(detail)
+                DetailCard(detail, onNav = onNav)
             })
             if (comment != null) CommentFrame(index, {
                 CommentCard(comment)
@@ -99,8 +116,97 @@ private fun CommentCard(info: CommentInfo) {
 }
 
 @Composable
-private fun DetailCard(info: TopicDetail) {
-    TodoComp("主楼")
+private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
+    Column {
+        Row {
+            // 头像，IP，等级
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable {
+                onNav(Route.UserCenter(info.userId))
+            }) {
+                Avatar(size = 64.dp, avatar = info.userAvatar, frame = info.avatarFrame)
+                Text(info.ipLocation)
+                Text("Lv.${info.userLevel}", Modifier.padding(2.dp))
+            }
+            Column(modifier = Modifier.padding(4.dp)) {
+                // 昵称
+                Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
+                    onNav(Route.UserCenter(info.userId))
+                })
+                // 创建时间
+                Text(info.createDate.toString())
+                // 修改时间
+                if (info.updateDate != null) {
+                    Text("修改: ${info.updateDate.toString()}")
+                }
+                // todo 正文改为富文本
+                Text(info.content)
+            }
+        }
+        // 参与的话题
+        if (info.themeInfo.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                info.themeInfo.forEach {
+                    Text("#${it.name}", modifier = Modifier.clickable { onNav(Route.Theme(it.id)) })
+                }
+            }
+        }
+        // 创作声明
+        Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+            Text(info.declare.description)
+        }
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            // 所属版面
+            Text(info.categoryName, modifier = Modifier.clickable { onNav(Route.Category(info.categoryId)) })
+
+            // 统计信息
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row {
+                    Icon(Icons.Filled.RemoveRedEye, contentDescription = "浏览量")
+                    Spacer(Modifier.width(2.dp))
+                    Text(info.viewNum)
+                }
+                Row {
+                    Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "回复数")
+                    Spacer(Modifier.width(2.dp))
+                    Text(info.commentNum.toString())
+                }
+                Row(Modifier.clickable {
+                    toastDev("收藏主题")
+                }) {
+                    if (info.isFavor) {
+                        Icon(Icons.Filled.Star, contentDescription = "已收藏")
+                    } else {
+                        Icon(Icons.Filled.StarBorder, contentDescription = "未收藏")
+//                        Icon(imageVector = Icons.AutoMirrored.Filled.StarHalf, contentDescription = "正在收藏")
+                    }
+                    Spacer(Modifier.width(2.dp))
+                    Text(info.commentNum.toString())
+                }
+                Row(Modifier.clickable {
+                    toastDev("点赞")
+                }) {
+                    if (info.isLike) {
+                        Icon(painterResource(R.drawable.ic_thumb_up_24), contentDescription = "已赞")
+                    } else {
+                        Icon(painterResource(R.drawable.ic_thumb_up_off_alt_24), contentDescription = "未赞")
+                    }
+                    Spacer(Modifier.width(2.dp))
+                    Text(info.likeNum.toString())
+                }
+                Row(Modifier.clickable {
+                    toastDev("点踩")
+                }) {
+                    if (info.isBad) {
+                        Icon(painterResource(R.drawable.ic_thumb_down_24), contentDescription = "已踩")
+                    } else {
+                        Icon(painterResource(R.drawable.ic_thumb_down_off_alt_24), contentDescription = "未踩")
+                    }
+                    Spacer(Modifier.width(2.dp))
+                    Text(info.badNum.toString())
+                }
+            }
+        }
+    }
 }
 
 

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -32,7 +31,6 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -41,10 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
-import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
+import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
@@ -179,18 +177,7 @@ private fun TopicCard(info: TopicInfo) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box {
-                    AsyncImage(
-                        model = info.userAvatar, contentDescription = "头像", modifier = Modifier
-                            .clip(CircleShape)
-                            .size(32.dp)
-                    )
-                    info.avatarFrame.takeIf { it.isNotEmpty() }?.let {
-                        AsyncImage(
-                            model = it, contentDescription = "头像框", modifier = Modifier.size(32.dp)
-                        )
-                    }
-                }
+                Avatar(avatar = info.userAvatar, frame = info.avatarFrame)
                 Text("${info.userNickName} Lv${info.userLevel}")
             }
             SimpleDateTime(info.createDateTime)
