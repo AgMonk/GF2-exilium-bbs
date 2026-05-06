@@ -136,4 +136,7 @@ dependencies {
 
 
     implementation 'com.tencent:mmkv:2.4.0'
+
+    // Source: https://mvnrepository.com/artifact/org.jsoup/jsoup
+    implementation 'org.jsoup:jsoup:1.22.2'
 }

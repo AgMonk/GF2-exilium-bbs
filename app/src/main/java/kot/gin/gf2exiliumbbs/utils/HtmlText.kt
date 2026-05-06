@@ -1,0 +1,164 @@
+package kot.gin.gf2exiliumbbs.utils
+
+import android.content.Intent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
+import androidx.core.net.toUri
+import kot.gin.gf2exiliumbbs.app.App
+import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
+import kot.gin.gf2exiliumbbs.composable.ContentImage
+import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
+
+/**
+ * 渲染一段HTML代码
+ * @param html String
+ * @param textStyle TextStyle?
+ */
+@Composable
+fun HtmlText(html: String, textStyle: TextStyle = TextStyle()) {
+    val document = Jsoup.parse(html).body()
+    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
+        SelectionContainer {
+            NodesRender(
+                elements = document.childNodes(),
+                textStyle = textStyle,
+            )
+        }
+    }
+}
+
+/**
+ * 外层设置的文字style
+ * @param node Node
+ * @param textStyle TextStyle?
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NodeRender(node: Node, textStyle: TextStyle = TextStyle()) {
+    val context = LocalContext.current
+    if (node is TextNode) {
+        Text(node.text(), style = textStyle)
+    } else if (node is Element) when (node.tagName()) {
+        "p", "div", "hr", "span" -> FlowRow(verticalArrangement = Arrangement.Bottom) {
+            NodesRender(node.childNodes(), textStyle)
+        }
+
+        "br" -> FlowRow { Text(" ", modifier = Modifier.weight(1f)) }
+        "b" -> FlowRow(verticalArrangement = Arrangement.Bottom) {
+            NodesRender(
+                node.childNodes(),
+                textStyle.copy(fontWeight = FontWeight.Bold)
+            )
+        }
+
+        "strike" -> FlowRow(verticalArrangement = Arrangement.Bottom) {
+            NodesRender(
+                node.childNodes(),
+                textStyle.copy(textDecoration = TextDecoration.LineThrough),
+            )
+        }
+
+        "font" -> {
+            val size = node.attr("size").toIntOrNull()
+            val color = node.attr("color").takeIf { it.isNotEmpty() }?.toColorInt()?.let { Color(it) }
+
+            val style = textStyle.copy(fontSize = size?.let { TextUnit(it.toFloat(), TextUnitType.Em) } ?: textStyle.fontSize,
+                color = color ?: textStyle.color)
+            FlowRow(verticalArrangement = Arrangement.Bottom) { NodesRender(node.childNodes(), style) }
+        }
+
+        "a" -> {
+            Text(text = node.text(), style = textStyle.copy(color = Color.Blue), modifier = Modifier.clickable {
+                context.startActivity(Intent(Intent.ACTION_VIEW, node.attr("href").toUri()))
+            })
+        }
+
+        "img" -> {
+            val url = node.attr("src")
+            when {
+                node.hasClass("emoji") -> ContentImage(url, Modifier.size(64.dp))
+                else -> {
+                    // 根据策略决定：显示图片 或 显示占位
+                    if (MMKVPreference.contentImageShow) {
+                        ContentImage(url)
+                    } else {
+                        // 显示占位图
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.clickable { App.toastDev("点击预览") }) {
+                            Icon(Icons.Filled.Image, contentDescription = "占位图", modifier = Modifier.size(80.dp))
+                            Text("点击预览")
+                        }
+
+                    }
+                }
+                // else -> Text(node.toString(), style = textStyle)
+            }
+        }
+
+        "iframe" -> {
+            val httpUrl = node.attr("src").toHttpUrlOrNull()
+            when (httpUrl?.host) {
+                "player.bilibili.com" -> {
+                    val bvId = httpUrl.queryParameter("bvid")
+                    if (!bvId.isNullOrBlank()) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp)
+                        ) {
+                            Button(onClick = {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        "https://www.bilibili.com/video/$bvId".toUri()
+                                    )
+                                )
+                            }) {
+                                Text("跳转到Bilibili")
+                            }
+                        }
+                    }
+                }
+
+                else -> Text(node.toString(), style = textStyle)
+            }
+        }
+
+        else -> Text(node.toString(), style = textStyle)
+    }
+
+}
+
+@Composable
+fun NodesRender(elements: List<Node>, textStyle: TextStyle = TextStyle()) = elements.forEach { NodeRender(it, textStyle) }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveRedEye
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +54,7 @@ import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.ui.theme.blue
 import kot.gin.gf2exiliumbbs.ui.theme.red
+import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.viewModel.TopicViewModel
 import kot.gin.retrofit.enums.CommentSortType
 import kot.gin.retrofit.response.comment.CommentInfo
@@ -79,6 +81,10 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
         }) { viewModel.sortType.postValue(it) }
     }
 
+    // 主楼信息
+    val detail = if (pagingItems != null && pagingItems.itemCount > 0) pagingItems[0]?.detail else null
+
+    // 操作菜单
     val actionMenus = listOfNotNull(
         MenuItem("打开链接", leadingIcon = { Icon(imageVector = Icons.Filled.Link, contentDescription = "打开链接") }) {
             App.toastDev("打开链接")
@@ -94,13 +100,17 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             "只看楼主", leadingIcon = { Icon(imageVector = Icons.Filled.Person, contentDescription = "只看楼主") }) {
             onNav(Route.Topic(route.topicId, true))
         } else null,
+        MenuItem("分享", leadingIcon = { Icon(imageVector = Icons.Filled.Share, contentDescription = "分享") }) {
+            App.toastDev("分享")
+        },
+        MenuItem("收藏", leadingIcon = { Icon(imageVector = Icons.Filled.Share, contentDescription = "收藏") }) {
+            App.toastDev("收藏")
+        },
         MenuItem("发布回复", leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布回复") }) {
             App.toastDev("发布回复")
         },
     )
 
-    // 主楼信息
-    val detail = if (pagingItems != null && pagingItems.itemCount > 0) pagingItems[0]?.detail else null
 
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
         TopAppBar(
@@ -156,8 +166,9 @@ fun CommentCard(info: CommentInfo, topicId: Int, sub: Boolean = false, onNav: (R
                 })
                 // 创建时间
                 Text(DEFAULT_DATE_TIME_FORMATTER.format(info.createDateTime))
-                // todo 正文改为富文本
-                Text(info.content)
+//                Text(info.content)
+                HtmlText(info.content)
+
 
                 // 楼中楼
                 if (info.replyNum > 0) Column(
@@ -165,10 +176,11 @@ fun CommentCard(info: CommentInfo, topicId: Int, sub: Boolean = false, onNav: (R
                         .padding(8.dp)
                         .clickable { onNav(Route.Comment(topicId, info.commentId)) }) {
                     info.commentReply.subList(0, 2.coerceAtMost(info.replyNum)).forEach {
-                        Row {
+                        Row(verticalAlignment = Alignment.Bottom) {
                             Avatar(size = 16.dp, avatar = it.userAvatar, frame = it.avatarFrame)
-                            // todo 正文改为富文本
-                            Text(": ${it.content}")
+                            Text(": ")
+                            Text(it.content)
+//                            HtmlText(it.content)
                         }
                     }
                     Text("点击查看全部 ${info.replyNum} 个回复")
@@ -241,8 +253,8 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                 if (info.updateDate != null) {
                     Text("修改: ${info.updateDate.toString()}")
                 }
-                // todo 正文改为富文本
-                Text(info.content)
+//                Text(info.content)
+                HtmlText(info.content)
             }
         }
         // 参与的话题
