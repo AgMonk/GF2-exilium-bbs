@@ -53,7 +53,7 @@ sealed interface Route : NavKey {
      * 主题
      */
     @Serializable
-    data class Topic(val topicId: Int) : Route
+    data class Topic(val topicId: Int, val onlyAuthor: Boolean = false) : Route
 
     /**
      * 单个回复
