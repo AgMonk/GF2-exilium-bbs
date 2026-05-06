@@ -16,8 +16,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveRedEye
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,15 +44,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import kot.gin.gf2exiliumbbs.R
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
-import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
-import kot.gin.gf2exiliumbbs.composable.RefreshActionButton
-import kot.gin.gf2exiliumbbs.composable.SearchActionButton
 import kot.gin.gf2exiliumbbs.ui.theme.blue
 import kot.gin.gf2exiliumbbs.ui.theme.red
 import kot.gin.gf2exiliumbbs.viewModel.TopicViewModel
@@ -75,6 +79,26 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
         }) { viewModel.sortType.postValue(it) }
     }
 
+    val actionMenus = listOfNotNull(
+        MenuItem("打开链接", leadingIcon = { Icon(imageVector = Icons.Filled.Link, contentDescription = "打开链接") }) {
+            App.toastDev("打开链接")
+        },
+        MenuItem("搜索", leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = "搜索") }) {
+            onNav(Route.Search)
+        },
+        MenuItem("刷新", leadingIcon = { Icon(imageVector = Icons.Filled.Refresh, contentDescription = "刷新") }) {
+            coroutineScope.launch { state.scrollToItem(0) }
+            pagingItems?.refresh()
+        },
+        if (!route.onlyAuthor) MenuItem(
+            "只看楼主", leadingIcon = { Icon(imageVector = Icons.Filled.Person, contentDescription = "只看楼主") }) {
+            onNav(Route.Topic(route.topicId, true))
+        } else null,
+        MenuItem("发布回复", leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布回复") }) {
+            App.toastDev("发布回复")
+        },
+    )
+
     // 主楼信息
     val detail = if (pagingItems != null && pagingItems.itemCount > 0) pagingItems[0]?.detail else null
 
@@ -83,20 +107,13 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             title = { Text(detail?.title ?: "主题名称") },
             //  右侧菜单按钮
             actions = {
+                MessageActionButton(onNav = onNav)
                 // 排序选择按钮
                 DropdownMenuButton(
-                    icon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "排序按钮") }, list = sortMenu
-                )
-                OpenLinkActionButton(onNav = onNav)
-                MessageActionButton(onNav = onNav)
-                SearchActionButton(onNav = onNav)
-                RefreshActionButton {
-                    coroutineScope.launch {
-                        state.scrollToItem(0)
-                    }
-                    pagingItems?.refresh()
+                    list = sortMenu, icon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "排序按钮") })
+                DropdownMenuButton(actionMenus) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "操作菜单")
                 }
-                // todo 只看楼主
             })
     }) { innerPadding ->
         LoadingLazyColumn(

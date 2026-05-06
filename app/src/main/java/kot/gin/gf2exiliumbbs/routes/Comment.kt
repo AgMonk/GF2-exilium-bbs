@@ -36,8 +36,8 @@ fun CommentRoute(route: Route.Comment, onNav: (Route) -> Unit) {
             //  右侧菜单按钮
             actions = {
                 OpenLinkActionButton(onNav = onNav)
-                MessageActionButton(onNav = onNav)
                 SearchActionButton(onNav = onNav)
+                MessageActionButton(onNav = onNav)
                 RefreshActionButton {
                     coroutineScope.launch {
                         state.scrollToItem(0)

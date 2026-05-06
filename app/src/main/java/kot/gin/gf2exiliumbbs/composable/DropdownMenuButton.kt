@@ -21,8 +21,8 @@ data class MenuItem(
 
 @Composable
 fun DropdownMenuButton(
-    icon: @Composable () -> Unit,
-    list: List<MenuItem>
+    list: List<MenuItem>,
+    icon: @Composable () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {

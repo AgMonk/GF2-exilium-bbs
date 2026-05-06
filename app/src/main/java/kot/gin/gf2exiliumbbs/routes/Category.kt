@@ -18,7 +18,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.SubcomposeAsyncImage
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
@@ -48,9 +54,6 @@ import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
-import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
-import kot.gin.gf2exiliumbbs.composable.RefreshActionButton
-import kot.gin.gf2exiliumbbs.composable.SearchActionButton
 import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.routes.Route.Topic
@@ -85,6 +88,22 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
         }) { viewModel.sortType.postValue(it) }
     }
 
+    val actionMenus = listOf(
+        MenuItem("打开链接", leadingIcon = { Icon(imageVector = Icons.Filled.Link, contentDescription = "打开链接") }) {
+            App.toastDev("打开链接")
+        },
+        MenuItem("搜索", leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = "搜索") }) {
+            onNav(Route.Search)
+        },
+        MenuItem("刷新", leadingIcon = { Icon(imageVector = Icons.Filled.Refresh, contentDescription = "刷新") }) {
+            coroutineScope.launch { state.scrollToItem(0) }
+            pagingItems?.refresh()
+        },
+        MenuItem("发布新帖", leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布新帖") }) {
+            App.toastDev("发布新帖")
+        },
+    )
+
     fun openTopic(topicId: Int) = onNav(Topic(topicId))
     Scaffold(
         modifier = Modifier.fillMaxSize(), topBar = {
@@ -93,25 +112,20 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
                 //  右侧菜单按钮
                 actions = {
                     // 排序选择按钮
-                    if (!isFollow) DropdownMenuButton(
-                        icon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "排序按钮") }, list = sortMenu
-                    )
-                    OpenLinkActionButton(onNav = onNav)
                     MessageActionButton(onNav = onNav)
-                    SearchActionButton(onNav = onNav)
-                    RefreshActionButton {
-                        coroutineScope.launch {
-                            state.scrollToItem(0)
-                        }
-                        pagingItems?.refresh()
+                    if (!isFollow) DropdownMenuButton(sortMenu) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Sort, contentDescription = "排序按钮"
+                        )
+                    }
+                    DropdownMenuButton(actionMenus) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = "操作菜单")
                     }
                 })
         }) { innerPadding ->
 
         LoadingLazyColumn(
-            modifier = Modifier.padding(innerPadding),
-            lazyPagingItems = pagingItems,
-            state = state
+            modifier = Modifier.padding(innerPadding), lazyPagingItems = pagingItems, state = state
         ) { info, index ->
             val (topic, topped) = info
             if (topic != null) TopicFrame(index, onClick = { openTopic(topic.topicId) }) {
@@ -212,8 +226,7 @@ private fun ToppedCard(item: TopicTopped) {
             Text(item.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2)
             // 时间
             Text(
-                item.createDateTime.format(SIMPLE_DATE_TIME_FORMATTER),
-                modifier = Modifier.graphicsLayer { alpha = 0.7f })
+                item.createDateTime.format(SIMPLE_DATE_TIME_FORMATTER), modifier = Modifier.graphicsLayer { alpha = 0.7f })
         }
     }
 

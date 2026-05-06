@@ -4,6 +4,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Refresh
@@ -61,5 +62,12 @@ fun OpenLinkActionButton(onNav: (Route) -> Unit) {
 fun RefreshActionButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(imageVector = Icons.Filled.Refresh, contentDescription = "刷新")
+    }
+}
+
+@Composable
+fun NewActionButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(imageVector = Icons.Filled.Add, contentDescription = "新增")
     }
 }
