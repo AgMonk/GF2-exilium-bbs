@@ -87,24 +87,13 @@ class MessageViewModel : ViewModel() {
         dLog("ViewModel 初始化")
     }
 
-    /**
-     * 开启自动刷新未读消息数
-     */
-    fun autoRefresh() {
-        viewModelScope.launch {
-            while (true) {
-                findUnreadCount()
-                delay(30 * 1000)
-            }
-        }
-    }
-
 
     suspend fun findUnreadCount(acc: GF2Account? = null) {
         try {
             loadingUnreadCount.postValue(true)
             api(acc).unreadNum().awaitSuspend()?.let {
                 unreadCount.postValue(it)
+                pagingMap.clear()
             }
         } catch (e: GF2Exception) {
             toast("获取未读消息数失败(${e.code}): ${e.message}")
@@ -113,6 +102,6 @@ class MessageViewModel : ViewModel() {
         }
     }
 
-    private suspend fun api(acc: GF2Account? = null) = Repo.get(acc).messageApi
+    private fun api(acc: GF2Account? = null) = Repo.get(acc).messageApi
 
 }

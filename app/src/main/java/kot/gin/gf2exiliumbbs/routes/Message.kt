@@ -1,10 +1,10 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,14 +13,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveRedEye
 import androidx.compose.material3.Badge
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -39,11 +36,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
+import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
@@ -115,57 +112,28 @@ private fun MessageTab(type: MessageType, onNav: (Route) -> Unit) {
     val viewModel: MessageViewModel = viewModel()
 
     val msgItems = viewModel.getPagingFlow(type).collectAsLazyPagingItems()
-    LazyColumn(
+
+    LoadingLazyColumn(
         Modifier
             .fillMaxSize()
-            .padding(1.dp),
-        contentPadding = PaddingValues(1.dp),
-        verticalArrangement = Arrangement.spacedBy(1.dp)
-    ) {
-        items(msgItems.itemCount, key = { it }) {
-            msgItems[it]?.let { msg ->
-                MessageCard(msg, onNav = onNav, onRead = { id ->
-                    viewModel.read(type, id)
-                    msg.read = true
-                })
-            }
-        }
-
-        when (msgItems.loadState.append) {
-            is LoadState.Loading -> {
-                item {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                        LoadingSop(64.dp)
-                    }
-                }
-            }
-
-            is LoadState.Error -> {
-                item {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                        Text(text = "加载失败")
-                    }
-                }
-            }
-
-            else -> {
-                item {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                        Text(text = "没有更多了")
-                    }
-                }
-            }
-        }
-
+            .padding(1.dp), msgItems
+    ) { item, index ->
+        MessageCard(item, index = index, onNav = onNav, onRead = { id ->
+            viewModel.read(type, id)
+            item.read = true
+        })
     }
 }
 
 @Composable
-fun MessageCard(item: MessageInfo, onNav: (Route) -> Unit, onRead: (Int) -> Unit) {
-    Card(
+fun MessageCard(item: MessageInfo, index: Int, onNav: (Route) -> Unit, onRead: (Int) -> Unit) {
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(2.dp)
+            .background(
+                color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
+                else MaterialTheme.colorScheme.tertiaryContainer
+            )
             .clickable {
                 onRead(item.id)
                 // 按照优先级选择跳转目标
@@ -177,7 +145,7 @@ fun MessageCard(item: MessageInfo, onNav: (Route) -> Unit, onRead: (Int) -> Unit
                     tid != null -> onNav(Route.Topic(tid))
                     uid != null -> onNav(Route.UserCenter(uid))
                 }
-            }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            },
     ) {
         Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.padding(2.dp)) {
             if (!item.read) Badge(
