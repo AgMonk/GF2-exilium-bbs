@@ -1,6 +1,7 @@
 package kot.gin.gf2exiliumbbs.routes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -174,16 +176,27 @@ fun CommentCard(info: CommentInfo, topicId: Int, sub: Boolean = false, onNav: (R
                 if (info.replyNum > 0) Column(
                     Modifier
                         .padding(8.dp)
+                        .border(
+                            width = 2.dp, color = MaterialTheme.colorScheme.onError, shape = RoundedCornerShape(4.dp)
+                        )
                         .clickable { onNav(Route.Comment(topicId, info.commentId)) }) {
-                    info.commentReply.subList(0, 2.coerceAtMost(info.replyNum)).forEach {
-                        Row(verticalAlignment = Alignment.Bottom) {
+                    info.commentReply.subList(0, 2.coerceAtMost(info.replyNum)).forEachIndexed { index, it ->
+                        Row(
+                            modifier = Modifier
+                                .padding(3.dp)
+                                .background(
+                                    color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
+                                    else MaterialTheme.colorScheme.tertiaryContainer
+                                )
+
+                        ) {
                             Avatar(size = 16.dp, avatar = it.userAvatar, frame = it.avatarFrame)
                             Text(": ")
-                            Text(it.content)
-//                            HtmlText(it.content)
+//                            Text(it.content)
+                            HtmlText(it.content)
                         }
                     }
-                    Text("点击查看全部 ${info.replyNum} 个回复")
+                    Text("点击查看全部 ${info.replyNum} 个回复", modifier = Modifier.padding(3.dp))
                 }
             }
         }

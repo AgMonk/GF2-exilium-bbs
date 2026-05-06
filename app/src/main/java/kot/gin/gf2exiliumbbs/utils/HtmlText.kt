@@ -2,7 +2,6 @@ package kot.gin.gf2exiliumbbs.utils
 
 import android.content.Intent
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -69,19 +68,19 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle()) {
     if (node is TextNode) {
         Text(node.text(), style = textStyle)
     } else if (node is Element) when (node.tagName()) {
-        "p", "div", "hr", "span" -> FlowRow(verticalArrangement = Arrangement.Bottom) {
+        "p", "div", "hr", "span" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(node.childNodes(), textStyle)
         }
 
         "br" -> FlowRow { Text(" ", modifier = Modifier.weight(1f)) }
-        "b" -> FlowRow(verticalArrangement = Arrangement.Bottom) {
+        "b" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
                 node.childNodes(),
                 textStyle.copy(fontWeight = FontWeight.Bold)
             )
         }
 
-        "strike" -> FlowRow(verticalArrangement = Arrangement.Bottom) {
+        "strike" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
                 node.childNodes(),
                 textStyle.copy(textDecoration = TextDecoration.LineThrough),
@@ -94,7 +93,7 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle()) {
 
             val style = textStyle.copy(fontSize = size?.let { TextUnit(it.toFloat(), TextUnitType.Em) } ?: textStyle.fontSize,
                 color = color ?: textStyle.color)
-            FlowRow(verticalArrangement = Arrangement.Bottom) { NodesRender(node.childNodes(), style) }
+            FlowRow(itemVerticalAlignment = Alignment.Bottom) { NodesRender(node.childNodes(), style) }
         }
 
         "a" -> {
