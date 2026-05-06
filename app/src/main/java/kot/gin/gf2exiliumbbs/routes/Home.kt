@@ -82,7 +82,7 @@ fun HomeRoute(onNav: (Route) -> Unit) {
     // 选中的index
     var selectedIndex by remember { mutableIntStateOf(1) }
     // 分页器状态
-    val pagerState = rememberPagerState(pageCount = { states.size }, initialPage = 1)
+    val pagerState = rememberPagerState(pageCount = { states.size }, initialPage = selectedIndex)
     val coroutineScope = rememberCoroutineScope()
     // 监控当前页的变化，切换页面时同步修改  selectedIndex 的值，无论是通过手势操作还是点击按钮均会触发
     LaunchedEffect(pagerState) {
