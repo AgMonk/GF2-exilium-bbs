@@ -10,6 +10,28 @@
 - Android：ViewModel，LiveData，navigation3，Room，Paging，Coil，MMKV，jsoup
 - Jetpack Compose
 
+#### 已有功能
+
+- 多账号管理，登录状态保持
+- 提醒消息查询，自动定时查询
+- 版面主题浏览，主题内容浏览
+- 设置偏好
+
+#### TODO
+
+- 发行版下载
+- 启动时检查版本更新
+- 发布回复
+- 链接打开
+- 搜索
+- 日常任务，道具兑换
+- 图片预览
+- 用户个人中心
+- 主题内操作：赞、踩、分享、收藏、举报
+- 话题中心，话题主题
+- ICON图标本地化，移除依赖
+- 首页：关注推荐，攻略推荐
+
 #### 素材
 
 Loading动画来自Seseren老师：https://t.bilibili.com/1188878283676057638

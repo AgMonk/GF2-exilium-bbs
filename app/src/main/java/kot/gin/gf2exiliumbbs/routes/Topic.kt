@@ -105,7 +105,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
         MenuItem("分享", leadingIcon = { Icon(imageVector = Icons.Filled.Share, contentDescription = "分享") }) {
             App.toastDev("分享")
         },
-        MenuItem("收藏", leadingIcon = { Icon(imageVector = Icons.Filled.Share, contentDescription = "收藏") }) {
+        MenuItem("收藏", leadingIcon = { Icon(imageVector = Icons.Filled.StarBorder, contentDescription = "收藏") }) {
             App.toastDev("收藏")
         },
         MenuItem("发布回复", leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布回复") }) {
