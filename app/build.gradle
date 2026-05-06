@@ -118,6 +118,7 @@ dependencies {
 
     // 论坛API
     implementation "kot.gin.retrofit:api-gf2bbs-exilium:0.0.1"
+    implementation "kot.gin.retrofit:api-gitee-rest:0.0.1"
 
     // live-data
     implementation "androidx.compose.runtime:runtime-livedata"
