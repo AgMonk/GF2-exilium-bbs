@@ -14,3 +14,12 @@
 
 #### 素材
 
+Loading动画来自Seseren老师：https://t.bilibili.com/1188878283676057638
+
+![](./app/src/main/res/drawable/loading.gif)
+
+APP-ICON来自游戏截图：
+
+![](./app/src/main/res/mipmap-xxxhdpi/ic_launcher_robella.webp)
+
+其余素材均来自官方论坛，版权归上海散爆网络科技有限公司所属
