@@ -9,6 +9,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.datasource.CategoryDataSource
+import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.paging.source.CategoryPagingSource
 import kot.gin.retrofit.enums.TopicSortType
 
@@ -24,8 +25,7 @@ class CategoryViewModel(val categoryId: Int) : ViewModel() {
 
     init {
         dLog("ViewModel 初始化")
-        // todo 从配置选项中加载默认值
-        sortType.postValue(TopicSortType.DEFAULT)
+        sortType.postValue(MMKVPreference.topicSortType)
     }
 
     val categoryFlow = sortType.map { type ->
