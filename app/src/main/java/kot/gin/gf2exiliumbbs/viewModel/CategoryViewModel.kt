@@ -28,7 +28,7 @@ class CategoryViewModel(val categoryId: Int) : ViewModel() {
         sortType.postValue(TopicSortType.DEFAULT)
     }
 
-    val topicFlow = sortType.map { type ->
+    val categoryFlow = sortType.map { type ->
         Pager(pagingConfig) { CategoryPagingSource(categoryId, type) }.flow.cachedIn(viewModelScope)
     }
 }

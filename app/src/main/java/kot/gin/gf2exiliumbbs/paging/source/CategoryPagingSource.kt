@@ -19,13 +19,13 @@ import kot.gin.retrofit.response.topic.TopicTopped
 class CategoryPagingSource(
     val categoryId: Int,
     val sortType: TopicSortType
-) : PagingSource<CategoryPagingSource.Key, CategoryPagingSource.TopicWrapper>() {
-    override fun getRefreshKey(state: PagingState<Key, TopicWrapper>) = null
+) : PagingSource<CategoryPagingSource.Key, CategoryPagingSource.Wrapper>() {
+    override fun getRefreshKey(state: PagingState<Key, Wrapper>) = null
 
-    override suspend fun load(params: LoadParams<Key>): LoadResult<Key, TopicWrapper> {
+    override suspend fun load(params: LoadParams<Key>): LoadResult<Key, Wrapper> {
         try {
             val key = params.key ?: Key()
-            val result = mutableListOf<TopicWrapper>()
+            val result = mutableListOf<Wrapper>()
             val isFollow = categoryId == 100
             val api = Repo.get().topicApi
 
@@ -33,7 +33,7 @@ class CategoryPagingSource(
             if (!isFollow && params.key == null) {
                 dLog("查询置顶主题, 版面: $categoryId")
                 api.top(categoryId).awaitSuspend()
-                    ?.forEach { result.add(TopicWrapper(topped = it)) }
+                    ?.forEach { result.add(Wrapper(topped = it)) }
             }
 
             if (isFollow) {
@@ -41,7 +41,7 @@ class CategoryPagingSource(
                 // 查询关注主题
                 val res = api.listByFollow(key.lastTid, key.pubTime).awaitSuspend()
                     ?: throw GF2Exception(-1, "查询关注主题失败: 响应为空")
-                res.list.forEach { result.add(TopicWrapper(it)) }
+                res.list.forEach { result.add(Wrapper(it)) }
                 return LoadResult.Page(
                     data = result,
                     prevKey = null,
@@ -61,7 +61,7 @@ class CategoryPagingSource(
                     replyTime = key.replyTime,
                     hotValue = key.hotValue,
                 ).awaitSuspend() ?: throw GF2Exception(-1, "查询版面主题失败: 响应为空($categoryId)")
-                res.list.forEach { result.add(TopicWrapper(it)) }
+                res.list.forEach { result.add(Wrapper(it)) }
 
                 return LoadResult.Page(
                     data = result,
@@ -88,7 +88,7 @@ class CategoryPagingSource(
      * @property topped 置顶帖
      * @property topic 常规贴
      */
-    data class TopicWrapper(
+    data class Wrapper(
         val topic: TopicInfo? = null,
         val topped: TopicTopped? = null,
     )

@@ -61,7 +61,6 @@ import kot.gin.retrofit.enums.TopicSortType
 import kot.gin.retrofit.response.topic.TopicInfo
 import kot.gin.retrofit.response.topic.TopicTopped
 import kotlinx.coroutines.launch
-import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +68,7 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
     // 主要数据
     val viewModel = viewModel<CategoryViewModel> { CategoryViewModel(route.categoryId) }
     val categories by viewModel.categoryDataSource.also { it.firstQuery() }.data.observeAsState(listOf())
-    val flow by viewModel.topicFlow.observeAsState()
+    val flow by viewModel.categoryFlow.observeAsState()
     val pagingItems = flow?.collectAsLazyPagingItems()
 
     // 界面数据
@@ -217,7 +216,7 @@ private fun ToppedCard(item: TopicTopped) {
             Text(item.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 2)
             // 时间
             Text(
-                item.createDateTime.withZoneSameInstant(ZoneId.systemDefault()).format(SIMPLE_DATE_TIME_FORMATTER),
+                item.createDateTime.format(SIMPLE_DATE_TIME_FORMATTER),
                 modifier = Modifier.graphicsLayer { alpha = 0.7f })
         }
     }
