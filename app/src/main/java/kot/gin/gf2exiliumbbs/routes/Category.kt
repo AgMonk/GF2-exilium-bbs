@@ -54,6 +54,7 @@ import kot.gin.gf2exiliumbbs.composable.SearchActionButton
 import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.routes.Route.Topic
+import kot.gin.gf2exiliumbbs.ui.theme.blue
 import kot.gin.gf2exiliumbbs.ui.theme.green
 import kot.gin.gf2exiliumbbs.viewModel.CategoryViewModel
 import kot.gin.retrofit.enums.TopicSortType
@@ -168,6 +169,13 @@ private fun TopicCard(info: TopicInfo) {
                             .size(100.dp)
                             .clickable { toastDev("打开图片预览") })
                 }
+            }
+        }
+
+        // 参与的话题
+        if (info.themeInfo.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                info.themeInfo.forEach { Text("#${it.name}", color = blue) }
             }
         }
 

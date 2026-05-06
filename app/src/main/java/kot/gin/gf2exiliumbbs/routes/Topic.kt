@@ -48,6 +48,7 @@ import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
 import kot.gin.gf2exiliumbbs.composable.RefreshActionButton
 import kot.gin.gf2exiliumbbs.composable.SearchActionButton
 import kot.gin.gf2exiliumbbs.composable.TodoComp
+import kot.gin.gf2exiliumbbs.ui.theme.blue
 import kot.gin.gf2exiliumbbs.viewModel.TopicViewModel
 import kot.gin.retrofit.enums.CommentSortType
 import kot.gin.retrofit.response.comment.CommentInfo
@@ -146,7 +147,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
         if (info.themeInfo.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 info.themeInfo.forEach {
-                    Text("#${it.name}", modifier = Modifier.clickable { onNav(Route.Theme(it.id)) })
+                    Text("#${it.name}", color = blue, modifier = Modifier.clickable { onNav(Route.Theme(it.id)) })
                 }
             }
         }
