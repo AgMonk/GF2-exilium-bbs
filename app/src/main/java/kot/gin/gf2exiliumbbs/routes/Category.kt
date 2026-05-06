@@ -52,6 +52,7 @@ import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
 import kot.gin.gf2exiliumbbs.composable.RefreshActionButton
 import kot.gin.gf2exiliumbbs.composable.SearchActionButton
 import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
+import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.routes.Route.Topic
 import kot.gin.gf2exiliumbbs.ui.theme.green
 import kot.gin.gf2exiliumbbs.viewModel.CategoryViewModel
@@ -157,7 +158,7 @@ private fun TopicCard(info: TopicInfo) {
             info.content, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.graphicsLayer { alpha = 0.6f })
 
         //  镇楼图
-        if (pictures.isNotEmpty()) {
+        if (pictures.isNotEmpty() && MMKVPreference.topicImageShow) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 pictures.subList(0, pictures.size.coerceAtMost(3)).forEach { url ->
                     SubcomposeAsyncImage(
