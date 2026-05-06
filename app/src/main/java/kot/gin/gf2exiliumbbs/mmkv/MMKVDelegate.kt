@@ -32,6 +32,7 @@ class MMKVDelegate<T : Any>(
             is Long -> kv.decodeLong(key) as? T
             is Float -> kv.decodeFloat(key) as? T
             is Double -> kv.decodeDouble(key) as? T
+            is Enum<*> -> value.javaClass.enumConstants?.firstOrNull { it.name == kv.decodeString(key) } as? T
             else -> null
         }
     }
@@ -52,6 +53,7 @@ class MMKVDelegate<T : Any>(
             is Long -> kv.encode(key, value)
             is Float -> kv.encode(key, value)
             is Double -> kv.encode(key, value)
+            is Enum<*> -> kv.encode(key, value.name)
             else -> false
         }
     }

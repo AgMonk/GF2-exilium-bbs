@@ -22,39 +22,16 @@ import kot.gin.retrofit.enums.TopicSortType
  * @property contentImageShow 正文图是否显示
  */
 object MMKVPreference {
-    var topicSortType: TopicSortType by MMKVDelegate(
-        key = "TopicSortType",
-        defaultValue = TopicSortType.DEFAULT,
-        encode = { e -> e.name },
-        decode = { a -> TopicSortType.entries.firstOrNull { it.name == a.toString() } }
-    )
-
-    var commentSortType: CommentSortType by MMKVDelegate(
-        key = "CommentSortType",
-        defaultValue = CommentSortType.DEFAULT,
-        encode = { e -> e.name },
-        decode = { a -> CommentSortType.entries.firstOrNull { it.name == a.toString() } }
-    )
-
-    var topicImageStrategy: ImageStrategy by MMKVDelegate(
-        key = "topicImageStrategy",
-        defaultValue = ImageStrategy.WIFI,
-        encode = { e -> e.name },
-        decode = { a -> ImageStrategy.entries.firstOrNull { it.name == a.toString() } }
-    )
-
+    var topicSortType: TopicSortType by MMKVDelegate("TopicSortType", TopicSortType.DEFAULT)
+    var commentSortType: CommentSortType by MMKVDelegate("CommentSortType", CommentSortType.DEFAULT)
+    var topicImageStrategy: ImageStrategy by MMKVDelegate("topicImageStrategy", ImageStrategy.WIFI)
+    var contentImageStrategy: ImageStrategy by MMKVDelegate("contentImageStrategy", ImageStrategy.WIFI)
     val topicImageShow
         get() = when (topicImageStrategy) {
             ImageStrategy.ALWAYS -> true
             ImageStrategy.WIFI -> App.INSTANCE.applicationContext.isWifiConnected()
             ImageStrategy.NEVER -> false
         }
-    var contentImageStrategy: ImageStrategy by MMKVDelegate(
-        key = "contentImageStrategy",
-        defaultValue = ImageStrategy.WIFI,
-        encode = { e -> e.name },
-        decode = { a -> ImageStrategy.entries.firstOrNull { it.name == a.toString() } }
-    )
 
     val contentImageShow
         get() = when (contentImageStrategy) {
@@ -62,5 +39,4 @@ object MMKVPreference {
             ImageStrategy.WIFI -> App.INSTANCE.applicationContext.isWifiConnected()
             ImageStrategy.NEVER -> false
         }
-
 }
