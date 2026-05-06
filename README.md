@@ -10,8 +10,6 @@
 - Android：ViewModel，LiveData，navigation3，Room，Paging，Coil，MMKV，jsoup
 - Jetpack Compose
 
-
-
 #### 素材
 
 Loading动画来自Seseren老师：https://t.bilibili.com/1188878283676057638
@@ -22,4 +20,4 @@ APP-ICON来自游戏截图：
 
 ![](./app/src/main/res/mipmap-xxxhdpi/ic_launcher_robella.webp)
 
-其余素材均来自官方论坛，版权归上海散爆网络科技有限公司所属
+其余表情包、正文图片等素材均来自官方论坛，通过网络请求显示，版权归上海散爆网络科技有限公司所有
