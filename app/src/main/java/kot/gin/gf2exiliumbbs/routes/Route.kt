@@ -59,7 +59,7 @@ sealed interface Route : NavKey {
      * 单个回复
      */
     @Serializable
-    data class Comment(val commentId: Int) : Route
+    data class Comment(val topicId: Int, val commentId: Int) : Route
 
     @Serializable
     data class Category(val categoryId: Int) : Route

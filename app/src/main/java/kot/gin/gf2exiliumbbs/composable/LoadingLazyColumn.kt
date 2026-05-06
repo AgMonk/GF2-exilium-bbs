@@ -46,7 +46,7 @@ fun <T : Any> LoadingLazyColumn(
                 .fillMaxSize()
                 .clickable { lazyPagingItems.retry() }, contentAlignment = Alignment.Center
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(imageVector = Icons.Filled.WarningAmber, contentDescription = "警告信息")
                 Text((loadState.refresh as LoadState.Error).error.message ?: "")
             }

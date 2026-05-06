@@ -80,7 +80,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
 
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
         TopAppBar(
-            title = { Text("主题名称") },
+            title = { Text(detail?.title ?: "主题名称") },
             //  右侧菜单按钮
             actions = {
                 // 排序选择按钮
@@ -96,6 +96,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
                     }
                     pagingItems?.refresh()
                 }
+                // todo 只看楼主
             })
     }) { innerPadding ->
         LoadingLazyColumn(
@@ -106,14 +107,20 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
                 DetailCard(detail, onNav = onNav)
             })
             if (comment != null) CommentFrame(index, {
-                CommentCard(comment, onNav = onNav)
+                CommentCard(comment, route.topicId, onNav = onNav)
             })
         }
     }
 }
 
+/**
+ * 回复卡片
+ * @param info 回复信息
+ * @param topicId 主题ID
+ * @param sub 是否为子回复
+ */
 @Composable
-private fun CommentCard(info: CommentInfo, onNav: (Route) -> Unit) {
+fun CommentCard(info: CommentInfo, topicId: Int, sub: Boolean = false, onNav: (Route) -> Unit) {
     Column {
         Row {
             // 头像，IP，等级
@@ -139,7 +146,7 @@ private fun CommentCard(info: CommentInfo, onNav: (Route) -> Unit) {
                 if (info.replyNum > 0) Column(
                     Modifier
                         .padding(8.dp)
-                        .clickable { onNav(Route.Comment(info.commentId)) }) {
+                        .clickable { onNav(Route.Comment(topicId, info.commentId)) }) {
                     info.commentReply.subList(0, 2.coerceAtMost(info.replyNum)).forEach {
                         Row {
                             Avatar(size = 16.dp, avatar = it.userAvatar, frame = it.avatarFrame)
@@ -153,15 +160,19 @@ private fun CommentCard(info: CommentInfo, onNav: (Route) -> Unit) {
         }
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             // 楼层号
-            Text("${info.floorNum}楼", modifier = Modifier.clickable { onNav(Route.Comment(info.commentId)) })
+            if (!sub) Text(
+                "${info.floorNum}楼", modifier = Modifier.clickable { onNav(Route.Comment(topicId, info.commentId)) })
+            else Box {}
             // 统计信息
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.clickable {
                     toastDev("回复楼层")
                 }) {
                     Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "回复数")
-                    Spacer(Modifier.width(2.dp))
-                    Text(info.replyNum.toString())
+                    if (!sub) {
+                        Spacer(Modifier.width(2.dp))
+                        Text(info.replyNum.toString())
+                    }
                 }
                 Row(Modifier.clickable {
                     toastDev("点赞")
@@ -286,7 +297,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
 
 
 @Composable
-private fun CommentFrame(
+fun CommentFrame(
     index: Int, content: @Composable BoxScope.() -> Unit,
 ) {
     Box(

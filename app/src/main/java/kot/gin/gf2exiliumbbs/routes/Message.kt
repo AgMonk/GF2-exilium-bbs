@@ -173,7 +173,7 @@ fun MessageCard(item: MessageInfo, onNav: (Route) -> Unit, onRead: (Int) -> Unit
                 val pid = item.commentId
                 val uid = item.userId
                 when {
-                    pid != null -> onNav(Route.Comment(pid))
+                    tid != null && pid != null -> onNav(Route.Comment(tid, pid))
                     tid != null -> onNav(Route.Topic(tid))
                     uid != null -> onNav(Route.UserCenter(uid))
                 }
