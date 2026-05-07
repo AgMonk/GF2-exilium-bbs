@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -281,7 +282,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
         }
         // 参与的话题
         if (info.themeInfo.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 info.themeInfo.forEach {
                     Text("#${it.name}", color = blue, modifier = Modifier.clickable { onNav(Route.Theme(it.id)) })
                 }

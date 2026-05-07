@@ -4,11 +4,12 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspends
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
+import kot.gin.gf2exiliumbbs.network.interceptor.GF2LogInterceptor
 import kot.gin.retrofit.gitee.repository.GiteeApiRepository
 import kot.gin.retrofit.gitee.response.RepoRelease
 
 class ReleasePagingSource : PagingSource<Int, RepoRelease>() {
-    val api = GiteeApiRepository().releaseApi
+    val api = GiteeApiRepository(logInterceptor = GF2LogInterceptor()).releaseApi
     override fun getRefreshKey(state: PagingState<Int, RepoRelease>) = null
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, RepoRelease> {

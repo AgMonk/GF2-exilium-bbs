@@ -35,6 +35,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 class App : Application(), SingletonImageLoader.Factory {
+    lateinit var versionName: String
     lateinit var database: GF2Database
     override fun onCreate() {
         super.onCreate()
@@ -46,6 +47,11 @@ class App : Application(), SingletonImageLoader.Factory {
                 .fallbackToDestructiveMigration()
                 .allowMainThreadQueries()
                 .build()
+
+        // 获取当前应用版本
+        this.versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+
+        dLog("当前应用版本: $versionName")
 
 
         MMKV.initialize(this)
