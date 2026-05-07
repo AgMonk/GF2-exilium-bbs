@@ -20,6 +20,9 @@ import coil3.request.CachePolicy
 import coil3.util.DebugLogger
 import com.tencent.mmkv.MMKV
 import kot.gin.gf2exiliumbbs.database.GF2Database
+import kot.gin.gf2exiliumbbs.routes.Route
+import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
+import kot.gin.gf2exiliumbbs.utils.getClipText
 import kot.gin.retrofit.callback.GF2Callback
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.repository.GF2Call
@@ -113,6 +116,13 @@ class App : Application(), SingletonImageLoader.Factory {
             mainHandler.post {
                 Toast.makeText(INSTANCE, message, Toast.LENGTH_SHORT).show()
             }
+        }
+
+        /**
+         * 尝试打开剪贴板中的内部链接
+         */
+        fun openInnerUrl(found: (Route) -> Unit) {
+            INSTANCE.getClipText()?.toRoute()?.let { found(it) } ?: toast("剪贴板中未发现可打开链接")
         }
 
         fun Any.toastDev(message: String, tag: String? = null) =

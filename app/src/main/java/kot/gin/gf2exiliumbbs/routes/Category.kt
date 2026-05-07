@@ -91,7 +91,7 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
 
     val actionMenus = listOf(
         MenuItem("打开链接", leadingIcon = { Icon(imageVector = Icons.Filled.Link, contentDescription = "打开链接") }) {
-            App.toastDev("打开链接")
+            App.openInnerUrl { onNav(it) }
         },
         MenuItem("搜索", leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = "搜索") }) {
             onNav(Route.Search)

@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.app.App
-import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.viewModel.MessageViewModel
 
@@ -53,7 +52,7 @@ fun SearchActionButton(onNav: (Route) -> Unit) {
 
 @Composable
 fun OpenLinkActionButton(onNav: (Route) -> Unit) {
-    IconButton(onClick = { App.toastDev("打开链接") }) {
+    IconButton(onClick = { App.openInnerUrl { onNav(it) } }) {
         Icon(imageVector = Icons.Filled.Link, contentDescription = "打开链接")
     }
 }

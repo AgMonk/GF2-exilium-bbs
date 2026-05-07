@@ -48,6 +48,7 @@ import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.composable.TodoComp
 import kot.gin.gf2exiliumbbs.datasource.DataSourceBox
 import kot.gin.gf2exiliumbbs.routes.Route
+import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
 import kot.gin.gf2exiliumbbs.viewModel.home.CommunityViewModel
 import kot.gin.retrofit.response.index.BannerInfo
 import kot.gin.retrofit.response.index.TopicCategory
@@ -115,16 +116,10 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
                     }, modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            if (item.jumpType == BannerInfo.JumpType.INNER_LINK) {
-                                val route = Route.parseFromUrl(item.jumpAddr)
-                                if (route != null) {
-                                    onNav(route)
-                                } else {
-                                    App.openUrl(item.jumpAddr, context)
-                                }
-                            }
-                            if (item.jumpType == BannerInfo.JumpType.OUT_LINK) {
-                                // 打开浏览器
+                            val route = item.jumpAddr.toRoute()
+                            if (item.jumpType == BannerInfo.JumpType.INNER_LINK && route != null) {
+                                onNav(route)
+                            } else {
                                 App.openUrl(item.jumpAddr, context)
                             }
                         })
@@ -137,7 +132,7 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
                         .align(Alignment.BottomCenter)
                         .padding(8.dp)
                 ) {
-                    repeat(banners!!.size) {
+                    repeat(banners.size) {
                         Box(
                             Modifier
                                 .clip(CircleShape)
@@ -159,7 +154,7 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
  * 版面列表
  */
 @Composable
-fun CategoryList(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
+fun CategoryList(onNav: (Route) -> Unit) {
     val viewModel: CommunityViewModel = viewModel()
     DataSourceBox(viewModel.categoryDataSource) { list ->
         LazyVerticalGrid(
