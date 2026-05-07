@@ -9,6 +9,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.datasource.CategoryDataSource
+import kot.gin.gf2exiliumbbs.datasource.PublishCategoryDataSource
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.paging.source.CategoryPagingSource
 import kot.gin.retrofit.enums.TopicSortType
@@ -21,6 +22,7 @@ class CategoryViewModel(val categoryId: Int) : ViewModel() {
         initialLoadSize = 10 // 首次加载数量
     )
     val categoryDataSource = CategoryDataSource(viewModelScope)
+    val publishCategoryDataSource = PublishCategoryDataSource(viewModelScope)
     val sortType = MutableLiveData<TopicSortType>()
 
     init {

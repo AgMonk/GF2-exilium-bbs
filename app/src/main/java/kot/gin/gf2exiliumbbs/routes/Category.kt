@@ -73,6 +73,7 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
     // 主要数据
     val viewModel = viewModel<CategoryViewModel> { CategoryViewModel(route.categoryId) }
     val categories by viewModel.categoryDataSource.also { it.firstQuery() }.data.observeAsState(listOf())
+    val publishCategories by viewModel.publishCategoryDataSource.also { it.firstQuery() }.data.observeAsState(listOf())
     val flow by viewModel.categoryFlow.observeAsState()
     val pagingItems = flow?.collectAsLazyPagingItems()
 
@@ -90,7 +91,7 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
         }) { viewModel.sortType.postValue(it) }
     }
 
-    val actionMenus = listOf(
+    val actionMenus = listOfNotNull(
         MenuItem("打开链接", leadingIcon = { Icon(imageVector = Icons.Filled.Link, contentDescription = "打开链接") }) {
             App.openInnerUrl { onNav(it) }
         },
@@ -101,9 +102,11 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
             coroutineScope.launch { state.scrollToItem(0) }
             pagingItems?.refresh()
         },
-        MenuItem("发布新帖", leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布新帖") }) {
+        if (publishCategories.any { it.id == route.categoryId }) MenuItem(
+            "发布新帖",
+            leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布新帖") }) {
             onNav(Route.Publish(PublishType.TOPIC_NEW, categoryId = route.categoryId))
-        },
+        } else null,
     )
 
     fun openTopic(topicId: Int) = onNav(Topic(topicId))
