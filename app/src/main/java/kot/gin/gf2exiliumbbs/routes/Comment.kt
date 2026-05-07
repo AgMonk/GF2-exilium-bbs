@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -8,16 +9,23 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
+import kot.gin.gf2exiliumbbs.MainActivity
+import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
 import kot.gin.gf2exiliumbbs.composable.RefreshActionButton
 import kot.gin.gf2exiliumbbs.composable.SearchActionButton
+import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.viewModel.CommentViewModel
+import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,6 +37,19 @@ fun CommentRoute(route: Route.Comment, onNav: (Route) -> Unit) {
     // 界面数据
     val state = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+
+    val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
+    // 监听刷新事件
+    val publishType by refreshViewModel.refreshTrigger.collectAsState()
+    LaunchedEffect(publishType) {
+        if (publishType == PublishType.COMMENT_SUB) {
+            dLog("收到刷新事件，类型: $publishType", "TopicRoute")
+            coroutineScope.launch { state.scrollToItem(0) }
+            pagingItems.refresh()
+            dLog("刷新操作已执行", "TopicRoute")
+        }
+    }
+
 
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
         TopAppBar(

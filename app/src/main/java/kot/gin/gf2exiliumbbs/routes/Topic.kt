@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +38,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,8 +50,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
+import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App
+import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
@@ -59,6 +64,7 @@ import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.ui.theme.blue
 import kot.gin.gf2exiliumbbs.ui.theme.red
 import kot.gin.gf2exiliumbbs.utils.HtmlText
+import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kot.gin.gf2exiliumbbs.viewModel.TopicViewModel
 import kot.gin.retrofit.enums.CommentSortType
 import kot.gin.retrofit.response.comment.CommentInfo
@@ -83,6 +89,17 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
         MenuItem(it.description, trailingIcon = {
             if (sortType == it) Icon(Icons.Filled.Check, contentDescription = "当前选中的排序方式")
         }) { viewModel.sortType.postValue(it) }
+    }
+    val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
+    // 监听刷新事件
+    val publishType by refreshViewModel.refreshTrigger.collectAsState()
+    LaunchedEffect(publishType) {
+        if (publishType == PublishType.COMMENT_NEW || publishType == PublishType.COMMENT_SUB) {
+            dLog("收到刷新事件，类型: $publishType", "TopicRoute")
+            coroutineScope.launch { state.scrollToItem(0) }
+            pagingItems?.refresh()
+            dLog("刷新操作已执行", "TopicRoute")
+        }
     }
 
     // 主楼信息

@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,9 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.viewModel.PublishViewModel
+import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,6 +42,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     val content by viewModel.content.observeAsState("")
     val focusRequester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
+
+    val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
 
     // 页面加载时自动获取焦点
     LaunchedEffect(Unit) {
@@ -64,6 +69,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                             PublishType.TOPIC_UPDATE -> toastDev("修改主题")
                             PublishType.COMMENT_NEW -> {
                                 viewModel.commentReply(route.topicId!!)
+                                refreshViewModel.triggerRefresh(route.type)
                                 onBack()
                             }
 
@@ -73,6 +79,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                     route.commentId!!,
                                     route.commentSubId ?: 0
                                 )
+                                refreshViewModel.triggerRefresh(route.type)
                                 onBack()
                             }
                         }
