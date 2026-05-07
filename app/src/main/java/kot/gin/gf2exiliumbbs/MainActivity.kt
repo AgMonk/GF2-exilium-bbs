@@ -30,6 +30,7 @@ import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.routes.AccountRoute
 import kot.gin.gf2exiliumbbs.routes.CategoryRoute
 import kot.gin.gf2exiliumbbs.routes.CommentRoute
+import kot.gin.gf2exiliumbbs.routes.GameData
 import kot.gin.gf2exiliumbbs.routes.HomeRoute
 import kot.gin.gf2exiliumbbs.routes.LoginRoute
 import kot.gin.gf2exiliumbbs.routes.MessageRoute
@@ -99,6 +100,7 @@ class MainActivity : ComponentActivity() {
                         entry<Route.Category> { CategoryRoute(it, onNav = onNav) }
                         entry<Route.Theme> { ThemeRoute(it, onNav = onNav) }
                         entry<Route.ThemeCenter> { ThemeCenterRoute(it, onNav = onNav) }
+                        entry<Route.GameData> { GameData(it, onNav = onNav) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
                     transitionSpec = {
