@@ -9,24 +9,12 @@ import kot.gin.retrofit.gitee.repository.GiteeApiRepository
 import kot.gin.retrofit.gitee.response.RepoRelease
 
 class ReleasePagingSource : PagingSource<Int, RepoRelease>() {
-    val api = GiteeApiRepository(logInterceptor = GF2LogInterceptor()).releaseApi
     override fun getRefreshKey(state: PagingState<Int, RepoRelease>) = null
-
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, RepoRelease> {
         val page = params.key ?: 1
-
-
-
         try {
             dLog("查询发行版列表...")
-
-            val res = api.list(
-                "AgMonk",
-//                "GF2GameCommunity",
-                "GF2-exilium-bbs",
-                page = page,
-                size = 10,
-            ).awaitSuspends() ?: throw RuntimeException("响应为空")
+            val res = fetch(1).awaitSuspends() ?: throw RuntimeException("响应为空")
             return LoadResult.Page(
                 data = res,
                 prevKey = null,
@@ -36,6 +24,16 @@ class ReleasePagingSource : PagingSource<Int, RepoRelease>() {
             e.printStackTrace()
             return LoadResult.Error(e)
         }
+    }
+
+    companion object {
+        fun fetch(page: Int) = GiteeApiRepository(logInterceptor = GF2LogInterceptor()).releaseApi.list(
+            "AgMonk",
+//            "GF2GameCommunity",
+            "GF2-exilium-bbs",
+            page = page,
+            size = 10,
+        )
     }
 
 }

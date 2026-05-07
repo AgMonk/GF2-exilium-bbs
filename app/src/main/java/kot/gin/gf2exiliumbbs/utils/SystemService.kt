@@ -6,10 +6,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.widget.Toast
+import androidx.core.net.toUri
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.File
 
@@ -41,7 +41,7 @@ val Context.downloadManager: DownloadManager
  * @return Long
  */
 fun DownloadManager.enqueue(url: String, relativePath: String = url.toHttpUrl().pathSegments.last()) =
-    this.enqueue(DownloadManager.Request(Uri.parse(url)).also {
+    this.enqueue(DownloadManager.Request(url.toUri()).also {
         it.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, relativePath)
         it.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
     })

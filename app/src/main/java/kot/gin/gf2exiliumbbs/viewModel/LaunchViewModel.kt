@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
+import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspends
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.gf2exiliumbbs.paging.source.ReleasePagingSource
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.login.LoginPwdForm
 import kot.gin.retrofit.response.login.AuthToken
@@ -26,10 +28,16 @@ class LaunchViewModel : ViewModel() {
     val completed = MutableLiveData(false)
     val launching = MutableLiveData(false)
     val logFlow = MutableStateFlow(listOf<String>())
+    var wait = false
     val tag: String = this.javaClass.simpleName
 
     init {
         launch()
+    }
+
+    private fun addLog(text: String, wait: Boolean = false) {
+        logFlow.update { it + text }
+        this.wait = this.wait || wait
     }
 
     fun launch() {
@@ -38,16 +46,40 @@ class LaunchViewModel : ViewModel() {
             return
         }
         launching.postValue(true)
-        logFlow.update { it + "APP正在启动..." }
+        addLog("APP正在启动...")
         viewModelScope.launch {
             tokenCheck()
-            logFlow.update { it + "APP启动完成" }
+            releaseCheck()
 
-            if (logFlow.value.size > 2) {
-                delay(2000)
-            }
+
+            addLog("APP启动完成...")
+            if (wait) delay(2000)
             completed.postValue(true)
             launching.postValue(false)
+        }
+    }
+
+    /**
+     * 检查版本更新
+     */
+    private suspend fun releaseCheck() {
+        val thisVersion = App.INSTANCE.versionName
+        addLog("APP当前版本: $thisVersion")
+        try {
+            addLog("检查版本更新...")
+            val release = ReleasePagingSource.fetch(1).awaitSuspends()?.firstOrNull()
+            if (release == null) {
+                addLog("未获取到版本列表...")
+                return
+            }
+            val newVersion = release.tagName.replace("v", "", true)
+
+            if (thisVersion < newVersion) {
+                addLog("发现新版本: $newVersion", true)
+            }
+            toast("发现新版本: $newVersion")
+        } catch (e: Exception) {
+            addLog("版本获取失败...")
         }
     }
 
@@ -74,7 +106,7 @@ class LaunchViewModel : ViewModel() {
                 val res = api.loginPwd(LoginPwdForm(acc.username, acc.password, true)).awaitSuspend()?.account
                     ?: throw GF2Exception(-1, "响应为空")
                 dao.updateTokenByUid(uid, res.token)
-                logFlow.update { it + "Token已自动更新, uid: $uid" }
+                addLog("Token已自动更新, uid: $uid", true)
             } catch (e: Exception) {
                 if (e is GF2Exception) {
                     toast("Token自动更新失败, uid: $uid: ${e.message}")
