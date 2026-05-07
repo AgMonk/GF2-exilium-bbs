@@ -76,8 +76,8 @@ class LaunchViewModel : ViewModel() {
 
             if (thisVersion < newVersion) {
                 addLog("发现新版本: $newVersion", true)
+                toast("发现新版本: $newVersion")
             }
-            toast("发现新版本: $newVersion")
         } catch (e: Exception) {
             addLog("版本获取失败...")
         }
@@ -103,8 +103,11 @@ class LaunchViewModel : ViewModel() {
         }.forEach { acc ->
             val uid = acc.uid
             try {
-                val res = api.loginPwd(LoginPwdForm(acc.username, acc.password, true)).awaitSuspend()?.account
-                    ?: throw GF2Exception(-1, "响应为空")
+                val res =
+                    api.loginPwd(LoginPwdForm(acc.username, acc.password, true)).awaitSuspend()?.account ?: throw GF2Exception(
+                        -1,
+                        "响应为空"
+                    )
                 dao.updateTokenByUid(uid, res.token)
                 addLog("Token已自动更新, uid: $uid", true)
             } catch (e: Exception) {
