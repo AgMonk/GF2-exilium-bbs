@@ -29,7 +29,7 @@ android {
         minSdk 26
         targetSdk 36
         versionCode 1
-        versionName "1.0"
+        versionName "0.0.1"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -79,6 +79,15 @@ android {
     }
     buildFeatures {
         compose true
+    }
+
+    // 自定义APK输出文件名
+    androidComponents {
+        onVariants(selector().all(), { variant ->
+            variant.outputs.forEach { output ->
+                output.outputFileName.set("GF2ExiliumBBS_${variant.buildType}_${packageTime()}.apk")
+            }
+        })
     }
 }
 
