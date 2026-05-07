@@ -138,7 +138,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
                 DetailCard(detail, onNav = onNav)
             })
             if (comment != null) CommentFrame(index, {
-                CommentCard(comment, route.topicId, onNav = onNav)
+                CommentCard(comment, route.topicId, parentCommentId = comment.commentId, onNav = onNav)
             })
         }
     }
@@ -228,7 +228,7 @@ fun CommentCard(
                 Row(Modifier.clickable {
                     onNav(
                         Route.Publish(
-                            PublishType.COMMENT_NEW,
+                            PublishType.COMMENT_SUB,
                             topicId = topicId,
                             commentId = parentCommentId,
                             commentSubId = info.commentId

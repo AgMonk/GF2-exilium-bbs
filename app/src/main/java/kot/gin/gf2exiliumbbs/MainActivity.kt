@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                         entry<Route.Theme> { ThemeRoute(it, onNav = onNav) }
                         entry<Route.ThemeCenter> { ThemeCenterRoute(it, onNav = onNav) }
                         entry<Route.GameData> { GameData(it, onNav = onNav) }
-                        entry<Route.Publish> { PublishRoute(it, onNav = onNav) }
+                        entry<Route.Publish> { PublishRoute(it, onNav = onNav, onBack = { onBack(it) }) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
                     transitionSpec = {

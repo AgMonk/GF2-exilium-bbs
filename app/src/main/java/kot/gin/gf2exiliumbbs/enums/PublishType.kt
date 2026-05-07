@@ -7,4 +7,5 @@ enum class PublishType {
     TOPIC_NEW,
     TOPIC_UPDATE,
     COMMENT_NEW,
+    COMMENT_SUB,
 }
