@@ -55,6 +55,7 @@ import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
+import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.ui.theme.blue
 import kot.gin.gf2exiliumbbs.ui.theme.red
 import kot.gin.gf2exiliumbbs.utils.HtmlText
@@ -110,7 +111,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             App.toastDev("收藏")
         },
         MenuItem("发布回复", leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布回复") }) {
-            App.toastDev("发布回复")
+            onNav(Route.Publish(PublishType.COMMENT_NEW, topicId = route.topicId))
         },
     )
 
@@ -150,7 +151,13 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
  * @param sub 是否为子回复
  */
 @Composable
-fun CommentCard(info: CommentInfo, topicId: Int, sub: Boolean = false, onNav: (Route) -> Unit) {
+fun CommentCard(
+    info: CommentInfo,
+    topicId: Int,
+    sub: Boolean = false,
+    parentCommentId: Int? = null,
+    onNav: (Route) -> Unit
+) {
     Column {
         Row {
             // 头像，IP，等级
@@ -217,8 +224,16 @@ fun CommentCard(info: CommentInfo, topicId: Int, sub: Boolean = false, onNav: (R
             else Box {}
             // 统计信息
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // 回复楼中楼
                 Row(Modifier.clickable {
-                    toastDev("回复楼层")
+                    onNav(
+                        Route.Publish(
+                            PublishType.COMMENT_NEW,
+                            topicId = topicId,
+                            commentId = parentCommentId,
+                            commentSubId = info.commentId
+                        )
+                    )
                 }) {
                     Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "回复数")
                     if (info.replyNum > 0) {

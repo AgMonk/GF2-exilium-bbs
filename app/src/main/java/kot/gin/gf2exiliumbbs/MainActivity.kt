@@ -34,6 +34,7 @@ import kot.gin.gf2exiliumbbs.routes.GameData
 import kot.gin.gf2exiliumbbs.routes.HomeRoute
 import kot.gin.gf2exiliumbbs.routes.LoginRoute
 import kot.gin.gf2exiliumbbs.routes.MessageRoute
+import kot.gin.gf2exiliumbbs.routes.PublishRoute
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.routes.SearchRoute
 import kot.gin.gf2exiliumbbs.routes.ThemeCenterRoute
@@ -101,6 +102,7 @@ class MainActivity : ComponentActivity() {
                         entry<Route.Theme> { ThemeRoute(it, onNav = onNav) }
                         entry<Route.ThemeCenter> { ThemeCenterRoute(it, onNav = onNav) }
                         entry<Route.GameData> { GameData(it, onNav = onNav) }
+                        entry<Route.Publish> { PublishRoute(it, onNav = onNav) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
                     transitionSpec = {

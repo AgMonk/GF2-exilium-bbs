@@ -56,6 +56,7 @@ import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
+import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.routes.Route.Topic
 import kot.gin.gf2exiliumbbs.ui.theme.blue
@@ -101,7 +102,7 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
             pagingItems?.refresh()
         },
         MenuItem("发布新帖", leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布新帖") }) {
-            App.toastDev("发布新帖")
+            onNav(Route.Publish(PublishType.TOPIC_NEW, categoryId = route.categoryId))
         },
     )
 

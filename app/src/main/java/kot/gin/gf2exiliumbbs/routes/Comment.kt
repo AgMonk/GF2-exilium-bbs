@@ -50,7 +50,13 @@ fun CommentRoute(route: Route.Comment, onNav: (Route) -> Unit) {
             modifier = Modifier.padding(innerPadding), lazyPagingItems = pagingItems, state = state
         ) { info, index ->
             CommentFrame(index, {
-                CommentCard(info, route.topicId, true, onNav = onNav)
+                CommentCard(
+                    info = info,
+                    topicId = route.topicId,
+                    sub = true,
+                    parentCommentId = route.commentId,
+                    onNav = onNav
+                )
             })
         }
     }

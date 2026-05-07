@@ -2,6 +2,7 @@ package kot.gin.gf2exiliumbbs.routes
 
 import androidx.navigation3.runtime.NavKey
 import kot.gin.gf2exiliumbbs.enums.InnerUri
+import kot.gin.gf2exiliumbbs.enums.PublishType
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -71,10 +72,27 @@ sealed interface Route : NavKey {
 
     @Serializable
     data class GameData(val userId: Int? = null) : Route
-    companion object {
-        const val TAG = "GF2-ROUTE"
-        const val HOST = "gf2-bbs.exiliumgf.com"
 
+    /**
+     * 发布用路由
+     * @property type 发布类型
+     * @property categoryId 版面ID，新主题或主题编辑需要
+     * @property draftId 草稿ID，新主题或主题编辑需要
+     * @property topicId 主题ID，主题编辑或回复发布需要
+     * @property commentId 回复ID，回复楼中楼需要
+     * @property commentSubId 楼中楼ID，回复楼中楼其他人需要
+     */
+    @Serializable
+    data class Publish(
+        val type: PublishType,
+        val categoryId: Int? = null,
+        val topicId: Int? = null,
+        val draftId: Int? = null,
+        val commentId: Int? = null,
+        val commentSubId: Int? = null,
+    ) : Route
+
+    companion object {
         /**
          * 从文本中尝试解析内部链接为[Route]对象，取第一个
          */
