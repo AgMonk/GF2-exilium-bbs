@@ -7,10 +7,18 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
+import kot.gin.gf2exiliumbbs.app.App
+import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
+import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.gf2exiliumbbs.enums.InnerUri
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
+import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.paging.source.TopicPagingSource
+import kot.gin.gf2exiliumbbs.utils.copyText
 import kot.gin.retrofit.enums.CommentSortType
+import kot.gin.retrofit.exception.GF2Exception
+import kotlinx.coroutines.launch
 
 class TopicViewModel(val topicId: Int, val onlyAuthor: Boolean = false) : ViewModel() {
 
@@ -29,5 +37,16 @@ class TopicViewModel(val topicId: Int, val onlyAuthor: Boolean = false) : ViewMo
 
     val topicFlow = sortType.map { type ->
         Pager(pagingConfig) { TopicPagingSource(topicId, type, onlyAuthor) }.flow.cachedIn(viewModelScope)
+    }
+
+    fun share(id: Int) {
+        viewModelScope.launch {
+            try {
+                val res = Repo.get().topicApi.share(id).awaitSuspend() ?: throw GF2Exception(-1, "响应为空")
+                App.INSTANCE.copyText("【${res.title}】 by ${res.author}: ${InnerUri.TOPIC_DETAIL.toUrl(id)}", "已复制")
+            } catch (e: Exception) {
+                toast("分享失败: ${e.message}")
+            }
+        }
     }
 }

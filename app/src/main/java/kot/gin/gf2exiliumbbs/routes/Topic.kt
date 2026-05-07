@@ -104,7 +104,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             onNav(Route.Topic(route.topicId, true))
         } else null,
         MenuItem("分享", leadingIcon = { Icon(imageVector = Icons.Filled.Share, contentDescription = "分享") }) {
-            App.toastDev("分享")
+            detail?.let { viewModel.share(detail.topicId) }
         },
         MenuItem("收藏", leadingIcon = { Icon(imageVector = Icons.Filled.StarBorder, contentDescription = "收藏") }) {
             App.toastDev("收藏")
