@@ -214,7 +214,7 @@ fun CommentCard(
                             width = 2.dp, color = MaterialTheme.colorScheme.onError, shape = RoundedCornerShape(4.dp)
                         )
                         .clickable { onNav(Route.Comment(topicId, info.commentId)) }) {
-                    info.commentReply.subList(0, 2.coerceAtMost(info.replyNum)).forEachIndexed { index, it ->
+                    info.commentReply.subList(0, 2.coerceAtMost(info.commentReply.size)).forEachIndexed { index, it ->
                         Row(
                             modifier = Modifier
                                 .padding(3.dp)
