@@ -28,9 +28,9 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
-import kot.gin.gf2exiliumbbs.app.App
-import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.composable.ContentImage
+import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
@@ -119,7 +119,13 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "img" -> {
             val url = node.attr("src")
             when {
-                node.hasClass("emoji") -> ContentImage(url, Modifier.size(64.dp)) { App.toast("表情包不支持图片预览") }
+                node.hasClass("emoji") -> SubcomposeAsyncImage(
+                    model = url,
+                    contentDescription = "表情包",
+                    loading = { LoadingSop(64.dp) },
+                    modifier = Modifier.size(64.dp)
+                )
+
                 else -> {
                     // 根据策略决定：显示图片 或 显示占位
                     if (MMKVPreference.contentImageShow) {

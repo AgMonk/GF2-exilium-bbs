@@ -183,7 +183,7 @@ private fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
                         url, modifier = Modifier
                             .size(100.dp)
                             .clickable { onClickImage(url) }) {
-                        LoadingSop(64.dp)
+                        LoadingSop(100.dp)
                     }
 
 
