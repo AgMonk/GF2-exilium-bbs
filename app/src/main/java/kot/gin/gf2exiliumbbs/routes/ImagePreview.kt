@@ -83,6 +83,20 @@ fun ImagePreview(route: Route.ImagePreview, onNav: (Route) -> Unit) {
             modifier = Modifier
                 .padding(innerPadding)
                 .background(color = MaterialTheme.colorScheme.onBackground)
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    // 手势
+                    detectTransformGestures { _, dragAmount, zoom, rotationChange ->
+                        // 缩放大小
+                        scale = (scale * zoom).coerceIn(1f, 5f)
+                        // 旋转角度
+                        rotation += rotationChange
+
+                        //拖动位置
+                        dragOffsetX += dragAmount.x
+                        dragOffsetY += dragAmount.y
+                    }
+                }
         ) {
             SubcomposeAsyncImage(
                 model = route.url,
@@ -91,19 +105,6 @@ fun ImagePreview(route: Route.ImagePreview, onNav: (Route) -> Unit) {
                 modifier = Modifier
                     .fillMaxSize()
                     .offset { IntOffset(dragOffsetX.toInt(), dragOffsetY.toInt()) }
-                    .pointerInput(Unit) {
-                        // 手势
-                        detectTransformGestures { _, dragAmount, zoom, rotationChange ->
-                            // 缩放大小
-                            scale = (scale * zoom).coerceIn(1f, 5f)
-                            // 旋转角度
-                            rotation += rotationChange
-
-                            //拖动位置
-                            dragOffsetX += dragAmount.x
-                            dragOffsetY += dragAmount.y
-                        }
-                    }
                     .graphicsLayer(
                         rotationZ = rotation, scaleX = scale, scaleY = scale
                     ),

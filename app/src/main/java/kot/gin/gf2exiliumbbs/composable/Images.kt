@@ -68,6 +68,7 @@ fun ThumbnailImage(url: String, modifier: Modifier = Modifier, loading: @Composa
                     scope.launch {
                         loading = true
                         thumbnailUrl = viewModel.thumbnail(url, skipCache = true)
+                        retryCount = 0
                         loading = false
                     }
                 }
