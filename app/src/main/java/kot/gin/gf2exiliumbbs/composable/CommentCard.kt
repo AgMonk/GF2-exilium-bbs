@@ -14,11 +14,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,14 +34,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.routes.Route
+import kot.gin.gf2exiliumbbs.ui.theme.orange
 import kot.gin.gf2exiliumbbs.ui.theme.red
 import kot.gin.gf2exiliumbbs.utils.CommentOps
 import kot.gin.gf2exiliumbbs.utils.HtmlText
+import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
+import kot.gin.retrofit.enums.ComplaintReason
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.response.comment.CommentInfo
 import kot.gin.retrofit.utils.DateTimeUtils
@@ -47,6 +57,9 @@ import kotlinx.coroutines.launch
  * @param info 回复信息
  * @param topicId 主题ID
  * @param sub 是否为子回复
+ * @param parentCommentId 父回复ID
+ * @param onDeleted 回复删除回调
+ * @param onNav 导航回调
  */
 @Composable
 fun CommentCard(
@@ -54,6 +67,7 @@ fun CommentCard(
     topicId: Int,
     parentCommentId: Int,
     sub: Boolean = false,
+    onDeleted: () -> Unit,
     onNav: (Route) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -61,6 +75,10 @@ fun CommentCard(
     var likeNum by remember { mutableIntStateOf(info.likeNum) }
     var isDislike by remember { mutableStateOf(info.isDislike) }
     var dislikeNum by remember { mutableIntStateOf(info.dislikeNum) }
+    val accountViewModel: AccountViewModel = viewModel()
+    val account by accountViewModel.account.observeAsState()
+    var dialogDeleteVisible by remember { mutableStateOf(false) }
+    var dialogComplaintVisible by remember { mutableStateOf(false) }
 
     Column {
         Row {
@@ -130,7 +148,18 @@ fun CommentCard(
                 "${info.floorNum}楼", modifier = Modifier.clickable { onNav(Route.Comment(topicId, info.commentId)) })
             else Box {}
             // 统计信息
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // 如果回复由自己发布，显示删除按钮
+                if (account?.uid == info.userId) {
+                    Icon(Icons.Filled.Delete, contentDescription = "删除", modifier = Modifier.clickable {
+                        dialogDeleteVisible = true
+                    })
+                }
+
+                Icon(Icons.Filled.Warning, contentDescription = "举报", modifier = Modifier.clickable {
+                    dialogComplaintVisible = true
+                })
+
                 // 回复楼中楼
                 Row(Modifier.clickable {
                     onNav(
@@ -211,6 +240,74 @@ fun CommentCard(
                     }
                     Spacer(Modifier.width(2.dp))
                     Text(dislikeNum.toString())
+                }
+            }
+        }
+    }
+
+    when {
+        dialogDeleteVisible -> {
+            Dialog(onDismissRequest = { dialogDeleteVisible = false }) {
+                Card {
+                    Column(Modifier.padding(8.dp)) {
+                        Text("确认删除回复？", fontSize = 18.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(onClick = { dialogDeleteVisible = false }) { Text("取消") }
+                            Button(onClick = {
+                                scope.launch {
+                                    try {
+                                        CommentOps.delete(topicId, parentCommentId)
+                                        toast("删除成功")
+                                        dialogDeleteVisible = false
+                                        onDeleted()
+                                    } catch (e: Exception) {
+                                        if (e is GF2Exception) {
+                                            toast("操作失败: ${e.code} , ${e.message}")
+                                        } else {
+                                            dLog("操作失败: ${e.message}")
+                                            e.printStackTrace()
+                                        }
+                                    }
+                                }
+                            }) { Text("确认") }
+                        }
+                    }
+                }
+            }
+        }
+
+        dialogComplaintVisible -> {
+            Dialog(onDismissRequest = { dialogComplaintVisible = false }) {
+                Card {
+                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("请选择举报理由", fontSize = 20.sp)
+                        ComplaintReason.entries.forEach { r ->
+                            Box(
+                                Modifier
+                                    .border(
+                                        width = 2.dp, color = orange, shape = RoundedCornerShape(4.dp)
+                                    )
+                                    .clickable {
+                                        scope.launch {
+                                            try {
+                                                CommentOps.complaint(topicId, parentCommentId, r)
+                                                toast("举报已提交")
+                                                dialogComplaintVisible = false
+                                            } catch (e: Exception) {
+                                                if (e is GF2Exception) {
+                                                    toast("操作失败: ${e.code} , ${e.message}")
+                                                } else {
+                                                    dLog("操作失败: ${e.message}")
+                                                    e.printStackTrace()
+                                                }
+                                            }
+                                        }
+                                    }
+                            ) {
+                                Text(r.description, fontSize = 18.sp, modifier = Modifier.padding(16.dp))
+                            }
+                        }
+                    }
                 }
             }
         }

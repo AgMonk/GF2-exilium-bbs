@@ -12,7 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -27,6 +30,7 @@ import kot.gin.gf2exiliumbbs.composable.SearchActionButton
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.viewModel.CommentViewModel
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
+import kot.gin.retrofit.response.comment.CommentInfo
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,6 +42,7 @@ fun CommentRoute(route: Route.Comment, onNav: (Route) -> Unit) {
     // 界面数据
     val state = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    var deletedComments by remember { mutableStateOf(listOf<CommentInfo>()) }
 
     val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
     // 监听刷新事件
@@ -71,13 +76,16 @@ fun CommentRoute(route: Route.Comment, onNav: (Route) -> Unit) {
         LoadingLazyColumn(
             modifier = Modifier.padding(innerPadding), lazyPagingItems = pagingItems, state = state
         ) { info, index ->
-            CommentFrame(index, {
+            if (!deletedComments.contains(info)) CommentFrame(index, {
                 CommentCard(
                     info = info,
                     topicId = route.topicId,
                     sub = true,
                     parentCommentId = route.commentId,
-                    onNav = onNav
+                    onNav = onNav,
+                    onDeleted = {
+                        deletedComments += info
+                    }
                 )
             })
         }

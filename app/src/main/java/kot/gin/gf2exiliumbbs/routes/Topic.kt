@@ -40,7 +40,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -65,6 +68,7 @@ import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kot.gin.gf2exiliumbbs.viewModel.TopicViewModel
 import kot.gin.retrofit.enums.CommentSortType
+import kot.gin.retrofit.response.comment.CommentInfo
 import kot.gin.retrofit.response.topic.TopicDetail
 import kotlinx.coroutines.launch
 
@@ -78,6 +82,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
     // 界面数据
     val state = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    var deletedComments by remember { mutableStateOf(listOf<CommentInfo>()) }
 
     // 当前排序方式、排序菜单
     val sortType by viewModel.sortType.observeAsState()
@@ -150,8 +155,10 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             if (detail != null) CommentFrame(index, {
                 DetailCard(detail, onNav = onNav)
             })
-            if (comment != null) CommentFrame(index, {
-                CommentCard(comment, route.topicId, parentCommentId = comment.commentId, onNav = onNav)
+            if (comment != null && !deletedComments.contains(comment)) CommentFrame(index, {
+                CommentCard(comment, route.topicId, parentCommentId = comment.commentId, onNav = onNav, onDeleted = {
+                    deletedComments += comment
+                })
             })
         }
     }
