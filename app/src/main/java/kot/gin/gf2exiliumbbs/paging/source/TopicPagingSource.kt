@@ -16,17 +16,17 @@ class TopicPagingSource(
     val topicId: Int,
     val sortType: CommentSortType,
     val onlyAuthor: Boolean = false,
-) : PagingSource<Int, TopicPagingSource.Wrapper>() {
-    override fun getRefreshKey(state: PagingState<Int, Wrapper>) = 0
+) : PagingSource<TopicPagingSource.Key, TopicPagingSource.Wrapper>() {
+    override fun getRefreshKey(state: PagingState<Key, Wrapper>) = null
 
-    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Wrapper> {
-        val lastId = params.key ?: 0
+    override suspend fun load(params: LoadParams<Key>): LoadResult<Key, Wrapper> {
+        val key = params.key ?: Key()
         val result = mutableListOf<Wrapper>()
 
         val repo = Repo.get()
 
         try {
-            if (lastId == 0) {
+            if (key.lastId == 0) {
                 dLog("查询主楼详情...")
                 result.add(
                     Wrapper(
@@ -43,15 +43,20 @@ class TopicPagingSource(
                 CommentListForm(
                     topicId = topicId,
                     sort = sortType,
-                    lastId = lastId,
+                    lastId = key.lastId,
+                    hotValue = key.hotValue,
                     onlyAuthor = onlyAuthor,
                 )
             ).awaitSuspend() ?: throw GF2Exception(-1, "回复列表为空")
             res.list.forEach { result.add(Wrapper(it)) }
+            dLog("nextPage = ${res.nextPage}, key = $key")
             return LoadResult.Page(
                 data = result,
                 prevKey = null,
-                nextKey = if (res.nextPage) res.lastId else null,
+                nextKey = if (res.nextPage) Key(
+                    lastId = res.lastId,
+                    hotValue = res.hotValue
+                ) else null,
             )
         } catch (e: Exception) {
             if (e is GF2Exception) {
@@ -62,6 +67,10 @@ class TopicPagingSource(
         }
     }
 
+    data class Key(
+        val lastId: Int = 0,
+        val hotValue: Int = 0,
+    )
 
     data class Wrapper(
         val comment: CommentInfo? = null,
