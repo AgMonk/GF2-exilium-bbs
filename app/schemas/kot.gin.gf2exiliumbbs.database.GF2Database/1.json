@@ -2,16 +2,22 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "97e04a8e22a24099123d572ca85f4ac8",
+    "identityHash": "410fddcb88a38607f42995d16c554d5b",
     "entities": [
       {
         "tableName": "GF2Account",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`uid` INTEGER NOT NULL, `username` TEXT NOT NULL, `password` TEXT NOT NULL, `token` TEXT NOT NULL, `enable` INTEGER NOT NULL, `autoSignIn` INTEGER NOT NULL, `autoDailyTask` INTEGER NOT NULL, `autoExchange` INTEGER NOT NULL, PRIMARY KEY(`uid`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`uid` INTEGER NOT NULL, `token` TEXT NOT NULL, `username` TEXT NOT NULL, `password` TEXT NOT NULL, `enable` INTEGER NOT NULL, `autoSignIn` INTEGER NOT NULL, `autoDailyTask` INTEGER NOT NULL, `autoExchange` INTEGER NOT NULL, PRIMARY KEY(`uid`))",
         "fields": [
           {
             "fieldPath": "uid",
             "columnName": "uid",
             "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "token",
+            "columnName": "token",
+            "affinity": "TEXT",
             "notNull": true
           },
           {
@@ -23,12 +29,6 @@
           {
             "fieldPath": "password",
             "columnName": "password",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "token",
-            "columnName": "token",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -65,12 +65,44 @@
         },
         "indices": [],
         "foreignKeys": []
+      },
+      {
+        "tableName": "ThumbnailCache",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`originalUrl` TEXT NOT NULL, `thumbnailUrl` TEXT NOT NULL, `expired` INTEGER NOT NULL, PRIMARY KEY(`originalUrl`))",
+        "fields": [
+          {
+            "fieldPath": "originalUrl",
+            "columnName": "originalUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "thumbnailUrl",
+            "columnName": "thumbnailUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "expired",
+            "columnName": "expired",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "originalUrl"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '97e04a8e22a24099123d572ca85f4ac8')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '410fddcb88a38607f42995d16c554d5b')"
     ]
   }
 }
