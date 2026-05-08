@@ -23,9 +23,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import coil3.compose.SubcomposeAsyncImage
@@ -69,8 +69,35 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
     if (node is TextNode) {
         Text(node.text(), style = textStyle)
     } else if (node is Element) when (node.tagName()) {
-        "p", "div", "hr", "span" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
+        "p", "div", "hr", "span" -> FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
             NodesRender(node.childNodes(), textStyle, onClickImage = onClickImage)
+        }
+
+        "h1" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
+            NodesRender(
+                node.childNodes(), textStyle.copy(
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                ), onClickImage = onClickImage
+            )
+        }
+
+        "h2" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
+            NodesRender(
+                node.childNodes(), textStyle.copy(
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                ), onClickImage = onClickImage
+            )
+        }
+
+        "h3" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
+            NodesRender(
+                node.childNodes(), textStyle.copy(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                ), onClickImage = onClickImage
+            )
         }
 
         "br" -> FlowRow { Text(" ", modifier = Modifier.weight(1f)) }
@@ -98,13 +125,18 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "font" -> {
             val size = node.attr("size").toIntOrNull()
             val color = node.attr("color").takeIf { it.isNotEmpty() }?.toColorInt()?.let { Color(it) }
+            val style = node.attr("style")
+            println("style = ${style}")
+            //todo 解析style
 
-            val style = textStyle.copy(fontSize = size?.let { TextUnit(it.toFloat(), TextUnitType.Em) } ?: textStyle.fontSize,
-                color = color ?: textStyle.color)
-            FlowRow(itemVerticalAlignment = Alignment.Bottom) {
+            val newTextStyle = textStyle.copy(
+                fontSize = size?.em ?: textStyle.fontSize,
+                color = color ?: textStyle.color,
+            )
+            FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = Modifier) {
                 NodesRender(
                     node.childNodes(),
-                    style,
+                    newTextStyle,
                     onClickImage = onClickImage
                 )
             }
