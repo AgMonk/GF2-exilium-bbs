@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import kot.gin.gf2exiliumbbs.app.App
-import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
+import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.composable.ContentImage
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -44,13 +44,14 @@ import org.jsoup.nodes.TextNode
  * @param textStyle TextStyle?
  */
 @Composable
-fun HtmlText(html: String, textStyle: TextStyle = TextStyle()) {
+fun HtmlText(html: String, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit) {
     val document = Jsoup.parse(html).body()
     Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
         SelectionContainer {
             NodesRender(
                 elements = document.childNodes(),
                 textStyle = textStyle,
+                onClickImage = onClickImage,
             )
         }
     }
@@ -63,34 +64,34 @@ fun HtmlText(html: String, textStyle: TextStyle = TextStyle()) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun NodeRender(node: Node, textStyle: TextStyle = TextStyle()) {
+fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit) {
     val context = LocalContext.current
     if (node is TextNode) {
         Text(node.text(), style = textStyle)
     } else if (node is Element) when (node.tagName()) {
         "p", "div", "hr", "span" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
-            NodesRender(node.childNodes(), textStyle)
+            NodesRender(node.childNodes(), textStyle, onClickImage = onClickImage)
         }
 
         "br" -> FlowRow { Text(" ", modifier = Modifier.weight(1f)) }
         "b" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
                 node.childNodes(),
-                textStyle.copy(fontWeight = FontWeight.Bold)
+                textStyle.copy(fontWeight = FontWeight.Bold), onClickImage = onClickImage
             )
         }
 
         "strike" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
                 node.childNodes(),
-                textStyle.copy(textDecoration = TextDecoration.LineThrough),
+                textStyle.copy(textDecoration = TextDecoration.LineThrough), onClickImage = onClickImage,
             )
         }
 
         "u" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
                 node.childNodes(),
-                textStyle.copy(textDecoration = TextDecoration.Underline),
+                textStyle.copy(textDecoration = TextDecoration.Underline), onClickImage = onClickImage,
             )
         }
 
@@ -100,7 +101,13 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle()) {
 
             val style = textStyle.copy(fontSize = size?.let { TextUnit(it.toFloat(), TextUnitType.Em) } ?: textStyle.fontSize,
                 color = color ?: textStyle.color)
-            FlowRow(itemVerticalAlignment = Alignment.Bottom) { NodesRender(node.childNodes(), style) }
+            FlowRow(itemVerticalAlignment = Alignment.Bottom) {
+                NodesRender(
+                    node.childNodes(),
+                    style,
+                    onClickImage = onClickImage
+                )
+            }
         }
 
         "a" -> {
@@ -112,16 +119,16 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle()) {
         "img" -> {
             val url = node.attr("src")
             when {
-                node.hasClass("emoji") -> ContentImage(url, Modifier.size(64.dp))
+                node.hasClass("emoji") -> ContentImage(url, Modifier.size(64.dp)) { App.toast("表情包不支持图片预览") }
                 else -> {
                     // 根据策略决定：显示图片 或 显示占位
                     if (MMKVPreference.contentImageShow) {
-                        ContentImage(url)
+                        ContentImage(url, onClickImage = onClickImage)
                     } else {
                         // 显示占位图
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable { App.toastDev("点击预览") }) {
+                            modifier = Modifier.clickable { onClickImage(url) }) {
                             Icon(Icons.Filled.Image, contentDescription = "占位图", modifier = Modifier.size(80.dp))
                             Text("点击预览")
                         }
@@ -167,4 +174,5 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle()) {
 }
 
 @Composable
-fun NodesRender(elements: List<Node>, textStyle: TextStyle = TextStyle()) = elements.forEach { NodeRender(it, textStyle) }
+fun NodesRender(elements: List<Node>, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit) =
+    elements.forEach { NodeRender(it, textStyle, onClickImage = onClickImage) }

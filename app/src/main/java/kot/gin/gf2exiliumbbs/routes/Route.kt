@@ -92,6 +92,9 @@ sealed interface Route : NavKey {
         val commentSubId: Int? = null,
     ) : Route
 
+    @Serializable
+    data class ImagePreview(val url: String) : Route
+
     companion object {
         /**
          * 从文本中尝试解析内部链接为[Route]对象，取第一个

@@ -180,7 +180,7 @@ private fun Release(onNav: (Route) -> Unit) {
                                 .clickable {
                                     dialogVisible = false
                                     // 下载该附件
-                                    App.INSTANCE.downloadManager.enqueue(ass.url)
+                                    App.INSTANCE.downloadManager.enqueue(ass.url, dir = "gf2exiliumbbs/apk")
                                     App.toast("开始下载: ${ass.name}")
                                 }) {
                             Text(ass.name, fontSize = 18.sp, modifier = Modifier.padding(16.dp))

@@ -48,7 +48,6 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
-import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
@@ -103,8 +102,7 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
             pagingItems?.refresh()
         },
         if (publishCategories.any { it.id == route.categoryId }) MenuItem(
-            "发布新帖",
-            leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布新帖") }) {
+            "发布新帖", leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布新帖") }) {
             onNav(Route.Publish(PublishType.TOPIC_NEW, categoryId = route.categoryId))
         } else null,
     )
@@ -134,7 +132,7 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
         ) { info, index ->
             val (topic, topped) = info
             if (topic != null) TopicFrame(index, onClick = { openTopic(topic.topicId) }) {
-                TopicCard(topic)
+                TopicCard(topic, onClickImage = { onNav(Route.ImagePreview(it)) })
             }
             if (topped != null) TopicFrame(index, onClick = { openTopic(topped.topicId) }) {
                 ToppedCard(topped)
@@ -162,7 +160,7 @@ private fun TopicFrame(
 }
 
 @Composable
-private fun TopicCard(info: TopicInfo) {
+private fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
     val pictures = info.picList ?: listOf()
 
     Column {
@@ -186,7 +184,7 @@ private fun TopicCard(info: TopicInfo) {
                             LoadingSop(64.dp)
                         }, modifier = Modifier
                             .size(100.dp)
-                            .clickable { toastDev("打开图片预览") })
+                            .clickable { onClickImage(url) })
                 }
             }
         }

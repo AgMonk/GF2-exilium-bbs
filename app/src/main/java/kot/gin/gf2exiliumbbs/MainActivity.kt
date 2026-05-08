@@ -32,6 +32,7 @@ import kot.gin.gf2exiliumbbs.routes.CategoryRoute
 import kot.gin.gf2exiliumbbs.routes.CommentRoute
 import kot.gin.gf2exiliumbbs.routes.GameData
 import kot.gin.gf2exiliumbbs.routes.HomeRoute
+import kot.gin.gf2exiliumbbs.routes.ImagePreview
 import kot.gin.gf2exiliumbbs.routes.LoginRoute
 import kot.gin.gf2exiliumbbs.routes.MessageRoute
 import kot.gin.gf2exiliumbbs.routes.PublishRoute
@@ -103,6 +104,7 @@ class MainActivity : ComponentActivity() {
                         entry<Route.ThemeCenter> { ThemeCenterRoute(it, onNav = onNav) }
                         entry<Route.GameData> { GameData(it, onNav = onNav) }
                         entry<Route.Publish> { PublishRoute(it, onNav = onNav, onBack = { onBack(it) }) }
+                        entry<Route.ImagePreview> { ImagePreview(it, onNav = onNav) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
                     transitionSpec = {

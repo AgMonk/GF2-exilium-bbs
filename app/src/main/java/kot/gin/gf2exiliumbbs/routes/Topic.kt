@@ -188,7 +188,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                     Text("修改: ${info.updateDate.toString()}")
                 }
 //                Text(info.content)
-                HtmlText(info.content)
+                HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) })
             }
         }
         // 参与的话题

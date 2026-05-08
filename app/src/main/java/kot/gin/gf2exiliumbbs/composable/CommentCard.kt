@@ -108,7 +108,7 @@ fun CommentCard(
                 // 创建时间
                 Text(DateTimeUtils.DEFAULT_DATE_TIME_FORMATTER.format(info.createDateTime))
 //                Text(info.content)
-                HtmlText(info.content)
+                HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) })
 
 
                 // 楼中楼
@@ -132,7 +132,7 @@ fun CommentCard(
                             Avatar(size = 16.dp, avatar = it.userAvatar, frame = it.avatarFrame)
                             Text(": ")
 //                            Text(it.content)
-                            HtmlText(it.content)
+                            HtmlText(it.content) { toast("此处不支持图片预览") }
                         }
                     }
                     if (info.replyNum > 2) Text(
