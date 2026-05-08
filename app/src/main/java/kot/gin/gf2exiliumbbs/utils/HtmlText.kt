@@ -87,6 +87,13 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle()) {
             )
         }
 
+        "u" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
+            NodesRender(
+                node.childNodes(),
+                textStyle.copy(textDecoration = TextDecoration.Underline),
+            )
+        }
+
         "font" -> {
             val size = node.attr("size").toIntOrNull()
             val color = node.attr("color").takeIf { it.isNotEmpty() }?.toColorInt()?.let { Color(it) }
