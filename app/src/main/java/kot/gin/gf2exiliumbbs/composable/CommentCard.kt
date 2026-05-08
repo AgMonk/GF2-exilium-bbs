@@ -191,6 +191,12 @@ fun CommentCard(
                             isLike = !isLike
                             info.isLike = !info.isLike
                             toast("点赞成功")
+
+                            // 赞踩联动
+                            if (isLike && isDislike) {
+                                isDislike = false
+                                dislikeNum--
+                            }
                         } catch (e: Exception) {
                             if (e is GF2Exception) {
                                 toast("操作失败: ${e.code} , ${e.message}")
@@ -223,6 +229,11 @@ fun CommentCard(
                             isDislike = !isDislike
                             info.isDislike = !info.isDislike
                             toast("点踩成功")
+                            // 赞踩联动
+                            if (isLike && isDislike) {
+                                isLike = false
+                                likeNum--
+                            }
                         } catch (e: Exception) {
                             if (e is GF2Exception) {
                                 toast("操作失败: ${e.code} , ${e.message}")
