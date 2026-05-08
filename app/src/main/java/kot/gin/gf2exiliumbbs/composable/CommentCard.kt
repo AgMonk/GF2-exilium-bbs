@@ -180,7 +180,7 @@ fun CommentCard(
                 Row(Modifier.clickable {
                     scope.launch {
                         try {
-                            CommentOps.like(topicId, parentCommentId)
+                            CommentOps.like(topicId, info.commentId)
                             if (isLike) {
                                 likeNum--
                                 info.likeNum--
@@ -218,7 +218,7 @@ fun CommentCard(
                 Row(Modifier.clickable {
                     scope.launch {
                         try {
-                            CommentOps.dislike(topicId, parentCommentId)
+                            CommentOps.dislike(topicId, info.commentId)
                             if (isDislike) {
                                 dislikeNum--
                                 info.dislikeNum--
