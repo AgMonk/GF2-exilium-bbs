@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 允许 resmush.it 域名的明文通信 -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">resmush.it</domain>
+        <domain includeSubdomains="true">static.resmush.it</domain>
+    </domain-config>
+</network-security-config>

@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
-import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
 import kot.gin.gf2exiliumbbs.composable.Avatar
@@ -55,6 +54,7 @@ import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
+import kot.gin.gf2exiliumbbs.composable.ThumbnailImage
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.routes.Route.Topic
@@ -179,12 +179,20 @@ private fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
         if (pictures.isNotEmpty() && MMKVPreference.topicImageShow) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 pictures.subList(0, pictures.size.coerceAtMost(3)).forEach { url ->
-                    SubcomposeAsyncImage(
-                        model = url, contentDescription = "镇楼图", loading = {
-                            LoadingSop(64.dp)
-                        }, modifier = Modifier
+                    ThumbnailImage(
+                        url, modifier = Modifier
                             .size(100.dp)
-                            .clickable { onClickImage(url) })
+                            .clickable { onClickImage(url) }) {
+                        LoadingSop(64.dp)
+                    }
+
+
+//                    SubcomposeAsyncImage(
+//                        model = url, contentDescription = "镇楼图", loading = {
+//                            LoadingSop(64.dp)
+//                        }, modifier = Modifier
+//                            .size(100.dp)
+//                            .clickable { onClickImage(url) })
                 }
             }
         }
