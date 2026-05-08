@@ -2,7 +2,6 @@ package kot.gin.gf2exiliumbbs.routes
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -56,20 +54,18 @@ import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
+import kot.gin.gf2exiliumbbs.composable.CommentCard
 import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.ui.theme.blue
-import kot.gin.gf2exiliumbbs.ui.theme.red
 import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kot.gin.gf2exiliumbbs.viewModel.TopicViewModel
 import kot.gin.retrofit.enums.CommentSortType
-import kot.gin.retrofit.response.comment.CommentInfo
 import kot.gin.retrofit.response.topic.TopicDetail
-import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_FORMATTER
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -157,130 +153,6 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             if (comment != null) CommentFrame(index, {
                 CommentCard(comment, route.topicId, parentCommentId = comment.commentId, onNav = onNav)
             })
-        }
-    }
-}
-
-/**
- * 回复卡片
- * @param info 回复信息
- * @param topicId 主题ID
- * @param sub 是否为子回复
- */
-@Composable
-fun CommentCard(
-    info: CommentInfo,
-    topicId: Int,
-    sub: Boolean = false,
-    parentCommentId: Int? = null,
-    onNav: (Route) -> Unit
-) {
-    Column {
-        Row {
-            // 头像，IP，等级
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable {
-                onNav(Route.UserCenter(info.userId))
-            }) {
-                Avatar(size = 64.dp, avatar = info.userAvatar, frame = info.avatarFrame)
-                Text(info.ipLocation)
-                Text("Lv.${info.userLevel}", Modifier.padding(2.dp))
-                if (info.isAuthor) Text("[楼主]", color = red)
-            }
-            Column(modifier = Modifier.padding(4.dp)) {
-                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    // 昵称
-                    Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
-                        onNav(Route.UserCenter(info.userId))
-                    })
-
-                    // 回复目标
-                    if (info.replyToUid != null) {
-                        Text("To: ${info.replyTo}", modifier = Modifier.clickable {
-                            onNav(Route.UserCenter(info.replyToUid!!))
-                        })
-                    }
-                }
-                // 创建时间
-                Text(DEFAULT_DATE_TIME_FORMATTER.format(info.createDateTime))
-//                Text(info.content)
-                HtmlText(info.content)
-
-
-                // 楼中楼
-                if (info.replyNum > 0) Column(
-                    Modifier
-                        .padding(8.dp)
-                        .border(
-                            width = 2.dp, color = MaterialTheme.colorScheme.onError, shape = RoundedCornerShape(4.dp)
-                        )
-                        .clickable { onNav(Route.Comment(topicId, info.commentId)) }) {
-                    info.commentReply.subList(0, 2.coerceAtMost(info.commentReply.size)).forEachIndexed { index, it ->
-                        Row(
-                            modifier = Modifier
-                                .padding(3.dp)
-                                .background(
-                                    color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
-                                    else MaterialTheme.colorScheme.tertiaryContainer
-                                )
-
-                        ) {
-                            Avatar(size = 16.dp, avatar = it.userAvatar, frame = it.avatarFrame)
-                            Text(": ")
-//                            Text(it.content)
-                            HtmlText(it.content)
-                        }
-                    }
-                    if (info.replyNum > 2) Text("点击查看全部 ${info.replyNum} 个回复", modifier = Modifier.padding(3.dp))
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            // 楼层号
-            if (!sub) Text(
-                "${info.floorNum}楼", modifier = Modifier.clickable { onNav(Route.Comment(topicId, info.commentId)) })
-            else Box {}
-            // 统计信息
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                // 回复楼中楼
-                Row(Modifier.clickable {
-                    onNav(
-                        Route.Publish(
-                            PublishType.COMMENT_SUB,
-                            topicId = topicId,
-                            commentId = parentCommentId,
-                            commentSubId = info.commentId
-                        )
-                    )
-                }) {
-                    Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "回复数")
-                    if (info.replyNum > 0) {
-                        Spacer(Modifier.width(2.dp))
-                        Text(info.replyNum.toString())
-                    }
-                }
-                Row(Modifier.clickable {
-                    toastDev("点赞")
-                }) {
-                    if (info.isLike) {
-                        Icon(painterResource(R.drawable.ic_thumb_up_24), contentDescription = "已赞")
-                    } else {
-                        Icon(painterResource(R.drawable.ic_thumb_up_off_alt_24), contentDescription = "未赞")
-                    }
-                    Spacer(Modifier.width(2.dp))
-                    Text(info.likeNum.toString())
-                }
-                Row(Modifier.clickable {
-                    toastDev("点踩")
-                }) {
-                    if (info.isDislike) {
-                        Icon(painterResource(R.drawable.ic_thumb_down_24), contentDescription = "已踩")
-                    } else {
-                        Icon(painterResource(R.drawable.ic_thumb_down_off_alt_24), contentDescription = "未踩")
-                    }
-                    Spacer(Modifier.width(2.dp))
-                    Text(info.dislikeNum.toString())
-                }
-            }
         }
     }
 }
