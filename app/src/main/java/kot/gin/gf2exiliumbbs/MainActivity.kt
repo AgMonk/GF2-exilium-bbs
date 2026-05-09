@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -70,16 +71,21 @@ class MainActivity : ComponentActivity() {
 //                onNav(Route.Login)
                 val launchViewModel = viewModel<LaunchViewModel>()
                 val completed by launchViewModel.completed.observeAsState(false)
+                val loading by launchViewModel.loading.observeAsState(false)
+                val wait by launchViewModel.wait.observeAsState(false)
                 val logFlow by launchViewModel.logFlow.collectAsState()
 
                 // 配置路由
-                if (!completed) {
+                if (!completed || wait) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column {
                             LoadingSop(100.dp)
                             LazyColumn {
                                 items(items = logFlow) { Text(it) }
                             }
+                            // 手动关闭信息流
+                            if (!loading && wait)
+                                Button(onClick = { launchViewModel.wait.postValue(false) }) { Text("确认") }
                         }
                     }
                 } else NavDisplay(

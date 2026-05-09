@@ -26,38 +26,81 @@ import java.time.ZonedDateTime
  */
 class LaunchViewModel : ViewModel() {
     val completed = MutableLiveData(false)
-    val launching = MutableLiveData(false)
+    val loading = MutableLiveData(false)
     val logFlow = MutableStateFlow(listOf<String>())
-    var wait = false
+    val wait = MutableLiveData(false)
     val tag: String = this.javaClass.simpleName
 
     init {
         launch()
     }
 
-    private fun addLog(text: String, wait: Boolean = false) {
+    private fun addLog(text: String, wait: Boolean? = null) {
         logFlow.update { it + text }
-        this.wait = this.wait || wait
+        dLog(text)
+        if (wait == true) this.wait.postValue(true)
     }
 
     fun launch() {
-        if (completed.value == true || launching.value == true) {
+        if (completed.value == true || loading.value == true) {
             dLog("APP已启动完成或正在启动", tag)
             return
         }
-        launching.postValue(true)
+        loading.postValue(true)
         addLog("APP正在启动...")
         viewModelScope.launch {
             tokenCheck()
             releaseCheck()
+            emojiUpdate()
 
 
             addLog("APP启动完成...")
-            if (wait) delay(2000)
             completed.postValue(true)
-            launching.postValue(false)
+            loading.postValue(false)
+            // 5秒自动关闭
+            if (wait.value == true) {
+                delay(5000)
+                wait.postValue(false)
+            }
         }
     }
+
+    /**
+     * 检查表情包更新
+     */
+    private suspend fun emojiUpdate() {
+        try {
+            addLog("查询表情包数据...")
+            val list = EmojiViewModel.query()
+            if (list.isNullOrEmpty()) throw GF2Exception(-1, "表情包响应结果为空")
+            if (App.INSTANCE.database.emojiGroupEDao().count() == list.size) {
+                addLog("表情包数据无更新...")
+                return
+            }
+            val count = EmojiViewModel.update(list)
+            addLog("表情包数据已更新, 总计 $count 组", true)
+        } catch (e: Exception) {
+            addLog("表情包更新异常: ${e.message}, 转为后台更新", true)
+            emojiUpdateAsync()
+            e.printStackTrace()
+        }
+    }
+
+    fun emojiUpdateAsync() {
+        viewModelScope.launch {
+            try {
+                val list = EmojiViewModel.query()
+                if (list.isNullOrEmpty()) throw GF2Exception(-1, "表情包响应结果为空")
+                val count = EmojiViewModel.update(list)
+                toast("表情包数据已更新, 总计 $count 组")
+            } catch (e: Exception) {
+                dLog("表情包更新异常: ${e.message}, 30s后重试", tag)
+                delay(30 * 1000)
+                emojiUpdateAsync()
+            }
+        }
+    }
+
 
     /**
      * 检查版本更新
@@ -76,7 +119,8 @@ class LaunchViewModel : ViewModel() {
 
             if (thisVersion < newVersion) {
                 addLog("发现新版本: $newVersion", true)
-                toast("发现新版本: $newVersion")
+            } else {
+                addLog("当前版本为最新版本...")
             }
         } catch (e: Exception) {
             addLog("版本获取失败...")
@@ -105,8 +149,7 @@ class LaunchViewModel : ViewModel() {
             try {
                 val res =
                     api.loginPwd(LoginPwdForm(acc.username, acc.password, true)).awaitSuspend()?.account ?: throw GF2Exception(
-                        -1,
-                        "响应为空"
+                        -1, "响应为空"
                     )
                 dao.updateTokenByUid(uid, res.token)
                 addLog("Token已自动更新, uid: $uid", true)
