@@ -1,6 +1,7 @@
 package kot.gin.gf2exiliumbbs.utils
 
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -76,8 +77,7 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "h1" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
                 node.childNodes(), textStyle.copy(
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 24.sp, fontWeight = FontWeight.Bold
                 ), onClickImage = onClickImage
             )
         }
@@ -85,8 +85,7 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "h2" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
                 node.childNodes(), textStyle.copy(
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 20.sp, fontWeight = FontWeight.Bold
                 ), onClickImage = onClickImage
             )
         }
@@ -94,8 +93,7 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "h3" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
                 node.childNodes(), textStyle.copy(
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold
                 ), onClickImage = onClickImage
             )
         }
@@ -103,8 +101,7 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "br" -> FlowRow { Text(" ", modifier = Modifier.weight(1f)) }
         "b" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
-                node.childNodes(),
-                textStyle.copy(fontWeight = FontWeight.Bold), onClickImage = onClickImage
+                node.childNodes(), textStyle.copy(fontWeight = FontWeight.Bold), onClickImage = onClickImage
             )
         }
 
@@ -125,19 +122,16 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "font" -> {
             val size = node.attr("size").toIntOrNull()
             val color = node.attr("color").takeIf { it.isNotEmpty() }?.toColorInt()?.let { Color(it) }
-            val style = node.attr("style")
-            println("style = ${style}")
-            //todo 解析style
-
+            val style = HtmlStyle(node.attr("style"))
             val newTextStyle = textStyle.copy(
                 fontSize = size?.em ?: textStyle.fontSize,
                 color = color ?: textStyle.color,
             )
-            FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = Modifier) {
+            val modifier = style.backgroundColor?.let { Modifier.background(it) } ?: Modifier
+            println("style.backgroundColor = ${style.backgroundColor}")
+            FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = modifier) {
                 NodesRender(
-                    node.childNodes(),
-                    newTextStyle,
-                    onClickImage = onClickImage
+                    node.childNodes(), newTextStyle, onClickImage = onClickImage
                 )
             }
         }
@@ -152,10 +146,7 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
             val url = node.attr("src")
             when {
                 node.hasClass("emoji") -> SubcomposeAsyncImage(
-                    model = url,
-                    contentDescription = "表情包",
-                    loading = { LoadingSop(64.dp) },
-                    modifier = Modifier.size(64.dp)
+                    model = url, contentDescription = "表情包", loading = { LoadingSop(64.dp) }, modifier = Modifier.size(64.dp)
                 )
 
                 else -> {
@@ -191,8 +182,7 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
                             Button(onClick = {
                                 context.startActivity(
                                     Intent(
-                                        Intent.ACTION_VIEW,
-                                        "https://www.bilibili.com/video/$bvId".toUri()
+                                        Intent.ACTION_VIEW, "https://www.bilibili.com/video/$bvId".toUri()
                                     )
                                 )
                             }) {
@@ -214,3 +204,36 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
 @Composable
 fun NodesRender(elements: List<Node>, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit) =
     elements.forEach { NodeRender(it, textStyle, onClickImage = onClickImage) }
+
+class HtmlStyle() {
+    var attributes = mutableMapOf<String, String>()
+
+    val backgroundColor: Color?
+        get() {
+            val color = attributes["background-color"]
+            return if (color.isNullOrEmpty()) null
+            else {
+                val values = color.substringAfter("(").substringBefore(")").split(",").map { it.trim() }
+                if (values.size > 1) {
+                    Color(
+                        red = values.getOrNull(0)?.toIntOrNull() ?: 0,
+                        green = values.getOrNull(1)?.toIntOrNull() ?: 0,
+                        blue = values.getOrNull(2)?.toIntOrNull() ?: 0,
+                        alpha = values.getOrNull(3)?.toIntOrNull() ?: 0xFF
+                    )
+                } else null
+            }
+        }
+
+
+    constructor(styleString: String) : this() {
+        styleString.split(";").map { it.trim() }.forEach { attr ->
+            val kv = attr.split(":")
+            val key = kv[0].trim()
+            val value = kv.getOrNull(1)?.trim()
+            if (!value.isNullOrEmpty()) {
+                attributes[key] = value
+            }
+        }
+    }
+}
