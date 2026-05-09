@@ -11,7 +11,6 @@ import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
-import kot.gin.gf2exiliumbbs.database.entity.GF2Account
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.paging.source.MessageListPagingSource
 import kot.gin.retrofit.enums.MessageType
@@ -43,7 +42,7 @@ class MessageViewModel : ViewModel() {
         account.observeForever {
             if (it != null) {
                 viewModelScope.launch {
-                    findUnreadCount(it)
+                    findUnreadCount()
                 }
             } else {
                 unreadCount.postValue(null)
@@ -52,7 +51,7 @@ class MessageViewModel : ViewModel() {
 
         viewModelScope.launch {
             while (true) {
-                if (autoRefresh.value == true) {
+                if (autoRefresh.value == true && account.value != null) {
                     findUnreadCount()
                 }
                 delay(30 * 1000)
@@ -72,7 +71,7 @@ class MessageViewModel : ViewModel() {
     fun read(type: MessageType, msgId: Int) {
         viewModelScope.launch {
             try {
-                api().read(ReadForm(type, msgId)).awaitSuspend()
+                api()?.read(ReadForm(type, msgId))?.awaitSuspend()
             } catch (e: GF2Exception) {
                 toast("提醒消息已读失败(${e.code}): ${e.message}")
             }
@@ -88,10 +87,10 @@ class MessageViewModel : ViewModel() {
     }
 
 
-    suspend fun findUnreadCount(acc: GF2Account? = null) {
+    suspend fun findUnreadCount() {
         try {
             loadingUnreadCount.postValue(true)
-            api(acc).unreadNum().awaitSuspend()?.let {
+            api()?.unreadNum()?.awaitSuspend()?.let {
                 unreadCount.postValue(it)
                 pagingMap.clear()
             }
@@ -102,6 +101,6 @@ class MessageViewModel : ViewModel() {
         }
     }
 
-    private fun api(acc: GF2Account? = null) = Repo.get(acc).messageApi
+    private fun api() = account.value?.let { Repo.get(it).messageApi }
 
 }
