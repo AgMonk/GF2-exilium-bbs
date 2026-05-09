@@ -184,13 +184,14 @@ fun CommentCard(
                             if (isLike) {
                                 likeNum--
                                 info.likeNum--
+                                toast("取消成功")
                             } else {
                                 likeNum++
                                 info.likeNum++
+                                toast("点赞成功")
                             }
                             isLike = !isLike
                             info.isLike = !info.isLike
-                            toast("点赞成功")
 
                             // 赞踩联动
                             if (isLike && isDislike) {
@@ -222,13 +223,14 @@ fun CommentCard(
                             if (isDislike) {
                                 dislikeNum--
                                 info.dislikeNum--
+                                toast("取消成功")
                             } else {
                                 dislikeNum++
                                 info.dislikeNum++
+                                toast("点踩成功")
                             }
                             isDislike = !isDislike
                             info.isDislike = !info.isDislike
-                            toast("点踩成功")
                             // 赞踩联动
                             if (isLike && isDislike) {
                                 isLike = false
