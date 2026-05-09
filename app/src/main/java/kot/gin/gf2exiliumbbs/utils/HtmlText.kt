@@ -2,14 +2,18 @@ package kot.gin.gf2exiliumbbs.utils
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
@@ -100,8 +104,24 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
 
         "br" -> FlowRow { Text(" ", modifier = Modifier.weight(1f)) }
         "b" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
+            Box(Modifier.padding(2.dp)) {
+                NodesRender(
+                    node.childNodes(), textStyle.copy(fontWeight = FontWeight.Bold), onClickImage = onClickImage
+                )
+            }
+        }
+
+        "th" -> FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = Modifier.border(1.dp, color = Color.Black)) {
+            Box(Modifier.padding(2.dp)) {
+                NodesRender(
+                    node.childNodes(), textStyle.copy(fontWeight = FontWeight.Bold), onClickImage = onClickImage
+                )
+            }
+        }
+
+        "td" -> FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = Modifier.border(1.dp, color = Color.Black)) {
             NodesRender(
-                node.childNodes(), textStyle.copy(fontWeight = FontWeight.Bold), onClickImage = onClickImage
+                node.childNodes(), textStyle, onClickImage = onClickImage
             )
         }
 
@@ -135,6 +155,8 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
                 )
             }
         }
+
+        "table" -> HtmlTable(node, textStyle, onClickImage = onClickImage)
 
         "a" -> {
             Text(text = node.text(), style = textStyle.copy(color = Color.Blue), modifier = Modifier.clickable {
@@ -204,6 +226,51 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
 @Composable
 fun NodesRender(elements: List<Node>, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit) =
     elements.forEach { NodeRender(it, textStyle, onClickImage = onClickImage) }
+
+@Composable
+fun HtmlTable(tableElement: Element, textStyle: TextStyle, onClickImage: (String) -> Unit) {
+    // 所有行
+    val lines = tableElement.select("tr")
+    // 移除表格中的所有换行
+    lines.removeAll { it.tagName() == "br" }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color.Black)
+    ) {
+
+        for ((rowIndex, tr) in lines.withIndex()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .width(IntrinsicSize.Min)
+                    .border(0.5.dp, Color.LightGray)
+
+            ) {
+                val cells = tr.children().toList()
+                for ((cellIndex, cell) in cells.withIndex()) {
+                    val isHeader = cell.tagName() == "th"
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+//                            .wrapContentWidth()
+                            .border(0.5.dp, Color.LightGray)
+                            .padding(4.dp)
+                    ) {
+                        NodesRender(
+                            cell.childNodes(),
+                            if (isHeader) textStyle.copy(fontWeight = FontWeight.Bold) else textStyle,
+                            onClickImage = onClickImage
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+}
 
 class HtmlStyle() {
     var attributes = mutableMapOf<String, String>()
