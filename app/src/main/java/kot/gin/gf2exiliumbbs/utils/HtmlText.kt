@@ -49,14 +49,14 @@ import org.jsoup.nodes.TextNode
  * @param textStyle TextStyle?
  */
 @Composable
-fun HtmlText(html: String, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit) {
+fun HtmlText(html: String, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit, onClickLink: (String) -> Unit) {
     val document = Jsoup.parse(html).body()
     Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
         SelectionContainer {
             NodesRender(
                 elements = document.childNodes(),
                 textStyle = textStyle,
-                onClickImage = onClickImage,
+                onClickImage = onClickImage, onClickLink = onClickLink
             )
         }
     }
@@ -69,36 +69,42 @@ fun HtmlText(html: String, textStyle: TextStyle = TextStyle(), onClickImage: (St
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit) {
+fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit, onClickLink: (String) -> Unit) {
     val context = LocalContext.current
     if (node is TextNode) {
         Text(node.text(), style = textStyle)
     } else if (node is Element) when (node.tagName()) {
         "p", "div", "hr", "span" -> FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
-            NodesRender(node.childNodes(), textStyle, onClickImage = onClickImage)
+            NodesRender(node.childNodes(), textStyle, onClickImage = onClickImage, onClickLink = onClickLink)
         }
 
         "h1" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
-                node.childNodes(), textStyle.copy(
+                node.childNodes(),
+                textStyle.copy(
                     fontSize = 24.sp, fontWeight = FontWeight.Bold
-                ), onClickImage = onClickImage
+                ),
+                onClickImage = onClickImage, onClickLink = onClickLink
             )
         }
 
         "h2" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
-                node.childNodes(), textStyle.copy(
+                node.childNodes(),
+                textStyle.copy(
                     fontSize = 20.sp, fontWeight = FontWeight.Bold
-                ), onClickImage = onClickImage
+                ),
+                onClickImage = onClickImage, onClickLink = onClickLink
             )
         }
 
         "h3" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
-                node.childNodes(), textStyle.copy(
+                node.childNodes(),
+                textStyle.copy(
                     fontSize = 16.sp, fontWeight = FontWeight.Bold
-                ), onClickImage = onClickImage
+                ),
+                onClickImage = onClickImage, onClickLink = onClickLink
             )
         }
 
@@ -106,7 +112,10 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "b" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             Box(Modifier.padding(2.dp)) {
                 NodesRender(
-                    node.childNodes(), textStyle.copy(fontWeight = FontWeight.Bold), onClickImage = onClickImage
+                    node.childNodes(),
+                    textStyle.copy(fontWeight = FontWeight.Bold),
+                    onClickImage = onClickImage,
+                    onClickLink = onClickLink
                 )
             }
         }
@@ -114,28 +123,33 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "th" -> FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = Modifier.border(1.dp, color = Color.Black)) {
             Box(Modifier.padding(2.dp)) {
                 NodesRender(
-                    node.childNodes(), textStyle.copy(fontWeight = FontWeight.Bold), onClickImage = onClickImage
+                    node.childNodes(),
+                    textStyle.copy(fontWeight = FontWeight.Bold),
+                    onClickImage = onClickImage,
+                    onClickLink = onClickLink
                 )
             }
         }
 
         "td" -> FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = Modifier.border(1.dp, color = Color.Black)) {
             NodesRender(
-                node.childNodes(), textStyle, onClickImage = onClickImage
+                node.childNodes(), textStyle, onClickImage = onClickImage, onClickLink = onClickLink
             )
         }
 
         "strike" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
                 node.childNodes(),
-                textStyle.copy(textDecoration = TextDecoration.LineThrough), onClickImage = onClickImage,
+                textStyle.copy(textDecoration = TextDecoration.LineThrough),
+                onClickImage = onClickImage,
+                onClickLink = onClickLink
             )
         }
 
         "u" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             NodesRender(
                 node.childNodes(),
-                textStyle.copy(textDecoration = TextDecoration.Underline), onClickImage = onClickImage,
+                textStyle.copy(textDecoration = TextDecoration.Underline), onClickImage = onClickImage, onClickLink = onClickLink,
             )
         }
 
@@ -151,16 +165,17 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
             println("style.backgroundColor = ${style.backgroundColor}")
             FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = modifier) {
                 NodesRender(
-                    node.childNodes(), newTextStyle, onClickImage = onClickImage
+                    node.childNodes(), newTextStyle, onClickImage = onClickImage, onClickLink = onClickLink
                 )
             }
         }
 
-        "table" -> HtmlTable(node, textStyle, onClickImage = onClickImage)
+        "table" -> HtmlTable(node, textStyle, onClickImage = onClickImage, onClickLink = onClickLink)
 
         "a" -> {
             Text(text = node.text(), style = textStyle.copy(color = Color.Blue), modifier = Modifier.clickable {
-                context.startActivity(Intent(Intent.ACTION_VIEW, node.attr("href").toUri()))
+//                context.startActivity(Intent(Intent.ACTION_VIEW, node.attr("href").toUri()))
+                onClickLink(node.attr("href"))
             })
         }
 
@@ -224,11 +239,16 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
 }
 
 @Composable
-fun NodesRender(elements: List<Node>, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit) =
-    elements.forEach { NodeRender(it, textStyle, onClickImage = onClickImage) }
+fun NodesRender(
+    elements: List<Node>,
+    textStyle: TextStyle = TextStyle(),
+    onClickImage: (String) -> Unit,
+    onClickLink: (String) -> Unit
+) =
+    elements.forEach { NodeRender(it, textStyle, onClickImage = onClickImage, onClickLink = onClickLink) }
 
 @Composable
-fun HtmlTable(tableElement: Element, textStyle: TextStyle, onClickImage: (String) -> Unit) {
+fun HtmlTable(tableElement: Element, textStyle: TextStyle, onClickImage: (String) -> Unit, onClickLink: (String) -> Unit) {
     // 所有行
     val lines = tableElement.select("tr")
     // 移除表格中的所有换行
@@ -262,7 +282,7 @@ fun HtmlTable(tableElement: Element, textStyle: TextStyle, onClickImage: (String
                         NodesRender(
                             cell.childNodes(),
                             if (isHeader) textStyle.copy(fontWeight = FontWeight.Bold) else textStyle,
-                            onClickImage = onClickImage
+                            onClickImage = onClickImage, onClickLink = onClickLink
                         )
                     }
                 }

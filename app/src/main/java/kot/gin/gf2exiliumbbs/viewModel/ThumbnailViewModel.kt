@@ -14,6 +14,7 @@ class ThumbnailViewModel : ViewModel() {
     val dao = App.INSTANCE.database.thumbnailCacheDao()
 
     suspend fun thumbnail(url: String, quality: Int = 30, skipCache: Boolean = false): String {
+        if (url.endsWith(".gif")) return url
         val cache = dao.findByOriginalUrl(url)
         //todo 可能还需判断有效期
         if (cache != null && !skipCache) return cache.thumbnailUrl

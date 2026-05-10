@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.composable
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,16 +32,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.routes.Route
+import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
 import kot.gin.gf2exiliumbbs.ui.theme.orange
 import kot.gin.gf2exiliumbbs.ui.theme.red
 import kot.gin.gf2exiliumbbs.utils.CommentOps
@@ -70,6 +74,7 @@ fun CommentCard(
     onDeleted: () -> Unit,
     onNav: (Route) -> Unit
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isLike by remember { mutableStateOf(info.isLike) }
     var likeNum by remember { mutableIntStateOf(info.likeNum) }
@@ -108,7 +113,9 @@ fun CommentCard(
                 // 创建时间
                 Text(DateTimeUtils.DEFAULT_DATE_TIME_FORMATTER.format(info.createDateTime))
 //                Text(info.content)
-                HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) })
+                HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) }, onClickLink = { url ->
+                    url.toRoute()?.let { onNav(it) } ?: context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                })
 
 
                 // 楼中楼
@@ -132,7 +139,9 @@ fun CommentCard(
                             Avatar(size = 16.dp, avatar = it.userAvatar, frame = it.avatarFrame)
                             Text(": ")
 //                            Text(it.content)
-                            HtmlText(it.content) { toast("此处不支持图片预览") }
+                            HtmlText(it.content, onClickLink = { url ->
+                                url.toRoute()?.let { onNav(it) } ?: context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                            }, onClickImage = {})
                         }
                     }
                     if (info.replyNum > 2) Text(

@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import android.content.Intent
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,9 +48,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import kot.gin.gf2exiliumbbs.MainActivity
@@ -64,6 +67,7 @@ import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.enums.PublishType
+import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
 import kot.gin.gf2exiliumbbs.ui.theme.blue
 import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
@@ -167,6 +171,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
 
 @Composable
 private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
+    val context = LocalContext.current
     Column {
         Row {
             // 头像，IP，等级
@@ -189,7 +194,9 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                     Text("修改: ${info.updateDate.toString()}")
                 }
 //                Text(info.content)
-                HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) })
+                HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) }, onClickLink = { url ->
+                    url.toRoute()?.let { onNav(it) } ?: context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                })
             }
         }
         // 参与的话题
