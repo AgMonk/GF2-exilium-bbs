@@ -9,7 +9,7 @@ import kot.gin.gf2exiliumbbs.database.entity.EmojiGroupE
 
 @Dao
 interface EmojiGroupEDao {
-    @Query("select * from EmojiGroupE")
+    @Query("select * from EmojiGroupE order by id desc")
     fun listLiveData(): LiveData<List<EmojiGroupE>>
 
     @Query("update EmojiGroupE set enable=:enable where id=:id")

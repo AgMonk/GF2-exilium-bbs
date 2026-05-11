@@ -11,38 +11,51 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.RoomPreferences
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
+import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.composable.DropdownMenuSelector
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
+import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
+import kot.gin.gf2exiliumbbs.database.entity.EmojiGroupE
 import kot.gin.gf2exiliumbbs.enums.ImageStrategy
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.utils.downloadManager
 import kot.gin.gf2exiliumbbs.utils.enqueue
+import kot.gin.gf2exiliumbbs.viewModel.EmojiViewModel
 import kot.gin.gf2exiliumbbs.viewModel.ReleaseViewModel
 import kot.gin.retrofit.enums.CommentSortType
 import kot.gin.retrofit.enums.TopicSortType
@@ -58,10 +71,147 @@ fun Setting(onNav: (Route) -> Unit) {
         tabList = listOf(
             TabInfo("偏好", iconVector = Icons.Filled.RoomPreferences) { Preference(onNav = onNav) },
             TabInfo("更新", iconVector = Icons.Filled.SystemUpdate) { Release(onNav = onNav) },
+            TabInfo("表情包", iconVector = Icons.Filled.EmojiEmotions) { Emoji(onNav = onNav) },
         ),
     )
 }
 
+/**
+ * 表情包管理
+ */
+@Composable
+private fun Emoji(onNav: (Route) -> Unit) {
+    val viewModel: EmojiViewModel = viewModel()
+    val emojiGroups by viewModel.emojiGroups.observeAsState(listOf())
+    var previewGroup by remember { mutableStateOf<EmojiGroupE?>(null) }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        modifier = Modifier.padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(emojiGroups) { group ->
+            EmojiGroupItem(
+                group = group,
+                onEnableChange = { enable ->
+                    viewModel.updateEnable(group.id, enable)
+                },
+                onClick = {
+                    previewGroup = group
+                }
+            )
+        }
+    }
+
+    // 预览弹窗
+    if (previewGroup != null) {
+        EmojiPreviewDialog(
+            group = previewGroup!!,
+            onDismiss = { previewGroup = null }
+        )
+    }
+}
+
+/**
+ * 表情包分组Item
+ */
+@Composable
+private fun EmojiGroupItem(
+    group: EmojiGroupE,
+    onEnableChange: (Boolean) -> Unit,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .padding(8.dp)
+                .fillMaxWidth()
+        ) {
+            // 封面图
+            Box(
+                modifier = Modifier.size(80.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                SubcomposeAsyncImage(
+                    model = group.cover,
+                    contentDescription = "表情包封面",
+                    modifier = Modifier
+                        .size(80.dp)
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                            shape = RoundedCornerShape(4.dp)
+                        ),
+                    loading = {
+                        LoadingSop(40.dp)
+                    }
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            // 复选框
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable {
+                    onEnableChange(!group.enable)
+                }
+            ) {
+                Checkbox(
+                    checked = group.enable,
+                    onCheckedChange = { onEnableChange(it) }
+                )
+                Text("启用", fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+/**
+ * 表情包预览弹窗
+ */
+@Composable
+private fun EmojiPreviewDialog(
+    group: EmojiGroupE,
+    onDismiss: () -> Unit
+) {
+    val dao = App.INSTANCE.database.emojiItemEDao()
+    val emojiItems by dao.listLiveDataByGroupId(group.id).observeAsState(listOf())
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(modifier = Modifier.fillMaxWidth(0.9f)) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("表情包预览", fontSize = 20.sp, modifier = Modifier.padding(bottom = 8.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
+
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.height(200.dp)
+                ) {
+                    items(emojiItems) { item ->
+                        AsyncImage(
+                            model = item.url,
+                            contentDescription = item.description,
+                            modifier = Modifier
+                                .size(60.dp)
+                                .border(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outline,
+                                    shape = RoundedCornerShape(4.dp)
+                                )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun Preference(onNav: (Route) -> Unit) {
