@@ -178,8 +178,8 @@ private fun EmojiPreviewDialog(
     group: EmojiGroupE,
     onDismiss: () -> Unit
 ) {
-    val dao = App.INSTANCE.database.emojiItemEDao()
-    val emojiItems by dao.listLiveDataByGroupId(group.id).observeAsState(listOf())
+    val viewModel: EmojiViewModel = viewModel()
+    val emojiItems by viewModel.getEmojisByGroupId(group.id).observeAsState(listOf())
 
     Dialog(onDismissRequest = onDismiss) {
         Card(modifier = Modifier.fillMaxWidth(0.9f)) {
@@ -205,9 +205,13 @@ private fun EmojiPreviewDialog(
                                     color = MaterialTheme.colorScheme.outline,
                                     shape = RoundedCornerShape(4.dp)
                                 )
+                                .clickable {
+                                    viewModel.recordEmojiUsage(item.url)
+                                }
                         )
                     }
                 }
+                Text("Tips: 点击可记录到‘最近使用’")
             }
         }
     }

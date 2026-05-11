@@ -12,6 +12,9 @@ interface EmojiItemEDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun addAll(list: List<EmojiItemE>)
 
-    @Query("select * from EmojiItemE where groupId=:groupId")
+    @Query("select * from EmojiItemE where groupId in (select id from EmojiGroupE where enable=1) order by id desc")
+    fun listAllEnable(): LiveData<List<EmojiItemE>>
+
+    @Query("select * from EmojiItemE where groupId = :groupId")
     fun listLiveDataByGroupId(groupId: Int): LiveData<List<EmojiItemE>>
 }
