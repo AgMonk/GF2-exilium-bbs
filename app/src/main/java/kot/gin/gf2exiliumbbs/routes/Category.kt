@@ -180,11 +180,13 @@ private fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 pictures.subList(0, pictures.size.coerceAtMost(3)).forEach { url ->
                     ThumbnailImage(
-                        url, modifier = Modifier
+                        url,
+                        modifier = Modifier
                             .size(100.dp)
-                            .clickable { onClickImage(url) }) {
-                        LoadingSop(100.dp)
-                    }
+                            .clickable { onClickImage(url) },
+                        loading = { LoadingSop(100.dp) },
+                        useThumbnail = MMKVPreference.topicImageUseThumbnail
+                    )
 
 
 //                    SubcomposeAsyncImage(

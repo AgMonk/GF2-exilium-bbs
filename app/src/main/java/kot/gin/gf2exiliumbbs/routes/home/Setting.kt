@@ -124,6 +124,33 @@ private fun Preference(onNav: (Route) -> Unit) {
                 }
             }
 
+            Spacer(Modifier.height(12.dp))
+
+            Text("何时显示原图", fontSize = 22.sp)
+            HorizontalDivider(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row {
+                    val entries = ImageStrategy.entries
+                    val index = entries.indexOf(MMKVPreference.topicImageThumbnailStrategy)
+                    Text("镇楼图: ")
+                    DropdownMenuSelector(entries.map {
+                        MenuItem(it.description) {
+                            MMKVPreference.topicImageThumbnailStrategy = it
+                        }
+                    }, index)
+                }
+                Row {
+                    val entries = ImageStrategy.entries
+                    val index = entries.indexOf(MMKVPreference.contentImageThumbnailStrategy)
+                    Text("正文图: ")
+                    DropdownMenuSelector(entries.map {
+                        MenuItem(it.description) {
+                            MMKVPreference.contentImageThumbnailStrategy = it
+                        }
+                    }, index)
+                }
+            }
+
         }
     }
 }
