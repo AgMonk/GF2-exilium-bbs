@@ -49,7 +49,12 @@ import org.jsoup.nodes.TextNode
  * @param textStyle TextStyle?
  */
 @Composable
-fun HtmlText(html: String, textStyle: TextStyle = TextStyle(), onClickImage: (String) -> Unit, onClickLink: (String) -> Unit) {
+fun HtmlText(
+    html: String,
+    textStyle: TextStyle = TextStyle(),
+    onClickImage: (String) -> Unit = {},
+    onClickLink: (String) -> Unit = {}
+) {
     val document = Jsoup.parse(html).body()
     Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
         SelectionContainer {

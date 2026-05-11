@@ -47,6 +47,7 @@ import kot.gin.gf2exiliumbbs.viewModel.MessageViewModel
 import kot.gin.retrofit.enums.MessageType
 import kot.gin.retrofit.response.message.MessageInfo
 import kotlinx.coroutines.launch
+import org.jsoup.Jsoup
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,23 +155,29 @@ fun MessageCard(item: MessageInfo, index: Int, onNav: (Route) -> Unit, onRead: (
             )
             Column {
                 Row {
-                    AsyncImage(
-                        model = item.avatarUrl,
-                        contentDescription = "头像",
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .size(80.dp)
-                            .clickable {
-                                if (item.userId != null) {
-                                    onNav(Route.UserCenter(item.userId!!))
-                                    onRead(item.id)
-                                } else {
-                                    toast("该类型消息不支持跳转用户中心")
-                                }
-                            })
+                    item.avatarUrl.takeIf { it.isNotEmpty() }?.also {
+                        AsyncImage(
+                            model = it,
+                            contentDescription = "头像",
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .size(80.dp)
+                                .clickable {
+                                    if (item.userId != null) {
+                                        onNav(Route.UserCenter(item.userId!!))
+                                        onRead(item.id)
+                                    } else {
+                                        toast("该类型消息不支持跳转用户中心")
+                                    }
+                                })
+                    }
                     Column {
                         Text(text = item.title)
-                        item.content?.let { Text(text = it, modifier = Modifier.graphicsLayer { alpha = 0.7f }) }
+                        item.content?.let {
+                            Text(
+                                text = Jsoup.parse(it).text(),
+                                modifier = Modifier.graphicsLayer { alpha = 0.7f })
+                        }
                     }
 
                 }
