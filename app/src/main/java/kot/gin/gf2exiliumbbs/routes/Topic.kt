@@ -3,6 +3,7 @@ package kot.gin.gf2exiliumbbs.routes
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
@@ -30,6 +32,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -59,6 +66,7 @@ import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
+import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.CommentCard
@@ -70,9 +78,13 @@ import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
 import kot.gin.gf2exiliumbbs.ui.theme.blue
 import kot.gin.gf2exiliumbbs.utils.HtmlText
+import kot.gin.gf2exiliumbbs.utils.TopicOps
+import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kot.gin.gf2exiliumbbs.viewModel.TopicViewModel
 import kot.gin.retrofit.enums.CommentSortType
+import kot.gin.retrofit.enums.ComplaintReason
+import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.response.comment.CommentInfo
 import kot.gin.retrofit.response.topic.TopicDetail
 import kotlinx.coroutines.launch
@@ -172,6 +184,17 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
 @Composable
 private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var isLike by remember { mutableStateOf(info.isLike) }
+    var likeNum by remember { mutableIntStateOf(info.likeNum) }
+    var isDislike by remember { mutableStateOf(info.isBad) }
+    var dislikeNum by remember { mutableIntStateOf(info.badNum) }
+    var isFavor by remember { mutableStateOf(info.isFavor) }
+    val accountViewModel: AccountViewModel = viewModel()
+    val account by accountViewModel.account.observeAsState()
+    var dialogDeleteVisible by remember { mutableStateOf(false) }
+    var dialogComplaintVisible by remember { mutableStateOf(false) }
+
     Column {
         Row {
             // 头像，IP，等级
@@ -217,6 +240,16 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
 
             // 统计信息
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // 删除按钮（仅自己发布的主题显示）
+                if (account?.uid == info.userId) {
+                    Icon(Icons.Filled.Delete, contentDescription = "删除", modifier = Modifier.clickable {
+                        dialogDeleteVisible = true
+                    })
+                }
+                // 举报按钮
+                Icon(Icons.Filled.Warning, contentDescription = "举报", modifier = Modifier.clickable {
+                    dialogComplaintVisible = true
+                })
                 Row {
                     Icon(Icons.Filled.RemoveRedEye, contentDescription = "浏览量")
                     Spacer(Modifier.width(2.dp))
@@ -227,39 +260,174 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                     Spacer(Modifier.width(2.dp))
                     Text(info.commentNum.toString())
                 }
+                // 收藏按钮
                 Row(Modifier.clickable {
-                    toastDev("收藏主题")
+                    scope.launch {
+                        try {
+                            TopicOps.favor(info.topicId)
+                            isFavor = !isFavor
+                            toast(if (isFavor) "收藏成功" else "取消收藏")
+                        } catch (e: Exception) {
+                            if (e is GF2Exception) {
+                                toast("操作失败: ${e.code} , ${e.message}")
+                            } else {
+                                dLog("操作失败: ${e.message}")
+                                e.printStackTrace()
+                            }
+                        }
+                    }
                 }) {
-                    if (info.isFavor) {
+                    if (isFavor) {
                         Icon(Icons.Filled.Star, contentDescription = "已收藏")
                     } else {
                         Icon(Icons.Filled.StarBorder, contentDescription = "未收藏")
-//                        Icon(imageVector = Icons.AutoMirrored.Filled.StarHalf, contentDescription = "正在收藏")
                     }
                     Spacer(Modifier.width(2.dp))
                     Text(info.commentNum.toString())
                 }
+                // 点赞按钮
                 Row(Modifier.clickable {
-                    toastDev("点赞")
+                    scope.launch {
+                        try {
+                            TopicOps.like(info.topicId)
+                            if (isLike) {
+                                likeNum--
+                                toast("取消成功")
+                            } else {
+                                likeNum++
+                                toast("点赞成功")
+                            }
+                            isLike = !isLike
+                            // 赞踩联动
+                            if (isLike && isDislike) {
+                                isDislike = false
+                                dislikeNum--
+                            }
+                        } catch (e: Exception) {
+                            if (e is GF2Exception) {
+                                toast("操作失败: ${e.code} , ${e.message}")
+                            } else {
+                                dLog("操作失败: ${e.message}")
+                                e.printStackTrace()
+                            }
+                        }
+                    }
                 }) {
-                    if (info.isLike) {
+                    if (isLike) {
                         Icon(painterResource(R.drawable.ic_thumb_up_24), contentDescription = "已赞")
                     } else {
                         Icon(painterResource(R.drawable.ic_thumb_up_off_alt_24), contentDescription = "未赞")
                     }
                     Spacer(Modifier.width(2.dp))
-                    Text(info.likeNum.toString())
+                    Text(likeNum.toString())
                 }
+                // 点踩按钮
                 Row(Modifier.clickable {
-                    toastDev("点踩")
+                    scope.launch {
+                        try {
+                            TopicOps.dislike(info.topicId)
+                            if (isDislike) {
+                                dislikeNum--
+                                toast("取消成功")
+                            } else {
+                                dislikeNum++
+                                toast("点踩成功")
+                            }
+                            isDislike = !isDislike
+                            // 赞踩联动
+                            if (isLike && isDislike) {
+                                isLike = false
+                                likeNum--
+                            }
+                        } catch (e: Exception) {
+                            if (e is GF2Exception) {
+                                toast("操作失败: ${e.code} , ${e.message}")
+                            } else {
+                                dLog("操作失败: ${e.message}")
+                                e.printStackTrace()
+                            }
+                        }
+                    }
                 }) {
-                    if (info.isBad) {
+                    if (isDislike) {
                         Icon(painterResource(R.drawable.ic_thumb_down_24), contentDescription = "已踩")
                     } else {
                         Icon(painterResource(R.drawable.ic_thumb_down_off_alt_24), contentDescription = "未踩")
                     }
                     Spacer(Modifier.width(2.dp))
-                    Text(info.badNum.toString())
+                    Text(dislikeNum.toString())
+                }
+
+            }
+        }
+    }
+
+    // 删除确认对话框
+    when {
+        dialogDeleteVisible -> {
+            Dialog(onDismissRequest = { dialogDeleteVisible = false }) {
+                Card {
+                    Column(Modifier.padding(8.dp)) {
+                        Text("确认删除主题？", fontSize = 18.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(onClick = { dialogDeleteVisible = false }) { Text("取消") }
+                            Button(onClick = {
+                                scope.launch {
+                                    try {
+                                        TopicOps.delete(info.topicId)
+                                        toast("删除成功")
+                                        dialogDeleteVisible = false
+                                        onNav(Route.Category(info.categoryId))
+                                    } catch (e: Exception) {
+                                        if (e is GF2Exception) {
+                                            toast("操作失败: ${e.code} , ${e.message}")
+                                        } else {
+                                            dLog("操作失败: ${e.message}")
+                                            e.printStackTrace()
+                                        }
+                                    }
+                                }
+                            }) { Text("确认") }
+                        }
+                    }
+                }
+            }
+        }
+
+        dialogComplaintVisible -> {
+            Dialog(onDismissRequest = { dialogComplaintVisible = false }) {
+                Card {
+                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("请选择举报理由", fontSize = 20.sp)
+                        ComplaintReason.entries.forEach { r ->
+                            Box(
+                                Modifier
+                                    .border(
+                                        width = 2.dp,
+                                        color = MaterialTheme.colorScheme.error,
+                                        shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                                    )
+                                    .clickable {
+                                        scope.launch {
+                                            try {
+                                                TopicOps.complaint(info.topicId, r)
+                                                toast("举报已提交")
+                                                dialogComplaintVisible = false
+                                            } catch (e: Exception) {
+                                                if (e is GF2Exception) {
+                                                    toast("操作失败: ${e.code} , ${e.message}")
+                                                } else {
+                                                    dLog("操作失败: ${e.message}")
+                                                    e.printStackTrace()
+                                                }
+                                            }
+                                        }
+                                    }
+                            ) {
+                                Text(r.description, fontSize = 18.sp, modifier = Modifier.padding(16.dp))
+                            }
+                        }
+                    }
                 }
             }
         }
