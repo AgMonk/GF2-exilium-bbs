@@ -39,7 +39,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
-import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
@@ -66,7 +65,7 @@ fun MessageRoute(onNav: (Route) -> Unit) {
             title = { Text(text = "提醒消息") },
             //  右侧菜单按钮
             actions = {
-                IconButton(onClick = { toastDev("全部已读") }) {
+                IconButton(onClick = { viewModel.readAll() }) {
                     Icon(imageVector = Icons.Filled.RemoveRedEye, contentDescription = "全部已读")
                 }
                 IconButton(onClick = {

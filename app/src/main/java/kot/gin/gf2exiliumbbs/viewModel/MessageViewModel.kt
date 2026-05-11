@@ -78,6 +78,31 @@ class MessageViewModel : ViewModel() {
         }
     }
 
+    /**
+     * 全部已读 - 调用 readAll 接口
+     */
+    fun readAll() {
+        viewModelScope.launch {
+            try {
+                loadingUnreadCount.postValue(true)
+                // 调用全部已读接口
+                api()?.readAll()?.awaitSuspend()
+
+                // 清空缓存并刷新未读数
+                pagingMap.clear()
+                findUnreadCount()
+
+                toast("全部已读成功")
+            } catch (e: GF2Exception) {
+                toast("全部已读失败(${e.code}): ${e.message}")
+            } catch (e: Exception) {
+                toast("全部已读操作失败: ${e.message}")
+            } finally {
+                loadingUnreadCount.postValue(false)
+            }
+        }
+    }
+
     override fun onCleared() {
         dLog("ViewModel Cleared")
     }
