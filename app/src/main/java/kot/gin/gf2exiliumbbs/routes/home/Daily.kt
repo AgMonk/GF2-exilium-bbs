@@ -1,13 +1,22 @@
 package kot.gin.gf2exiliumbbs.routes.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,14 +26,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.composable.Avatar
+import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
+import kot.gin.gf2exiliumbbs.viewModel.SignInViewModel
+import kot.gin.retrofit.response.task.MonthSignInStatus
 import kot.gin.retrofit.response.user.UserDetail
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * TabPage-日常
@@ -144,18 +163,245 @@ private fun UserDailyInfoSection(userDetail: UserDetail) {
 }
 
 /**
- * 签到标签页内容（占位符）
+ * 签到标签页内容
  */
 @Composable
 private fun CheckInTabContent() {
+    val viewModel: SignInViewModel = viewModel()
+    val isTodaySigned by viewModel.isTodaySigned.observeAsState(false)
+    val loadingCalendar by viewModel.loadingCalendar.observeAsState(false)
+    val loadingSignIn by viewModel.loadingSignIn.observeAsState(false)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("签到功能开发中...")
+        // 标题和签到按钮
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "本月签到日历",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Button(
+                onClick = { viewModel.signIn() },
+                enabled = !loadingSignIn && !isTodaySigned,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            ) {
+                if (loadingSignIn) {
+                    LoadingSop(size = 20.dp)
+                } else {
+                    Text(if (isTodaySigned) "已签到" else "签到")
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // 显示加载状态或日历
+        if (loadingCalendar) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                LoadingSop(size = 64.dp)
+            }
+        } else {
+            // 签到日历 - 直接调用，不需要传递数据
+            SignInCalendar()
+        }
+    }
+}
+
+/**
+ * 签到日历组件
+ */
+@Composable
+private fun SignInCalendar() {
+    val viewModel: SignInViewModel = viewModel()
+    val calendarData: MonthSignInStatus? by viewModel.calendarDataValue.observeAsState(null)
+
+    // 使用北京时间获取当前月份
+    val beijingZone = ZoneId.of("Asia/Shanghai")
+    val nowBeijing = ZonedDateTime.now(beijingZone)
+    val currentMonth = YearMonth.from(nowBeijing)
+    val daysInMonth = currentMonth.lengthOfMonth()
+    val firstDayOfMonth = currentMonth.atDay(1)
+    // ISO标准：周一=1, 周日=7。调整为：周一=0, 周日=6
+    val dayOfWeekOffset = (firstDayOfMonth.dayOfWeek.value - 1) % 7
+
+    // 星期标题
+    val weekDays = listOf("一", "二", "三", "四", "五", "六", "日")
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // 月份标题
+        Text(
+            text = currentMonth.format(DateTimeFormatter.ofPattern("yyyy年MM月")),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        // 星期标题行
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            weekDays.forEach { day ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .aspectRatio(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = day,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // 日历网格
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(7),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            // 空白填充（月初前的空白天数）
+            items(dayOfWeekOffset) {
+                Box(modifier = Modifier.aspectRatio(1f))
+            }
+
+            // 日期格子
+            items(daysInMonth) { index ->
+                val day = index + 1
+                // 使用北京时间判断是否为今天
+                val isToday = day == nowBeijing.dayOfMonth
+
+                // 根据API数据计算该天是否已签到
+                val currentDate = currentMonth.atDay(day)
+                val isSigned = calendarData?.let {
+                    !currentDate.isBefore(it.startDate) &&
+                            !currentDate.isAfter(it.endDate) &&
+                            day <= it.signInDays
+                } == true
+
+                // 获取奖励信息（不判断是否已签到，直接显示）
+                val reward = calendarData?.list?.get((index))
+
+                Card(
+                    modifier = Modifier
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(8.dp)),
+                    border = if (isToday) {
+                        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                    } else null
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        // 背景图片（无论是否已签到都显示）
+                        if (reward?.itemPic?.isNotEmpty() == true) {
+                            AsyncImage(
+                                model = reward.itemPic,
+                                contentDescription = reward.itemName,
+                                modifier = Modifier.fillMaxSize(),
+                                alpha = if (isSigned) 0.5f else 1.0f // 已签到50%，未签到100%
+                            )
+                        }
+
+                        // 半透明遮罩（仅已签到用黑色）
+                        if (isSigned) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.5f))
+                            )
+                        }
+
+                        // 内容层
+                        if (isSigned) {
+                            // 已签到：居中显示日期和“已签到”文字
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                // 日期数字
+                                Text(
+                                    text = day.toString(),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = Color.White
+                                    )
+                                )
+
+                                // 已签到文字
+                                Text(
+                                    text = "已签到",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
+                        } else {
+                            // 未签到：左上角显示日期，右下角显示奖励数量
+
+                            // 日期数字（左上角，带小遮罩）
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(4.dp)
+                                    .background(
+                                        Color.Black.copy(alpha = 0.5f),
+                                        RoundedCornerShape(4.dp)
+                                    )
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = day.toString(),
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = Color.White
+                                    )
+                                )
+                            }
+
+                            // 奖励数量（右下角，带小遮罩）
+                            if (reward != null && reward.itemCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(4.dp)
+                                        .background(
+                                            Color.Black.copy(alpha = 0.6f),
+                                            RoundedCornerShape(4.dp)
+                                        )
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "x${reward.itemCount}",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = Color.White
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
