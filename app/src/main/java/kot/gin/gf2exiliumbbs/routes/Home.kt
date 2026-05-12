@@ -15,6 +15,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.rounded.DateRange
@@ -194,6 +195,11 @@ private fun DrawerContent(onNav: (Route) -> Unit) {
         // 横向分割线
         HorizontalDivider(Modifier.height(2.dp))
 
+        NavigationDrawerItem(icon = {
+            Icon(
+                imageVector = Icons.Filled.AccountBox, contentDescription = "账号管理"
+            )
+        }, label = { Text("账号管理") }, selected = false, onClick = { routeAccount() })
         // 登录后显示
         if (account != null) {
             NavigationDrawerItem(
@@ -201,28 +207,20 @@ private fun DrawerContent(onNav: (Route) -> Unit) {
                 label = { Text("个人中心") },
                 selected = false,
                 onClick = { routeUserCenter(account!!.uid) })
+            NavigationDrawerItem(icon = {
+                Icon(
+                    imageVector = Icons.Filled.EditNote, contentDescription = "个人资料"
+                )
+            }, label = { Text("个人资料") }, selected = false, onClick = {
+                onNav(Route.Profile)
+            })
+            NavigationDrawerItem(icon = {
+                Icon(
+                    imageVector = Icons.Filled.PrivacyTip, contentDescription = "隐私设置"
+                )
+            }, label = { Text("隐私设置") }, selected = false, onClick = {
+                onNav(Route.PrivacySettings)
+            })
         }
-
-        NavigationDrawerItem(icon = {
-            Icon(
-                imageVector = Icons.Filled.AccountBox, contentDescription = "账号管理"
-            )
-        }, label = { Text("账号管理") }, selected = false, onClick = { routeAccount() })
-
-        NavigationDrawerItem(icon = {
-            Icon(
-                imageVector = Icons.Filled.Person, contentDescription = "个人资料"
-            )
-        }, label = { Text("个人资料") }, selected = false, onClick = {
-            onNav(Route.Profile)
-        })
-        NavigationDrawerItem(icon = {
-            Icon(
-                imageVector = Icons.Filled.PrivacyTip, contentDescription = "隐私设置"
-            )
-        }, label = { Text("隐私设置") }, selected = false, onClick = {
-            onNav(Route.PrivacySettings)
-        })
-
     })
 }
