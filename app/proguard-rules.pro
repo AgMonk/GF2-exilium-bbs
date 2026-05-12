@@ -108,6 +108,20 @@
     @retrofit2.http.* <methods>;
 }
 
+# Jackson JSON 处理
+-keep class com.fasterxml.jackson.** { *; }
+-keep class * extends com.fasterxml.jackson.core.type.TypeReference { *; }
+-keep class * extends com.fasterxml.jackson.databind.JsonSerializer { *; }
+-keep class * extends com.fasterxml.jackson.databind.JsonDeserializer { *; }
+-keepattributes Signature
+-keepattributes InnerClasses
+-dontwarn com.fasterxml.jackson.**
+
+# 保留所有数据类的泛型信息（用于JSON序列化/反序列化）
+-keep class kot.gin.gf2exiliumbbs.network.response.** { *; }
+-keep class kot.gin.retrofit.response.** { *; }
+-keep class kot.gin.retrofit.parameter.** { *; }
+
 # OkHttp
 -keep class okhttp3.** { *; }
 -keep interface okhttp3.** { *; }
