@@ -31,10 +31,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
@@ -44,8 +49,10 @@ import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
+import kot.gin.gf2exiliumbbs.viewModel.ExchangeViewModel
 import kot.gin.gf2exiliumbbs.viewModel.SignInViewModel
 import kot.gin.gf2exiliumbbs.viewModel.TaskViewModel
+import kot.gin.retrofit.response.exchangeableItem.ExchangeableItem
 import kot.gin.retrofit.response.task.MonthSignInStatus
 import kot.gin.retrofit.response.user.UserDetail
 import java.time.YearMonth
@@ -86,18 +93,10 @@ fun Daily(onNav: (Route) -> Unit) {
             TabRowPager(
                 modifier = Modifier.weight(1f),
                 tabList = listOf(
-                    TabInfo(text = "签到") { page ->
-                        CheckInTabContent()
-                    },
-                    TabInfo(text = "任务") { page ->
-                        TaskTabContent()
-                    },
-                    TabInfo(text = "兑换") { page ->
-                        ExchangeTabContent()
-                    },
-                    TabInfo(text = "历史") { page ->
-                        HistoryTabContent()
-                    }
+                    TabInfo(text = "签到") { CheckInTabContent() },
+                    TabInfo(text = "任务列表") { TaskTabContent() },
+                    TabInfo(text = "兑换道具") { ExchangeTabContent() },
+                    TabInfo(text = "积分历史") { HistoryTabContent() }
                 )
             )
         }
@@ -584,18 +583,155 @@ private fun TaskCard(
 }
 
 /**
- * 兑换标签页内容（占位符）
+ * 兑换标签页内容
  */
 @Composable
 private fun ExchangeTabContent() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    val viewModel: ExchangeViewModel = viewModel()
+    val exchangeableItems by viewModel.exchangeableItems.observeAsState(emptyList())
+    val loading by viewModel.loading.observeAsState(false)
+
+    if (loading) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            LoadingSop(size = 160.dp)
+        }
+    } else if (exchangeableItems.isEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("暂无可兑换道具")
+        }
+    } else {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(16.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(exchangeableItems.size) { index ->
+                val item = exchangeableItems[index]
+                ExchangeableItemCard(
+                    item = item,
+                    onExchange = { viewModel.exchangeItem(item.exchangeId) }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 可兑换道具卡片组件
+ */
+@Composable
+private fun ExchangeableItemCard(
+    item: ExchangeableItem,
+    onExchange: () -> Unit
+) {
+    // 在卡片内部管理兑换状态
+    var isExchanging by remember { mutableStateOf(false) }
+
+    // 从道具信息中复制已兑换数量，并在本地管理
+    var exchangeCount by remember { mutableIntStateOf(item.exchangeCount) }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        )
     ) {
-        Text("兑换功能开发中...")
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // 道具图片
+            if (item.itemPic.isNotEmpty()) {
+                AsyncImage(
+                    model = item.itemPic,
+                    contentDescription = item.itemName,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("无图")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // 道具名称和数量
+            Text(
+                text = "${item.itemName} x ${item.itemCount}",
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // 单价（消耗积分）
+            Text(
+                text = "${item.useScore}积分",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+
+            // 已兑换次数和可兑换最大次数
+            Text(
+                text = "$exchangeCount/${item.maxExchangeCount}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+
+            // 兑换周期
+            Text(
+                text = item.cycle.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // 兑换按钮
+            Button(
+                onClick = {
+                    isExchanging = true
+                    onExchange()
+                    // 兑换成功后，本地更新已兑换数量
+                    exchangeCount++
+                    isExchanging = false
+                },
+                enabled = !isExchanging && exchangeCount < item.maxExchangeCount,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (isExchanging) {
+                    LoadingSop(size = 16.dp)
+                } else {
+                    Text(
+                        text = if (exchangeCount >= item.maxExchangeCount) "已达上限" else "兑换",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
     }
 }
 
