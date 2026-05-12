@@ -3,6 +3,8 @@ package kot.gin.gf2exiliumbbs.viewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
@@ -52,6 +54,7 @@ class LaunchViewModel : ViewModel() {
             tokenCheck()
             releaseCheck()
             emojiUpdate()
+            preloadImages()
 
 
             addLog("APP启动完成...")
@@ -160,6 +163,51 @@ class LaunchViewModel : ViewModel() {
                     e.printStackTrace()
                 }
             }
+        }
+    }
+
+    /**
+     * 预加载图片到缓存
+     */
+    private suspend fun preloadImages() {
+        try {
+            addLog("开始预加载图片缓存...")
+
+            // 在这里添加需要预加载的图片URL列表
+            val imageUrls = listOf(
+                // 情报
+                "https://community.cdn.sunborngame.com/prod/item/Item_Icon_Stamina.png",
+            )
+
+            if (imageUrls.isEmpty()) {
+                addLog("没有需要预加载的图片...")
+                return
+            }
+
+            val imageLoader = SingletonImageLoader.get(App.INSTANCE)
+            var successCount = 0
+            var failCount = 0
+
+            for (url in imageUrls) {
+                try {
+                    val request = ImageRequest.Builder(App.INSTANCE)
+                        .data(url)
+                        .build()
+
+                    // 执行请求以触发缓存
+                    imageLoader.execute(request)
+                    successCount++
+                    dLog("图片预加载成功: $url", tag)
+                } catch (e: Exception) {
+                    failCount++
+                    dLog("图片预加载失败: $url, 错误: ${e.message}", tag)
+                }
+            }
+
+            addLog("图片预加载完成, 成功: $successCount, 失败: $failCount")
+        } catch (e: Exception) {
+            addLog("图片预加载异常: ${e.message}")
+            e.printStackTrace()
         }
     }
 }
