@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -12,11 +13,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,6 +45,7 @@ import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 import kot.gin.gf2exiliumbbs.viewModel.SignInViewModel
+import kot.gin.gf2exiliumbbs.viewModel.TaskViewModel
 import kot.gin.retrofit.response.task.MonthSignInStatus
 import kot.gin.retrofit.response.user.UserDetail
 import java.time.YearMonth
@@ -195,7 +203,7 @@ private fun CheckInTabContent() {
                 modifier = Modifier.padding(horizontal = 8.dp)
             ) {
                 if (loadingSignIn) {
-                    LoadingSop(size = 20.dp)
+                    LoadingSop(size = 32.dp)
                 } else {
                     Text(if (isTodaySigned) "已签到" else "签到")
                 }
@@ -210,7 +218,7 @@ private fun CheckInTabContent() {
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                LoadingSop(size = 64.dp)
+                LoadingSop(size = 160.dp)
             }
         } else {
             // 签到日历 - 直接调用，不需要传递数据
@@ -406,18 +414,172 @@ private fun SignInCalendar() {
 }
 
 /**
- * 任务标签页内容（占位符）
+ * 任务标签页内容
  */
 @Composable
 private fun TaskTabContent() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    val viewModel: TaskViewModel = viewModel()
+    val taskData by viewModel.taskData.observeAsState(null)
+    val loading by viewModel.loading.observeAsState(false)
+
+    if (loading) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            LoadingSop(size = 160.dp)
+        }
+    } else if (taskData == null) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("暂无任务数据")
+        }
+    } else {
+        // 使用 Column 包裹两个 LazyColumn
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            // 日常任务列表
+
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp, top = 16.dp, bottom = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "日常任务",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+
+                        IconButton(onClick = { viewModel.refreshTasks() }) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "刷新"
+                            )
+                        }
+                    }
+                }
+                taskData?.dailyTask?.forEach { task ->
+                    item {
+                        TaskCard(
+                            title = task.taskName,
+                            content = task.taskContext,
+                            progress = task.completeCount,
+                            target = task.maxCompleteCount,
+                            isCompleted = task.completed
+                        )
+                    }
+                }
+                item {
+                    Text(
+                        text = "更多任务",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(16.dp, top = 16.dp, bottom = 8.dp)
+                    )
+                }
+                taskData?.moreTask?.forEach { task ->
+                    item {
+                        TaskCard(
+                            title = task.taskName,
+                            content = task.taskContext,
+                            progress = task.completeCount,
+                            target = task.maxCompleteCount,
+                            isCompleted = task.completed
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 任务卡片组件
+ */
+@Composable
+private fun TaskCard(
+    title: String,
+    content: String,
+    progress: Int,
+    target: Int,
+    isCompleted: Boolean
+) {
+    // 根据任务进度确定背景颜色
+    val backgroundColor = when {
+        isCompleted -> Color.Green  // 已完成：绿色
+        progress > 0 -> Color.Yellow // 进行中：黄色
+        else -> Color.Red  // 未开始：红色
+    }.copy(alpha = 0.3f)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = backgroundColor
+        )
     ) {
-        Text("任务功能开发中...")
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp)
+        ) {
+            // 任务标题和完成状态
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+
+                // 完成标记
+                if (isCompleted) {
+                    Text(
+                        text = "✓ 已完成",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            // 任务内容
+            if (content.isNotEmpty()) {
+                Text(
+                    text = content,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+
+            // 任务进度（数字）
+            Text(
+                text = "进度: $progress/$target",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isCompleted) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
     }
 }
 
