@@ -142,7 +142,7 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
 }
 
 @Composable
-private fun TopicFrame(
+fun TopicFrame(
     index: Int, onClick: () -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -160,7 +160,7 @@ private fun TopicFrame(
 }
 
 @Composable
-private fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
+fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
     val pictures = info.picList ?: listOf()
 
     Column {

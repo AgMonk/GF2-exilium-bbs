@@ -40,9 +40,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.collectAsLazyPagingItems
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
+import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
@@ -95,29 +97,18 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                 userDetail?.let { detail -> UserInfoHeader(userDetail = detail, onNav = onNav) }
 
                 // TabRowPager显示三个标签页
-                TabRowPager(modifier = Modifier.weight(1f), tabList = listOf(TabInfo(text = "主题") { page ->
-                    Box(
-                        modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center
-                    ) {
-                        TodoComp("主题列表 - 占位符")
-                    }
-                }, TabInfo(text = "回复") { page ->
-                    Box(
-                        modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center
-                    ) {
-                        TodoComp("回复列表 - 占位符")
-                    }
-                }, TabInfo(text = "收藏") { page ->
-                    Box(
-                        modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center
-                    ) {
-                        TodoComp("收藏列表 - 占位符")
-                    }
-                }))
+                TabRowPager(
+                    modifier = Modifier.weight(1f), tabList = listOf(
+                        TabInfo(text = "主题") { UserTopicList(viewModel, onNav = onNav) },
+                        TabInfo(text = "回复") { UserComment(viewModel, onNav = onNav) },
+                        TabInfo(text = "收藏") { UserFavor(viewModel, onNav = onNav) },
+                    )
+                )
             }
         }
     }
 }
+
 
 /**
  * 用户信息头部区域
@@ -349,4 +340,30 @@ private fun GameAccountInfo(
  */
 private fun getUserLink(userId: Int): String {
     return "https://gf2-bbs.exiliumgf.com/user?id=$userId"
+}
+
+/**
+ * 用户发布主题列表
+ */
+@Composable
+private fun UserTopicList(viewModel: UserCenterViewModel, onNav: (Route) -> Unit) {
+    val userTopicFlow = viewModel.userTopic.collectAsLazyPagingItems()
+
+    LoadingLazyColumn(lazyPagingItems = userTopicFlow) { topic, index ->
+        TopicFrame(index, onClick = { onNav(Route.Topic(topic.topicId)) }) {
+            TopicCard(
+                info = topic,
+                onClickImage = { onNav(Route.ImagePreview(it)) })
+        }
+    }
+}
+
+@Composable
+private fun UserComment(viewModel: UserCenterViewModel, onNav: (Route) -> Unit) {
+    TodoComp("用户发布的评论")
+}
+
+@Composable
+private fun UserFavor(viewModel: UserCenterViewModel, onNav: (Route) -> Unit) {
+    TodoComp("用户的收藏")
 }

@@ -3,10 +3,14 @@ package kot.gin.gf2exiliumbbs.viewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.cachedIn
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.gf2exiliumbbs.paging.source.UserTopicPagingSource
 import kot.gin.retrofit.parameter.user.UserDetailForm
 import kot.gin.retrofit.response.user.UserDetail
 import kotlinx.coroutines.launch
@@ -18,6 +22,13 @@ import kotlinx.coroutines.launch
  * @property loading 加载状态
  */
 class UserCenterViewModel(val userId: Int) : ViewModel() {
+    private val pagingConfig = PagingConfig(
+        pageSize = 10, // 每页加载10条数据
+        prefetchDistance = 4, // 滑动到倒数第2条时预加载下一页
+        enablePlaceholders = false, // 关闭占位（Compose 推荐关闭）
+        initialLoadSize = 10 // 首次加载数量
+    )
+
     // 当前登录用户ID
     val account = App.INSTANCE.database.accountDao().findEnableLiveData()
 
@@ -26,6 +37,9 @@ class UserCenterViewModel(val userId: Int) : ViewModel() {
 
     // 加载状态
     val loading = MutableLiveData(false)
+
+    // 用户发布主题
+    val userTopic = Pager(pagingConfig) { UserTopicPagingSource(userId) }.flow.cachedIn(viewModelScope)
 
     init {
         dLog("UserCenterViewModel 初始化, userId=$userId")
@@ -56,13 +70,6 @@ class UserCenterViewModel(val userId: Int) : ViewModel() {
      */
     fun refresh() {
         loadUserDetail()
-    }
-
-    /**
-     * 切换关注状态（占位符实现）
-     */
-    suspend fun toggleFollow(uid: Int) {
-        Repo.get().userApi.follow(uid).awaitSuspend()
     }
 
     companion object {
