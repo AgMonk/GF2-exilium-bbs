@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
@@ -207,6 +208,21 @@ private fun DrawerContent(onNav: (Route) -> Unit) {
                 imageVector = Icons.Filled.AccountBox, contentDescription = "账号管理"
             )
         }, label = { Text("账号管理") }, selected = false, onClick = { routeAccount() })
+
+        NavigationDrawerItem(icon = {
+            Icon(
+                imageVector = Icons.Filled.Person, contentDescription = "个人资料"
+            )
+        }, label = { Text("个人资料") }, selected = false, onClick = {
+            onNav(Route.Profile)
+        })
+        NavigationDrawerItem(icon = {
+            Icon(
+                imageVector = Icons.Filled.PrivacyTip, contentDescription = "隐私设置"
+            )
+        }, label = { Text("隐私设置") }, selected = false, onClick = {
+            onNav(Route.PrivacySettings)
+        })
 
     })
 }

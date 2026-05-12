@@ -36,6 +36,8 @@ import kot.gin.gf2exiliumbbs.routes.HomeRoute
 import kot.gin.gf2exiliumbbs.routes.ImagePreview
 import kot.gin.gf2exiliumbbs.routes.LoginRoute
 import kot.gin.gf2exiliumbbs.routes.MessageRoute
+import kot.gin.gf2exiliumbbs.routes.PrivacySettingsRoute
+import kot.gin.gf2exiliumbbs.routes.ProfileRoute
 import kot.gin.gf2exiliumbbs.routes.PublishRoute
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.routes.SearchRoute
@@ -109,6 +111,8 @@ class MainActivity : ComponentActivity() {
                         entry<Route.Theme> { ThemeRoute(it, onNav = onNav) }
                         entry<Route.ThemeCenter> { ThemeCenterRoute(it, onNav = onNav) }
                         entry<Route.GameData> { GameData(it, onNav = onNav) }
+                        entry<Route.Profile> { ProfileRoute(onNav = onNav) }
+                        entry<Route.PrivacySettings> { PrivacySettingsRoute(onNav = onNav) }
                         entry<Route.Publish> { PublishRoute(it, onNav = onNav, onBack = { onBack(it) }) }
                         entry<Route.ImagePreview> { ImagePreview(it, onNav = onNav) }
                     },

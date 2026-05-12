@@ -95,6 +95,18 @@ sealed interface Route : NavKey {
     @Serializable
     data class ImagePreview(val url: String) : Route
 
+    /**
+     * 个人资料
+     */
+    @Serializable
+    data object Profile : Route
+
+    /**
+     * 隐私设置
+     */
+    @Serializable
+    data object PrivacySettings : Route
+
     companion object {
         /**
          * 从文本中尝试解析内部链接为[Route]对象，取第一个
