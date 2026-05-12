@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -42,6 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
@@ -54,7 +57,9 @@ import kot.gin.gf2exiliumbbs.viewModel.SignInViewModel
 import kot.gin.gf2exiliumbbs.viewModel.TaskViewModel
 import kot.gin.retrofit.response.exchangeableItem.ExchangeableItem
 import kot.gin.retrofit.response.task.MonthSignInStatus
+import kot.gin.retrofit.response.task.ScoreLog
 import kot.gin.retrofit.response.user.UserDetail
+import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_FORMATTER
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -736,17 +741,118 @@ private fun ExchangeableItemCard(
 }
 
 /**
- * 历史标签页内容（占位符）
+ * 历史标签页内容 - 积分历史
  */
 @Composable
 private fun HistoryTabContent() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    val viewModel: TaskViewModel = viewModel()
+    val scoreLogPagingItems = viewModel.scoreLogFlow.collectAsLazyPagingItems()
+
+    // 使用 LazyColumn 显示积分历史
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = rememberLazyListState()
     ) {
-        Text("历史功能开发中...")
+        items(scoreLogPagingItems.itemCount) { index ->
+            val scoreLog = scoreLogPagingItems[index]
+            if (scoreLog != null) {
+                ScoreLogCard(scoreLog = scoreLog)
+            }
+        }
+
+        // 加载状态
+        if (scoreLogPagingItems.loadState.append is LoadState.Loading) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LoadingSop(size = 32.dp)
+                }
+            }
+        }
+
+        // 初始加载状态
+        if (scoreLogPagingItems.loadState.refresh is LoadState.Loading && scoreLogPagingItems.itemCount == 0) {
+            item {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LoadingSop(size = 160.dp)
+                }
+            }
+        }
+
+        // 空数据状态
+        if (scoreLogPagingItems.loadState.refresh is LoadState.NotLoading && scoreLogPagingItems.itemCount == 0) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("暂无积分历史记录")
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 积分历史记录卡片组件
+ */
+@Composable
+private fun ScoreLogCard(scoreLog: ScoreLog) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                // 原因
+                Text(
+                    text = scoreLog.reason,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // 时间
+                Text(
+                    text = DEFAULT_DATE_TIME_FORMATTER.format(scoreLog.logDateTime),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            // 积分变动量
+            Text(
+                text = "${if (scoreLog.score > 0) "+" else ""}${scoreLog.score}",
+                style = MaterialTheme.typography.titleMedium,
+                color = if (scoreLog.score > 0) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
+        }
     }
 }

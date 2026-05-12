@@ -3,12 +3,19 @@ package kot.gin.gf2exiliumbbs.viewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.gf2exiliumbbs.paging.source.ScoreLogPagingSource
+import kot.gin.retrofit.response.task.ScoreLog
 import kot.gin.retrofit.response.task.TaskInfo
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
@@ -24,6 +31,16 @@ class TaskViewModel : ViewModel() {
 
     // 任务数据
     val taskData = MutableLiveData<TaskInfo.Body?>(null)
+
+    // 积分历史分页数据
+    val scoreLogFlow: Flow<PagingData<ScoreLog>> = Pager(
+        config = PagingConfig(
+            pageSize = 20,
+            enablePlaceholders = false
+        )
+    ) {
+        ScoreLogPagingSource()
+    }.flow.cachedIn(viewModelScope)
 
     init {
         dLog("TaskViewModel 初始化")
