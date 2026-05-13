@@ -135,9 +135,12 @@ class LoginViewModel : ViewModel() {
         }
         toast("登录成功，账号：${username.value}")
 
-        // 更新数据库中的Toke
+        // 更新数据库中的Token
         val dao = App.INSTANCE.database.accountDao()
-        val entity = GF2Account(result.uid, result.token)
+
+        val enable = dao.list().isEmpty()
+
+        val entity = GF2Account(result.uid, result.token, enable = enable)
 
         if (form is LoginPwdForm) {
             dLog("密码登录成功, 保存到数据库：用户名、密码、token", TAG)

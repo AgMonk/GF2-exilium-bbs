@@ -1,6 +1,7 @@
 package kot.gin.gf2exiliumbbs.network
 
 import kot.gin.gf2exiliumbbs.app.App.Companion.INSTANCE
+import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.database.entity.GF2Account
 import kot.gin.gf2exiliumbbs.network.interceptor.GF2LogInterceptor
@@ -29,7 +30,7 @@ class Repo {
             val dao = INSTANCE.database.accountDao()
             val account = targetAccount ?: dao.findEnable()
             if (account == null) {
-                toast("当前无启用账号, 使用匿名访问")
+                dLog("当前无启用账号, 使用匿名访问")
                 return anon
             }
             // 账号存在，获取token，如果Token无效则返回匿名repo
