@@ -22,13 +22,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,16 +46,21 @@ import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App
+import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
+import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.composable.TodoComp
 import kot.gin.gf2exiliumbbs.datasource.DataSourceBox
+import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
 import kot.gin.gf2exiliumbbs.viewModel.home.CommunityViewModel
 import kot.gin.retrofit.response.index.BannerInfo
 import kot.gin.retrofit.response.index.TopicCategory
+import kot.gin.retrofit.response.user.UserRecommend
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -219,7 +228,110 @@ fun HotTheme(onNav: (Route) -> Unit) {
  */
 @Composable
 fun UserRecommend(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
-    TodoComp("推荐关注")
+    val viewModel: CommunityViewModel = viewModel()
+
+    DataSourceBox(viewModel.userRecommendDataSource) { users ->
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items(users.size) { index ->
+                UserRecommendCard(
+                    user = users[index],
+                    onNav = onNav
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 推荐用户卡片
+ */
+@Composable
+private fun UserRecommendCard(
+    user: UserRecommend,
+    onNav: (Route) -> Unit
+) {
+    var isFollowed by remember { mutableStateOf(user.isFollow) }
+    var loading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // 头像 - 点击跳转到用户中心
+            Box(
+                modifier = Modifier.clickable {
+                    onNav(Route.UserCenter(user.uid))
+                }
+            ) {
+                Avatar(
+                    size = 48.dp,
+                    avatar = user.avatar
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // 昵称 - 点击跳转到用户中心
+            Text(
+                text = user.nickName,
+                maxLines = 1,
+                modifier = Modifier.clickable {
+                    onNav(Route.UserCenter(user.uid))
+                }
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // 关注按钮
+            Button(
+                onClick = {
+                    if (!loading) {
+                        scope.launch {
+                            loading = true
+                            try {
+                                Repo.get().userApi.follow(user.uid).awaitSuspend()
+                                isFollowed = !isFollowed
+                                user.isFollow = isFollowed
+                                toast(if (isFollowed) "关注成功" else "已取消关注")
+                            } catch (e: Exception) {
+                                e.printStackTrace()
+                                toast("操作失败: ${e.message}")
+                            } finally {
+                                loading = false
+                            }
+                        }
+                    }
+                },
+                enabled = !loading,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isFollowed) MaterialTheme.colorScheme.secondaryContainer
+                    else MaterialTheme.colorScheme.primary,
+                    contentColor = if (isFollowed) MaterialTheme.colorScheme.onSecondaryContainer
+                    else MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (loading) {
+                    LoadingSop(size = 16.dp)
+                } else {
+                    Text(
+                        text = if (isFollowed) "已关注" else "关注",
+                    )
+                }
+            }
+        }
+    }
 }
 
 /**
