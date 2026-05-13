@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
@@ -40,10 +42,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
+import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.onClickLink
+import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
@@ -57,6 +62,8 @@ import kot.gin.gf2exiliumbbs.routes.Route.Topic
 import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.utils.copyText
 import kot.gin.gf2exiliumbbs.viewModel.UserCenterViewModel
+import kot.gin.retrofit.enums.ComplaintUserReason
+import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.response.user.UserDetail
 import kotlinx.coroutines.launch
 
@@ -70,15 +77,21 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
     val userCommentFlow = viewModel.userComment.collectAsLazyPagingItems()
     val userFavorFlow = viewModel.userFavor.collectAsLazyPagingItems()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // 举报对话框状态
+    var dialogComplaintVisible by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(), topBar = {
             TopAppBar(title = { Text("用户中心") }, actions = {
-                // 举报按钮
-                IconButton(onClick = {
-                    toastDev("举报")
-                }) {
-                    Icon(Icons.Filled.Warning, contentDescription = "举报")
+                // 举报按钮 - 仅在其他人的用户中心显示
+                if (userDetail != null && viewModel.account.value?.uid != userDetail?.uid) {
+                    IconButton(onClick = {
+                        dialogComplaintVisible = true
+                    }) {
+                        Icon(Icons.Filled.Warning, contentDescription = "举报")
+                    }
                 }
                 // 刷新按钮
                 IconButton(onClick = {
@@ -155,6 +168,46 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                         },
                     )
                 )
+            }
+        }
+
+        // 举报对话框
+        if (dialogComplaintVisible && userDetail != null) {
+            Dialog(onDismissRequest = { dialogComplaintVisible = false }) {
+                Card {
+                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("请选择举报理由", fontSize = 20.sp)
+                        ComplaintUserReason.entries.forEach { reason ->
+                            Box(
+                                Modifier
+                                    .border(
+                                        width = 2.dp,
+                                        color = MaterialTheme.colorScheme.error,
+                                        shape = RoundedCornerShape(4.dp)
+                                    )
+                                    .clickable {
+                                        scope.launch {
+                                            try {
+                                                Repo.get().userApi.complaint(reason).awaitSuspend()
+                                                toast("举报已提交")
+                                                dialogComplaintVisible = false
+                                            } catch (e: Exception) {
+                                                if (e is GF2Exception) {
+                                                    toast("举报失败: ${e.code}, ${e.message}")
+                                                } else {
+                                                    dLog("举报失败: ${e.message}")
+                                                    e.printStackTrace()
+                                                    toast("举报失败")
+                                                }
+                                            }
+                                        }
+                                    }
+                            ) {
+                                Text(reason.description, fontSize = 18.sp, modifier = Modifier.padding(16.dp))
+                            }
+                        }
+                    }
+                }
             }
         }
     }
