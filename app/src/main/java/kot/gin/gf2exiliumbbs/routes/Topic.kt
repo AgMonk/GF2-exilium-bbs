@@ -1,6 +1,5 @@
 package kot.gin.gf2exiliumbbs.routes
 
-import android.content.Intent
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,13 +58,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
+import kot.gin.gf2exiliumbbs.app.App.Companion.onClickLink
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
@@ -75,7 +74,6 @@ import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.enums.PublishType
-import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
 import kot.gin.gf2exiliumbbs.ui.theme.blue
 import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.utils.TopicOps
@@ -218,7 +216,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                 }
 //                Text(info.content)
                 HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) }, onClickLink = { url ->
-                    url.toRoute()?.let { onNav(it) } ?: context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                    context.onClickLink(url, onNav)
                 })
             }
         }

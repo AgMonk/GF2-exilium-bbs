@@ -10,6 +10,7 @@ import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.gf2exiliumbbs.paging.source.UserCommentPagingSource
 import kot.gin.gf2exiliumbbs.paging.source.UserTopicPagingSource
 import kot.gin.retrofit.parameter.user.UserDetailForm
 import kot.gin.retrofit.response.user.UserDetail
@@ -40,6 +41,9 @@ class UserCenterViewModel(val userId: Int) : ViewModel() {
 
     // 用户发布主题
     val userTopic = Pager(pagingConfig) { UserTopicPagingSource(userId) }.flow.cachedIn(viewModelScope)
+
+    // 用户发布评论
+    val userComment = Pager(pagingConfig) { UserCommentPagingSource(userId) }.flow.cachedIn(viewModelScope)
 
     init {
         dLog("UserCenterViewModel 初始化, userId=$userId")

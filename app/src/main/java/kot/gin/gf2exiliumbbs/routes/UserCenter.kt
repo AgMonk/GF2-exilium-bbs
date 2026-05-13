@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
@@ -42,14 +43,17 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
+import kot.gin.gf2exiliumbbs.app.App.Companion.onClickLink
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
+import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.composable.TodoComp
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.utils.copyText
 import kot.gin.gf2exiliumbbs.viewModel.UserCenterViewModel
 import kot.gin.retrofit.response.user.UserDetail
@@ -360,7 +364,29 @@ private fun UserTopicList(viewModel: UserCenterViewModel, onNav: (Route) -> Unit
 
 @Composable
 private fun UserComment(viewModel: UserCenterViewModel, onNav: (Route) -> Unit) {
-    TodoComp("用户发布的评论")
+    val userCommentFlow = viewModel.userComment.collectAsLazyPagingItems()
+    val context = LocalContext.current
+
+    LoadingLazyColumn(lazyPagingItems = userCommentFlow) { comment, index ->
+        CommentFrame(index) {
+            Column(
+                modifier = Modifier
+                    .clickable {
+                        onNav(Route.Topic(comment.topicId))
+                    }) {
+                HtmlText(comment.content, onClickImage = { onNav(Route.ImagePreview(it)) }, onClickLink = { url ->
+                    context.onClickLink(url, onNav)
+                })
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    // 标题加粗
+                    Text(comment.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    SimpleDateTime(comment.createDateTime)
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -174,5 +174,9 @@ class App : Application(), SingletonImageLoader.Factory {
             val intent = Intent(Intent.ACTION_VIEW, url.toUri())
             context.startActivity(intent)
         }
+
+        fun Context.onClickLink(url: String, onNav: (Route) -> Unit) {
+            url.toRoute()?.let { onNav(it) } ?: this.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        }
     }
 }
