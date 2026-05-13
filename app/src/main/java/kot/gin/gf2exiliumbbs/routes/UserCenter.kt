@@ -51,8 +51,9 @@ import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
-import kot.gin.gf2exiliumbbs.composable.TodoComp
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.gf2exiliumbbs.routes.Route.ImagePreview
+import kot.gin.gf2exiliumbbs.routes.Route.Topic
 import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.utils.copyText
 import kot.gin.gf2exiliumbbs.viewModel.UserCenterViewModel
@@ -65,6 +66,10 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
     val viewModel = viewModel { UserCenterViewModel(route.userId) }
     val userDetail by viewModel.userDetail.observeAsState()
     val loading by viewModel.loading.observeAsState(false)
+    val userTopicFlow = viewModel.userTopic.collectAsLazyPagingItems()
+    val userCommentFlow = viewModel.userComment.collectAsLazyPagingItems()
+    val userFavorFlow = viewModel.userFavor.collectAsLazyPagingItems()
+    val context = LocalContext.current
 
     Scaffold(
         modifier = Modifier.fillMaxSize(), topBar = {
@@ -77,7 +82,10 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                 }
                 // 刷新按钮
                 IconButton(onClick = {
-                    viewModel.refresh()
+                    viewModel.loadUserDetail()
+                    userTopicFlow.refresh()
+                    userCommentFlow.refresh()
+                    userFavorFlow.refresh()
                 }) {
                     Icon(Icons.Filled.Refresh, contentDescription = "刷新")
                 }
@@ -103,9 +111,48 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                 // TabRowPager显示三个标签页
                 TabRowPager(
                     modifier = Modifier.weight(1f), tabList = listOf(
-                        TabInfo(text = "主题") { UserTopicList(viewModel, onNav = onNav) },
-                        TabInfo(text = "回复") { UserComment(viewModel, onNav = onNav) },
-                        TabInfo(text = "收藏") { UserFavor(viewModel, onNav = onNav) },
+                        TabInfo(text = "主题") {
+                            LoadingLazyColumn(lazyPagingItems = userTopicFlow) { topic, index ->
+                                TopicFrame(index, onClick = { onNav(Topic(topic.topicId)) }) {
+                                    TopicCard(
+                                        info = topic, onClickImage = { onNav(ImagePreview(it)) })
+                                }
+                            }
+                        },
+                        TabInfo(text = "回复") {
+                            LoadingLazyColumn(lazyPagingItems = userCommentFlow) { comment, index ->
+                                CommentFrame(index) {
+                                    Column(
+                                        modifier = Modifier.clickable {
+                                            onNav(Topic(comment.topicId))
+                                        }) {
+                                        HtmlText(
+                                            comment.content,
+                                            onClickImage = { onNav(ImagePreview(it)) },
+                                            onClickLink = { url ->
+                                                context.onClickLink(url, onNav = onNav)
+                                            })
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Row(
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            // 标题加粗
+                                            Text(comment.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                            Spacer(Modifier.width(8.dp))
+                                            SimpleDateTime(comment.createDateTime)
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        TabInfo(text = "收藏") {
+                            LoadingLazyColumn(lazyPagingItems = userFavorFlow) { topic, index ->
+                                TopicFrame(index, onClick = { onNav(Topic(topic.topicId)) }) {
+                                    TopicCard(info = topic, onClickImage = { onNav(ImagePreview(it)) })
+                                }
+                            }
+                        },
                     )
                 )
             }
@@ -235,16 +282,11 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
                             isFollowed = !isFollowed
                             loadingFollow = false
                         }
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isFollowed)
-                            MaterialTheme.colorScheme.secondaryContainer
-                        else
-                            MaterialTheme.colorScheme.primary,
-                        contentColor = if (isFollowed)
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        else
-                            MaterialTheme.colorScheme.onPrimary
+                    }, colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isFollowed) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.primary,
+                        contentColor = if (isFollowed) MaterialTheme.colorScheme.onSecondaryContainer
+                        else MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     if (loadingFollow) {
@@ -295,18 +337,14 @@ private fun GameAccountInfo(
         modifier = Modifier.clickable(onClick = {
             // 点击卡片其他部分跳转到游戏数据页
             onNav(Route.GameData(userDetail.uid))
-        }),
-        colors = CardDefaults.cardColors(
+        }), colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
-        ),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outline
+        ), border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp, color = MaterialTheme.colorScheme.outline
         )
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.End
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.End
         ) {
             Text(
                 text = "游戏数据", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -314,18 +352,14 @@ private fun GameAccountInfo(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Row(
-                horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = userDetail.gameNickName, // 占位符
-                    fontSize = 14.sp, fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = "Lv.${userDetail.gameCommanderLevel}", // 占位符
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.primary
-                )
-            }
+            Text(
+                text = userDetail.gameNickName, // 占位符
+                fontSize = 14.sp, fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = "Lv.${userDetail.gameCommanderLevel}", // 占位符
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.primary
+            )
 
             Text(
                 text = "UID:${userDetail.gameUid}",
@@ -344,52 +378,4 @@ private fun GameAccountInfo(
  */
 private fun getUserLink(userId: Int): String {
     return "https://gf2-bbs.exiliumgf.com/user?id=$userId"
-}
-
-/**
- * 用户发布主题列表
- */
-@Composable
-private fun UserTopicList(viewModel: UserCenterViewModel, onNav: (Route) -> Unit) {
-    val userTopicFlow = viewModel.userTopic.collectAsLazyPagingItems()
-
-    LoadingLazyColumn(lazyPagingItems = userTopicFlow) { topic, index ->
-        TopicFrame(index, onClick = { onNav(Route.Topic(topic.topicId)) }) {
-            TopicCard(
-                info = topic,
-                onClickImage = { onNav(Route.ImagePreview(it)) })
-        }
-    }
-}
-
-@Composable
-private fun UserComment(viewModel: UserCenterViewModel, onNav: (Route) -> Unit) {
-    val userCommentFlow = viewModel.userComment.collectAsLazyPagingItems()
-    val context = LocalContext.current
-
-    LoadingLazyColumn(lazyPagingItems = userCommentFlow) { comment, index ->
-        CommentFrame(index) {
-            Column(
-                modifier = Modifier
-                    .clickable {
-                        onNav(Route.Topic(comment.topicId))
-                    }) {
-                HtmlText(comment.content, onClickImage = { onNav(Route.ImagePreview(it)) }, onClickLink = { url ->
-                    context.onClickLink(url, onNav)
-                })
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    // 标题加粗
-                    Text(comment.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(8.dp))
-                    SimpleDateTime(comment.createDateTime)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun UserFavor(viewModel: UserCenterViewModel, onNav: (Route) -> Unit) {
-    TodoComp("用户的收藏")
 }

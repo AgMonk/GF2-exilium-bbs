@@ -11,6 +11,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.paging.source.UserCommentPagingSource
+import kot.gin.gf2exiliumbbs.paging.source.UserFavorPagingSource
 import kot.gin.gf2exiliumbbs.paging.source.UserTopicPagingSource
 import kot.gin.retrofit.parameter.user.UserDetailForm
 import kot.gin.retrofit.response.user.UserDetail
@@ -45,6 +46,9 @@ class UserCenterViewModel(val userId: Int) : ViewModel() {
     // 用户发布评论
     val userComment = Pager(pagingConfig) { UserCommentPagingSource(userId) }.flow.cachedIn(viewModelScope)
 
+    // 用户收藏主题
+    val userFavor = Pager(pagingConfig) { UserFavorPagingSource(userId) }.flow.cachedIn(viewModelScope)
+
     init {
         dLog("UserCenterViewModel 初始化, userId=$userId")
         loadUserDetail()
@@ -67,13 +71,6 @@ class UserCenterViewModel(val userId: Int) : ViewModel() {
                 loading.postValue(false)
             }
         }
-    }
-
-    /**
-     * 刷新用户信息
-     */
-    fun refresh() {
-        loadUserDetail()
     }
 
     companion object {
