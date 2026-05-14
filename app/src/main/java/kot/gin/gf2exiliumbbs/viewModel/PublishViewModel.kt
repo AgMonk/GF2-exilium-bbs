@@ -19,65 +19,62 @@ import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.publish.CommentForm
 import kot.gin.retrofit.response.publish.UploadSignature
 import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_FORMATTER
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.ZonedDateTime
 
 /**
- * 发布
- * @property content 表单变量：正文
+ * 发布 ViewModel
+ * 负责处理发布主题、回复评论、图片上传等功能
+ *
+ * @property tag 日志标签
+ * @property loading 发布操作的加载状态
+ * @property uploadTasks 图片上传任务列表
+ * @property publishCategoryDataSource 发布分类数据源
+ * @property uploadSignature 上传签名缓存
  */
 class PublishViewModel : ViewModel() {
     val tag = PublishViewModel::class.simpleName
+
     val content = MutableLiveData<String>()
-
     val loading = MutableLiveData(false)
-
-    // 图片上传独立的loading状态（保留以兼容旧代码）
-    val uploading = MutableLiveData(false)
-
-    // 图片上传任务列表
-    val uploadTasks = MutableLiveData<List<ImageUploadTask>>(listOf())
-
+    val uploadTasks = MutableStateFlow<List<ImageUploadTask>>(listOf())
     val publishCategoryDataSource = PublishCategoryDataSource(viewModelScope)
-
-    // 上传签名缓存
     private var uploadSignature: UploadSignature? = null
-
-    // 标记是否正在处理队列
-    private var isProcessingQueue = false
+    private fun api() = Repo.get().publishApi
 
     init {
-        // 观察上传任务列表，当没有正在上传的任务，且有队列任务时，执行第一个队列任务
-        uploadTasks.observeForever { tasks ->
-            if (!tasks.any { it.status == UploadStatus.UPLOADING }) {
-                val task = tasks.firstOrNull { it.status == UploadStatus.QUEUED } ?: return@observeForever
-
-                //todo 执行上传
-
+        // 持续监控上传任务列表，自动处理队列
+        viewModelScope.launch {
+            uploadTasks.collect { tasks ->
+                // 如果不存在正在上传的任务，且有排队中的任务
+                if (!tasks.any { it.status == UploadStatus.UPLOADING }) {
+                    val queuedIndex = tasks.indexOfFirst { it.status == UploadStatus.QUEUED }
+                    if (queuedIndex != -1) {
+                        dLog("发现排队任务，开始上传: ${tasks[queuedIndex].displayName}", tag)
+                        executeUploadTask(queuedIndex)
+                    }
+                }
             }
         }
     }
 
 
-    // 临时目录路径常量
-    companion object {
-        const val TEMP_DIR_NAME = "image_upload_temp"
-
-        fun getTempDir(): File = File(App.INSTANCE.cacheDir, TEMP_DIR_NAME).also { it.mkdirs() }
-    }
-
-    private fun api() = Repo.get().publishApi
-
-    suspend fun commentReply(topicId: Int, commentId: Int = 0, commentSubId: Int = 0) {
+    /**
+     * 发表评论
+     * @param topicId 主题ID
+     * @param commentId 评论ID
+     * @param commentSubId 子评论ID
+     */
+    suspend fun commentReply(content: String, topicId: Int, commentId: Int = 0, commentSubId: Int = 0) {
         if (loading.value == true) {
             toast("正在发布中, 请勿重复操作")
             return
         }
         try {
             loading.postValue(true)
-            val content = content.value?.takeIf { it.isNotEmpty() } ?: throw GF2Exception(-401, "正文不能为空")
             dLog("正在发布回复, topicId: $topicId, commentId: $commentId, commentSubId: $commentSubId")
             api().commentReply(CommentForm(topicId, content, commentId, commentSubId)).awaitSuspend()
             toast("回复成功", tag)
@@ -93,84 +90,32 @@ class PublishViewModel : ViewModel() {
     }
 
     /**
-     * 检查上传签名是否有效（不存在或已过期）
-     */
-    private fun isSignatureExpired(): Boolean {
-        val signature = uploadSignature ?: return true
-        // 检查签名是否过期（提前2分钟刷新以避免边界问题）
-        return signature.expireDateTime.isBefore(ZonedDateTime.now().plusMinutes(2))
-    }
-
-    /**
      * 获取有效的上传签名，如果签名不存在或已过期则重新请求
      */
     private suspend fun getValidSignature(): UploadSignature {
-        if (isSignatureExpired()) {
-            dLog("上传签名已过期或不存在，重新请求签名", tag)
-            val signature = (api().uploadSignature().awaitSuspend() ?: throw GF2Exception(-1, "获取上传签名失败"))
-            dLog("获取到新的上传签名，过期时间: ${DEFAULT_DATE_TIME_FORMATTER.format(signature.expireDateTime)}", tag)
-            uploadSignature = signature
-        }
-        return uploadSignature!!
-    }
-
-    /**
-     * 添加图片到上传队列
-     * @param imageFile 要上传的图片文件
-     */
-    fun addImageToQueue(imageFile: File) {
-        val task = ImageUploadTask(file = imageFile)
-        val currentList = uploadTasks.value?.toMutableList() ?: mutableListOf()
-        currentList.add(task)
-        uploadTasks.postValue(currentList)
-        dLog("添加图片到上传队列: ${imageFile.name}", tag)
-
-        // 触发队列处理
-        processUploadQueue()
-    }
-
-    /**
-     * 批量添加图片到上传队列
-     * @param imageFiles 要上传的图片文件列表
-     */
-    fun addImagesToQueue(imageFiles: List<File>) {
-        for (file in imageFiles) {
-            addImageToQueue(file)
-        }
-    }
-
-    /**
-     * 处理上传队列
-     */
-    private fun processUploadQueue() {
-        if (isProcessingQueue) {
-            return
+        val signature = uploadSignature
+        if (signature != null && signature.expireDateTime.isBefore(ZonedDateTime.now().plusMinutes(2))) {
+            return signature
         }
 
-        viewModelScope.launch {
-            isProcessingQueue = true
-
-            while (true) {
-                // 执行上传
-                executeUploadTask(uploadTasks.value?.find { it.status == UploadStatus.QUEUED } ?: break)
-            }
-
-            isProcessingQueue = false
-            dLog("上传队列处理完成", tag)
-        }
+        dLog("上传签名已过期或不存在，重新请求签名", tag)
+        val newSignature = (api().uploadSignature().awaitSuspend() ?: throw GF2Exception(-1, "获取上传签名失败"))
+        dLog("获取到新的上传签名，过期时间: ${DEFAULT_DATE_TIME_FORMATTER.format(newSignature.expireDateTime)}", tag)
+        uploadSignature = newSignature
+        return newSignature
     }
 
     /**
      * 执行单个上传任务
      */
-    private suspend fun executeUploadTask(task: ImageUploadTask) {
+    private suspend fun executeUploadTask(index: Int) {
+        val task = uploadTasks.value.getOrNull(index) ?: return
         try {
-            // 更新状态为上传中
-            task.status = UploadStatus.UPLOADING
-            updateUploadTasksList()
-            uploading.postValue(true)
 
-            dLog("开始上传图片: ${task.file.name}, 大小: ${task.file.length() / 1024} KB", tag)
+            // 更新状态为上传中
+            updateTask(index) { task -> task.copy(status = UploadStatus.UPLOADING) }
+
+            dLog("开始上传图片: ${task.file.name}, 大小: ${task.fileSizeKB} KB", tag)
 
             // 获取有效的上传签名
             val signature = getValidSignature()
@@ -182,32 +127,40 @@ class PublishViewModel : ViewModel() {
             // 上传成功后，根据API注释构造图片URL
             // 格式: https://community-cdn.exiliumgf.com/prod/文件名
             val imageUrl = "${signature.cdnHost}/prod/${task.file.name}"
-            task.imageUrl = imageUrl
-            task.status = UploadStatus.SUCCESS
-
             toast("图片上传成功: ${task.displayName}", tag)
-
+            //  更新状态为已完成, 写入图片URL
+            updateTask(index) { task ->
+                task.copy(status = UploadStatus.SUCCESS, imageUrl = imageUrl)
+            }
         } catch (e: Exception) {
             dLog("图片上传失败: ${task.file.name}, 错误: ${e.message}", tag)
-            task.status = UploadStatus.FAILED
-            task.errorMessage = if (e is GF2Exception) {
+            val errorMessage = if (e is GF2Exception) {
                 "${e.code} - ${e.message}"
             } else {
                 e.message ?: "未知错误"
             }
-            toast("图片上传失败: ${task.displayName} - ${task.errorMessage}", tag)
-        } finally {
-            uploading.postValue(false)
-            updateUploadTasksList()
+
+            //  更新状态为失败, 写入错误信息
+            updateTask(index) { task ->
+                task.copy(status = UploadStatus.FAILED, errorMessage = errorMessage)
+            }
+            toast("图片上传失败: ${task.displayName} - $errorMessage", tag)
         }
     }
 
     /**
-     * 更新上传任务列表（触发LiveData更新）
+     * 更新指定任务的属性
      */
-    private fun updateUploadTasksList() {
-        val currentList = uploadTasks.value?.toList() ?: listOf()
-        uploadTasks.postValue(currentList)
+    private fun updateTask(index: Int, handler: (ImageUploadTask) -> ImageUploadTask) {
+        uploadTasks.update { list ->
+            list.mapIndexed { i, task ->
+                if (i == index) {
+                    handler(task)
+                } else {
+                    task
+                }
+            }
+        }
     }
 
     /**
@@ -215,16 +168,19 @@ class PublishViewModel : ViewModel() {
      * @param index 任务索引
      */
     fun removeUploadTask(index: Int) {
-        val currentList = uploadTasks.value?.toMutableList() ?: return
-        if (index >= 0 && index < currentList.size) {
-            val task = currentList[index]
-            // 只允许移除未上传或失败的任务
-            if (task.status == UploadStatus.QUEUED || task.status == UploadStatus.FAILED) {
-                currentList.removeAt(index)
-                uploadTasks.postValue(currentList)
-                dLog("移除上传任务: ${task.displayName}", tag)
+        uploadTasks.update { currentList ->
+            if (index >= 0 && index < currentList.size) {
+                val task = currentList[index]
+                // 只允许移除未上传或失败的任务
+                if (task.status == UploadStatus.QUEUED || task.status == UploadStatus.FAILED) {
+                    dLog("移除上传任务: ${task.displayName}", tag)
+                    currentList - task
+                } else {
+                    toast("无法移除正在上传或已成功上传的任务", tag)
+                    currentList
+                }
             } else {
-                toast("无法移除正在上传或已成功上传的任务", tag)
+                currentList
             }
         }
     }
@@ -234,17 +190,7 @@ class PublishViewModel : ViewModel() {
      * @param index 任务索引
      */
     fun retryFailedTask(index: Int) {
-        val currentList = uploadTasks.value?.toMutableList() ?: return
-        if (index >= 0 && index < currentList.size) {
-            val task = currentList[index]
-            if (task.status == UploadStatus.FAILED) {
-                task.status = UploadStatus.QUEUED
-                task.errorMessage = null
-                uploadTasks.postValue(currentList)
-                dLog("重试上传任务: ${task.displayName}", tag)
-                processUploadQueue()
-            }
-        }
+        //todo 更新状态为排队中
     }
 
     /**
@@ -284,18 +230,8 @@ class PublishViewModel : ViewModel() {
                 }
             }
             if (copiedFiles.isNotEmpty()) {
-                val tasks = copiedFiles.map {
-                    ImageUploadTask(it)
-                }
-                val currentList = uploadTasks.value?.toMutableList() ?: mutableListOf()
-                currentList.addAll(tasks)
-                uploadTasks.postValue(currentList)
+                uploadTasks.update { list -> list + copiedFiles.map { file -> ImageUploadTask(file) } }
                 dLog("已添加${copiedFiles.size}张图片到上传任务列表", tag)
-
-                viewModelScope.launch {
-                    delay(500)
-                    processUploadQueue()
-                }
             }
         } catch (e: Exception) {
             dLog("处理图片选择失败: ${e.message}", tag)
@@ -305,4 +241,10 @@ class PublishViewModel : ViewModel() {
 //        }
     }
 
+    // 临时目录路径常量
+    companion object {
+        const val TEMP_DIR_NAME = "image_upload_temp"
+
+        fun getTempDir(): File = File(App.INSTANCE.cacheDir, TEMP_DIR_NAME).also { it.mkdirs() }
+    }
 }

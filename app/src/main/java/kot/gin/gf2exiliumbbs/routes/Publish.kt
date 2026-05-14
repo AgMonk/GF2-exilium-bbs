@@ -3,6 +3,7 @@ package kot.gin.gf2exiliumbbs.routes
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
@@ -32,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,11 +51,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.EmojiPickerDialog
@@ -64,6 +67,26 @@ import kot.gin.gf2exiliumbbs.viewModel.PublishViewModel
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kotlinx.coroutines.launch
 
+/**
+ * 在当前光标位置插入文本
+ */
+fun TextFieldValue.insert(insertText: String): TextFieldValue {
+
+    val start = selection.start
+    val end = selection.end
+    // 在光标位置插入文本
+    val before = text.substring(0, start)
+    val after = text.substring(end)
+    val newText = "$before$insertText$after"
+
+    // 更新文本和光标位置（光标移到插入内容之后）
+    val newCursorPos = start + insertText.length
+    return TextFieldValue(
+        text = newText,
+        selection = TextRange(newCursorPos)
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Unit) {
@@ -73,7 +96,6 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     // 发布主题的版面
     val category = publishCategories.firstOrNull { it.id == route.categoryId }
     // 正文
-    val content by viewModel.content.observeAsState("")
     val focusRequester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     var emojiPickerVisible by remember { mutableStateOf(false) }
@@ -81,15 +103,19 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
 
     val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
 
+    // 上传列表弹窗状态
+    var uploadListVisible by remember { mutableStateOf(false) }
+    val uploadTasks by viewModel.uploadTasks.collectAsStateWithLifecycle()
+
     // 图片选择器
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetMultipleContents(),
-        onResult = { uris -> viewModel.selectAndCopyImages(uris) }
+        onResult = { uris ->
+            viewModel.selectAndCopyImages(uris)
+            uploadListVisible = true
+        }
     )
 
-    // 上传列表弹窗状态
-    var uploadListVisible by remember { mutableStateOf(false) }
-    val uploadTasks by viewModel.uploadTasks.observeAsState(listOf())
 
     // 页面加载时自动获取焦点
     LaunchedEffect(Unit) {
@@ -114,13 +140,14 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                             PublishType.TOPIC_NEW -> toastDev("发布主题: ${category?.name}")
                             PublishType.TOPIC_UPDATE -> toastDev("修改主题")
                             PublishType.COMMENT_NEW -> {
-                                viewModel.commentReply(route.topicId!!)
+                                viewModel.commentReply(textFieldValue.text, route.topicId!!)
                                 refreshViewModel.triggerRefresh(route.type)
                                 onBack()
                             }
 
                             PublishType.COMMENT_SUB -> {
                                 viewModel.commentReply(
+                                    textFieldValue.text,
                                     route.topicId!!,
                                     route.commentId!!,
                                     route.commentSubId ?: 0
@@ -136,7 +163,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 }
             })
     }, bottomBar = {
-        BottomAppBar() {
+        BottomAppBar {
             // 图片选择按钮
             IconButton(onClick = {
                 // 不能使用 image/* 否则无法获取文件原文件名
@@ -147,7 +174,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
 
             // 上传列表按钮
             IconButton(onClick = { uploadListVisible = true }) {
-                Icon(Icons.Filled.List, contentDescription = "上传列表")
+                Icon(Icons.Filled.Image, contentDescription = "上传列表")
             }
 
             // 表情包按钮
@@ -167,7 +194,6 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 value = textFieldValue,
                 onValueChange = { newValue ->
                     textFieldValue = newValue
-                    viewModel.content.postValue(newValue.text)
                 },
                 label = { Text("正文") },
                 modifier = Modifier
@@ -183,23 +209,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             onDismiss = { emojiPickerVisible = false },
             onEmojiSelected = { emojiUrl ->
                 // 在光标当前位置插入表情HTML标签
-                val emojiHtml = "<img class='emoji' src='$emojiUrl' />"
-                val selection = textFieldValue.selection
-                val start = selection.start
-                val end = selection.end
-
-                // 在光标位置插入表情
-                val before = textFieldValue.text.substring(0, start)
-                val after = textFieldValue.text.substring(end)
-                val newText = "$before$emojiHtml$after"
-
-                // 更新文本和光标位置（光标移到插入内容之后）
-                val newCursorPos = start + emojiHtml.length
-                textFieldValue = TextFieldValue(
-                    text = newText,
-                    selection = TextRange(newCursorPos)
-                )
-                viewModel.content.postValue(newText)
+                textFieldValue = textFieldValue.insert("<img class='emoji' src='$emojiUrl' />")
             }
         )
     }
@@ -210,7 +220,11 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             tasks = uploadTasks,
             onDismiss = { uploadListVisible = false },
             onRetry = { index -> viewModel.retryFailedTask(index) },
-            onRemove = { index -> viewModel.removeUploadTask(index) }
+            onRemove = { index -> viewModel.removeUploadTask(index) },
+            onInsertImage = { imageUrl ->
+                // 在光标当前位置插入图片HTML标签
+                textFieldValue = textFieldValue.insert("<img src='$imageUrl' />")
+            }
         )
     }
 }
@@ -223,7 +237,8 @@ fun UploadListDialog(
     tasks: List<ImageUploadTask>,
     onDismiss: () -> Unit,
     onRetry: (Int) -> Unit,
-    onRemove: (Int) -> Unit
+    onRemove: (Int) -> Unit,
+    onInsertImage: (String) -> Unit = {}
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -248,7 +263,8 @@ fun UploadListDialog(
                         UploadTaskItem(
                             task = task,
                             onRetry = { onRetry(index) },
-                            onRemove = { onRemove(index) }
+                            onRemove = { onRemove(index) },
+                            onClick = { task.imageUrl?.let { onInsertImage(it) } }
                         )
                     }
                 }
@@ -269,20 +285,37 @@ fun UploadListDialog(
 fun UploadTaskItem(
     task: ImageUploadTask,
     onRetry: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    onClick: (() -> Unit)? = null
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
+            .then(if (onClick != null && task.status == UploadStatus.SUCCESS) Modifier.clickable { onClick() } else Modifier)
     ) {
         Row(
             modifier = Modifier
                 .padding(12.dp)
                 .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // 左侧图片缩略图
+            Box(
+                modifier = Modifier
+                    .size(60.dp)
+            ) {
+                AsyncImage(
+                    model = task.file,
+                    contentDescription = "图片缩略图",
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            // 右侧信息区域
             Column(modifier = Modifier.weight(1f)) {
                 // 文件名
                 Text(
@@ -303,12 +336,12 @@ fun UploadTaskItem(
                                 Icons.Filled.Refresh,
                                 contentDescription = "排队中",
                                 modifier = Modifier.size(16.dp),
-                                tint = Color.Gray
+                                tint = colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "排队中",
-                                color = Color.Gray
+                                color = colorScheme.onSurfaceVariant
                             )
                         }
 
@@ -320,7 +353,7 @@ fun UploadTaskItem(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "上传中...",
-                                color = Color.Blue
+                                color = colorScheme.primary
                             )
                         }
 
@@ -329,12 +362,12 @@ fun UploadTaskItem(
                                 Icons.Filled.CheckCircle,
                                 contentDescription = "已上传",
                                 modifier = Modifier.size(16.dp),
-                                tint = Color.Green
+                                tint = colorScheme.primary
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "已上传",
-                                color = Color.Green
+                                color = colorScheme.primary
                             )
                         }
 
@@ -343,12 +376,12 @@ fun UploadTaskItem(
                                 Icons.Filled.Error,
                                 contentDescription = "上传失败",
                                 modifier = Modifier.size(16.dp),
-                                tint = Color.Red
+                                tint = colorScheme.error
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "失败",
-                                color = Color.Red
+                                color = colorScheme.error
                             )
                         }
                     }
@@ -358,7 +391,7 @@ fun UploadTaskItem(
                     // 文件大小
                     Text(
                         text = "${task.fileSizeKB} KB",
-                        color = Color.Gray
+                        color = colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -367,7 +400,7 @@ fun UploadTaskItem(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = task.errorMessage ?: "",
-                        color = Color.Red,
+                        color = colorScheme.error,
                         maxLines = 2
                     )
                 }
@@ -380,7 +413,7 @@ fun UploadTaskItem(
                         Icon(
                             Icons.Filled.Refresh,
                             contentDescription = "重试",
-                            tint = Color.Blue
+                            tint = colorScheme.primary
                         )
                     }
                 }
@@ -390,7 +423,7 @@ fun UploadTaskItem(
                         Icon(
                             Icons.Filled.Close,
                             contentDescription = "移除",
-                            tint = Color.Gray
+                            tint = colorScheme.onSurfaceVariant
                         )
                     }
                 }
