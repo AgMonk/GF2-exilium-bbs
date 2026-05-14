@@ -16,14 +16,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,7 +57,6 @@ import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
-import kot.gin.gf2exiliumbbs.composable.TodoComp
 import kot.gin.gf2exiliumbbs.datasource.DataSourceBox
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.routes.Route
@@ -60,6 +64,7 @@ import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
 import kot.gin.gf2exiliumbbs.viewModel.home.CommunityViewModel
 import kot.gin.retrofit.response.index.BannerInfo
 import kot.gin.retrofit.response.index.TopicCategory
+import kot.gin.retrofit.response.strategy.StrategyGroup
 import kot.gin.retrofit.response.user.UserRecommend
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -77,7 +82,7 @@ fun Community(onNav: (Route) -> Unit) {
                 TabInfo("版面", R.drawable.ic_dashboard_24) { CategoryList(onNav = onNav) },
                 TabInfo("话题", R.drawable.ic_grid_3x3_24) { HotTheme(onNav = onNav) },
                 TabInfo("推荐", iconVector = Icons.Filled.Person) { UserRecommend(onNav = onNav) },
-                TabInfo("攻略", R.drawable.ic_recommend_24) { StrategyList(onNav = onNav) },
+                TabInfo("攻略", R.drawable.ic_recommend_24) { StrategyGroups(onNav = onNav) },
             ),
         )
     }
@@ -253,10 +258,7 @@ fun UserRecommend(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
  * 推荐用户卡片
  */
 @Composable
-private fun UserRecommendCard(
-    user: UserRecommend,
-    onNav: (Route) -> Unit
-) {
+private fun UserRecommendCard(user: UserRecommend, onNav: (Route) -> Unit) {
     var isFollowed by remember { mutableStateOf(user.isFollow) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -335,10 +337,97 @@ private fun UserRecommendCard(
 }
 
 /**
- * 攻略列表
+ * 攻略分组
+ * - 查询攻略分组, 使用请求: [kot.gin.retrofit.api.StrategyApi.strategyList]
+ * - 使用 [CommunityViewModel] 管理数据源
+ * - 创建卡片来显示攻略分组[kot.gin.retrofit.response.strategy.StrategyGroup]
+ * - 卡片内显示分组名称和子组列表[kot.gin.retrofit.response.strategy.SubStrategy]，点击分组名称切换子组列表的显示状态，
+ * - 子组以列表显示其名称，点击子组名跳转到路由: 攻略主题列表
+ * - 使用纵向瀑布流来显示攻略分组卡片, 每列2个
  */
 @Composable
-fun StrategyList(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
-    TodoComp("攻略列表")
+private fun StrategyGroups(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
+    val viewModel: CommunityViewModel = viewModel()
+
+    DataSourceBox(viewModel.strategyGroupDataSource) { groups ->
+        LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Fixed(2),
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalItemSpacing = 6.dp
+        ) {
+            items(groups.size) { index ->
+                StrategyGroupCard(
+                    group = groups[index],
+                    onNav = onNav
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 攻略分组卡片
+ */
+@Composable
+private fun StrategyGroupCard(group: StrategyGroup, onNav: (Route) -> Unit) {
+    var isExpanded by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp)
+        ) {
+            // 分组名称 - 点击切换展开状态
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isExpanded = !isExpanded }
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = group.name,
+                    fontSize = 20.sp
+                )
+                Icon(
+                    imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = if (isExpanded) "收起" else "展开",
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            // 子组列表 - 展开时显示
+            if (isExpanded && group.subStrategy.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    group.subStrategy.forEach { subStrategy ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onNav(Route.StrategyTopic(subStrategy.id))
+                                }
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "• ${subStrategy.name}",
+                                fontSize = 18.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
