@@ -171,19 +171,21 @@ class LaunchViewModel : ViewModel() {
      * 清空图片上传临时目录
      */
     private fun clearImageUploadTempDir() {
-        try {
-            addLog("检查图片上传临时目录...")
-            val tempDir = PublishViewModel.getTempDir()
-            if (tempDir.exists()) {
-                val fileCount = tempDir.walkTopDown().count { it.isFile }
-                tempDir.deleteRecursively()
-                addLog("已清空图片上传临时目录，删除 $fileCount 个文件")
-            } else {
-                addLog("图片上传临时目录不存在，无需清理")
+        viewModelScope.launch {
+            try {
+                addLog("检查图片上传临时目录...")
+                val tempDir = PublishViewModel.getTempDir()
+                if (tempDir.exists()) {
+                    val fileCount = tempDir.walkTopDown().count { it.isFile }
+                    tempDir.deleteRecursively()
+                    addLog("已清空图片上传临时目录，删除 $fileCount 个文件")
+                } else {
+                    addLog("图片上传临时目录不存在，无需清理")
+                }
+            } catch (e: Exception) {
+                addLog("清空图片上传临时目录失败: ${e.message}")
+                dLog("清空图片上传临时目录失败: ${e.message}", tag)
             }
-        } catch (e: Exception) {
-            addLog("清空图片上传临时目录失败: ${e.message}")
-            dLog("清空图片上传临时目录失败: ${e.message}", tag)
         }
     }
 
@@ -191,44 +193,46 @@ class LaunchViewModel : ViewModel() {
      * 预加载图片到缓存
      */
     private suspend fun preloadImages() {
-        try {
-            addLog("开始预加载图片缓存...")
+        viewModelScope.launch {
+            try {
+                addLog("开始预加载图片缓存...")
 
-            // 在这里添加需要预加载的图片URL列表
-            val imageUrls = listOf(
-                // 情报
-                "https://community.cdn.sunborngame.com/prod/item/Item_Icon_Stamina.png",
-            )
+                // 在这里添加需要预加载的图片URL列表
+                val imageUrls = listOf(
+                    // 情报
+                    "https://community.cdn.sunborngame.com/prod/item/Item_Icon_Stamina.png",
+                )
 
-            if (imageUrls.isEmpty()) {
-                addLog("没有需要预加载的图片...")
-                return
-            }
-
-            val imageLoader = SingletonImageLoader.get(App.INSTANCE)
-            var successCount = 0
-            var failCount = 0
-
-            for (url in imageUrls) {
-                try {
-                    val request = ImageRequest.Builder(App.INSTANCE)
-                        .data(url)
-                        .build()
-
-                    // 执行请求以触发缓存
-                    imageLoader.execute(request)
-                    successCount++
-                    dLog("图片预加载成功: $url", tag)
-                } catch (e: Exception) {
-                    failCount++
-                    dLog("图片预加载失败: $url, 错误: ${e.message}", tag)
+                if (imageUrls.isEmpty()) {
+                    addLog("没有需要预加载的图片...")
+                    return@launch
                 }
-            }
 
-            addLog("图片预加载完成, 成功: $successCount, 失败: $failCount")
-        } catch (e: Exception) {
-            addLog("图片预加载异常: ${e.message}")
-            e.printStackTrace()
+                val imageLoader = SingletonImageLoader.get(App.INSTANCE)
+                var successCount = 0
+                var failCount = 0
+
+                for (url in imageUrls) {
+                    try {
+                        val request = ImageRequest.Builder(App.INSTANCE)
+                            .data(url)
+                            .build()
+
+                        // 执行请求以触发缓存
+                        imageLoader.execute(request)
+                        successCount++
+                        dLog("图片预加载成功: $url", tag)
+                    } catch (e: Exception) {
+                        failCount++
+                        dLog("图片预加载失败: $url, 错误: ${e.message}", tag)
+                    }
+                }
+
+                addLog("图片预加载完成, 成功: $successCount, 失败: $failCount")
+            } catch (e: Exception) {
+                addLog("图片预加载异常: ${e.message}")
+                e.printStackTrace()
+            }
         }
     }
 }
