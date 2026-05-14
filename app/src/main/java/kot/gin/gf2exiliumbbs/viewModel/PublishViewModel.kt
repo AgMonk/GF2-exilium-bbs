@@ -1,8 +1,13 @@
 package kot.gin.gf2exiliumbbs.viewModel
 
+import android.database.Cursor
+import android.net.Uri
+import android.provider.MediaStore
+import androidx.core.database.getStringOrNull
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspends
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
@@ -14,6 +19,7 @@ import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.publish.CommentForm
 import kot.gin.retrofit.response.publish.UploadSignature
 import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_FORMATTER
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.ZonedDateTime
@@ -41,6 +47,26 @@ class PublishViewModel : ViewModel() {
 
     // 标记是否正在处理队列
     private var isProcessingQueue = false
+
+    init {
+        // 观察上传任务列表，当没有正在上传的任务，且有队列任务时，执行第一个队列任务
+        uploadTasks.observeForever { tasks ->
+            if (!tasks.any { it.status == UploadStatus.UPLOADING }) {
+                val task = tasks.firstOrNull { it.status == UploadStatus.QUEUED } ?: return@observeForever
+
+                //todo 执行上传
+
+            }
+        }
+    }
+
+
+    // 临时目录路径常量
+    companion object {
+        const val TEMP_DIR_NAME = "image_upload_temp"
+
+        fun getTempDir(): File = File(App.INSTANCE.cacheDir, TEMP_DIR_NAME).also { it.mkdirs() }
+    }
 
     private fun api() = Repo.get().publishApi
 
@@ -125,12 +151,8 @@ class PublishViewModel : ViewModel() {
             isProcessingQueue = true
 
             while (true) {
-                // 找到第一个排队中的任务
-                val task = uploadTasks.value?.find { it.status == UploadStatus.QUEUED }
-                    ?: break
-
                 // 执行上传
-                executeUploadTask(task)
+                executeUploadTask(uploadTasks.value?.find { it.status == UploadStatus.QUEUED } ?: break)
             }
 
             isProcessingQueue = false
@@ -155,7 +177,7 @@ class PublishViewModel : ViewModel() {
 
             // 使用API提供的便捷方法构造请求并执行上传
             dLog("执行上传请求到: ${signature.host}", tag)
-            api().upload(task.file, signature).awaitSuspends()
+            api().upload(signature.host, signature.buildBody(task.file)).awaitSuspends()
 
             // 上传成功后，根据API注释构造图片URL
             // 格式: https://community-cdn.exiliumgf.com/prod/文件名
@@ -163,7 +185,6 @@ class PublishViewModel : ViewModel() {
             task.imageUrl = imageUrl
             task.status = UploadStatus.SUCCESS
 
-            dLog("图片上传成功: $imageUrl", tag)
             toast("图片上传成功: ${task.displayName}", tag)
 
         } catch (e: Exception) {
@@ -225,4 +246,63 @@ class PublishViewModel : ViewModel() {
             }
         }
     }
+
+    /**
+     * 选择图片并复制到临时目录，然后添加到上传任务列表
+     * @param uris 选中的图片URI列表
+     */
+    fun selectAndCopyImages(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+//        viewModelScope.launch {
+        try {
+            val copiedFiles = mutableListOf<File>()
+
+            for (uri in uris) {
+                try {
+                    val contentResolver = App.INSTANCE.contentResolver
+                    fun Cursor.readStringOrNull(column: String) = this.getStringOrNull(this.getColumnIndex(column))
+                    val cursor = contentResolver.query(uri, null, null, null, null)?.also { it.moveToFirst() }!!
+                    // 获取真实文件名
+                    val originalName = cursor.readStringOrNull(MediaStore.MediaColumns.DISPLAY_NAME)!!
+                    val ext = originalName.substringAfterLast(".").lowercase()
+                    // 非图片文件则跳过
+                    if (!listOf("jpg", "jpeg", "png", "gif", "webp").contains(ext)) continue
+
+                    val timestamp = System.currentTimeMillis()
+                    val tempFileName = "$timestamp/$originalName"
+                    val tempFile = File(getTempDir(), tempFileName)
+
+                    // 复制文件
+                    tempFile.parentFile?.mkdirs()
+                    contentResolver.openInputStream(uri)?.buffered()?.copyTo(tempFile.outputStream())
+
+                    copiedFiles.add(tempFile)
+                    dLog("图片已复制到临时目录: ${tempFile.absolutePath}, 原始文件名: $originalName", tag)
+                } catch (e: Exception) {
+                    dLog("复制图片失败: ${e.message}", tag)
+                    e.printStackTrace()
+                }
+            }
+            if (copiedFiles.isNotEmpty()) {
+                val tasks = copiedFiles.map {
+                    ImageUploadTask(it)
+                }
+                val currentList = uploadTasks.value?.toMutableList() ?: mutableListOf()
+                currentList.addAll(tasks)
+                uploadTasks.postValue(currentList)
+                dLog("已添加${copiedFiles.size}张图片到上传任务列表", tag)
+
+                viewModelScope.launch {
+                    delay(500)
+                    processUploadQueue()
+                }
+            }
+        } catch (e: Exception) {
+            dLog("处理图片选择失败: ${e.message}", tag)
+            toast("处理图片失败: ${e.message}", tag)
+            e.printStackTrace()
+        }
+//        }
+    }
+
 }

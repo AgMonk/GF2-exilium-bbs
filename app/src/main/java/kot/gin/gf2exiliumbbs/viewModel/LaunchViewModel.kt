@@ -51,6 +51,7 @@ class LaunchViewModel : ViewModel() {
         loading.postValue(true)
         addLog("APP正在启动...")
         viewModelScope.launch {
+            clearImageUploadTempDir()
             tokenCheck()
             releaseCheck()
             emojiUpdate()
@@ -163,6 +164,26 @@ class LaunchViewModel : ViewModel() {
                     e.printStackTrace()
                 }
             }
+        }
+    }
+
+    /**
+     * 清空图片上传临时目录
+     */
+    private fun clearImageUploadTempDir() {
+        try {
+            addLog("检查图片上传临时目录...")
+            val tempDir = PublishViewModel.getTempDir()
+            if (tempDir.exists()) {
+                val fileCount = tempDir.walkTopDown().count { it.isFile }
+                tempDir.deleteRecursively()
+                addLog("已清空图片上传临时目录，删除 $fileCount 个文件")
+            } else {
+                addLog("图片上传临时目录不存在，无需清理")
+            }
+        } catch (e: Exception) {
+            addLog("清空图片上传临时目录失败: ${e.message}")
+            dLog("清空图片上传临时目录失败: ${e.message}", tag)
         }
     }
 
