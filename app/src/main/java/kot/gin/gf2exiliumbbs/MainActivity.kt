@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
                 }
 
 //                 开发测试
-//                backStack.add(Route.Topic(57325))
+//                backStack.add(Route.Publish(PublishType.COMMENT_NEW, topicId = 127193))
 
                 // 测试特定路由
 //                onNav(Route.Login)
