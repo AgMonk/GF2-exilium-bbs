@@ -18,7 +18,7 @@ interface EmojiUsageHistoryDao {
     /**
      * 按使用次数降序查询前20个表情包
      */
-    @Query("SELECT * FROM EmojiUsageHistory ORDER BY usageCount DESC LIMIT 20")
+    @Query("SELECT * FROM EmojiUsageHistory ORDER BY usageCount DESC,lastUsedTime DESC LIMIT 20")
     fun getTop20ByUsageCount(): LiveData<List<EmojiUsageHistory>>
 
     /**
