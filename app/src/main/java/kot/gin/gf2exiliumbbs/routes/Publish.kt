@@ -4,11 +4,13 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -24,6 +28,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
@@ -51,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -60,6 +66,7 @@ import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.EmojiPickerDialog
+import kot.gin.gf2exiliumbbs.database.entity.FavoriteImage
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.viewModel.ImageUploadTask
@@ -106,6 +113,9 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     // 上传列表弹窗状态
     var uploadListVisible by remember { mutableStateOf(false) }
     val uploadTasks by viewModel.uploadTasks.collectAsStateWithLifecycle()
+
+    // 收藏图片弹窗状态
+    var favoriteImagesVisible by remember { mutableStateOf(false) }
 
     // 图片选择器
     val imagePickerLauncher = rememberLauncherForActivityResult(
@@ -181,6 +191,11 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             IconButton(onClick = { emojiPickerVisible = true }) {
                 Icon(Icons.Filled.EmojiEmotions, contentDescription = "表情")
             }
+
+            // 收藏图片按钮
+            IconButton(onClick = { favoriteImagesVisible = true }) {
+                Icon(Icons.Filled.Favorite, contentDescription = "收藏图片")
+            }
         }
     }
 
@@ -224,6 +239,23 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             onInsertImage = { imageUrl ->
                 // 在光标当前位置插入图片HTML标签
                 textFieldValue = textFieldValue.insert("<img src='$imageUrl' />")
+            }
+        )
+    }
+
+    // 收藏图片弹窗
+    if (favoriteImagesVisible) {
+        FavoriteImagePickerDialog(
+            viewModel = viewModel,
+            onDismiss = { favoriteImagesVisible = false },
+            onImageSelected = { imageUrl ->
+                // 在光标当前位置插入图片HTML标签
+                textFieldValue = textFieldValue.insert("<img src='$imageUrl' />")
+                // 记录使用次数
+                viewModel.useFavoriteImage(imageUrl)
+            },
+            onPreviewImage = { imageUrl ->
+                onNav(Route.ImagePreview(imageUrl))
             }
         )
     }
@@ -428,6 +460,92 @@ fun UploadTaskItem(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * 收藏图片选择弹窗
+ */
+@Composable
+fun FavoriteImagePickerDialog(
+    viewModel: PublishViewModel,
+    onDismiss: () -> Unit,
+    onImageSelected: (String) -> Unit,
+    onPreviewImage: (String) -> Unit
+) {
+    val favoriteImages by viewModel.favoriteImages.observeAsState(listOf())
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("收藏图片 (${favoriteImages.size})")
+        },
+        text = {
+            if (favoriteImages.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("暂无收藏图片")
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(favoriteImages.size) { index ->
+                        val favorite = favoriteImages[index]
+                        FavoriteImageItem(
+                            favorite = favorite,
+                            onClick = { onImageSelected(favorite.imageUrl) },
+                            onLongClick = { onPreviewImage(favorite.imageUrl) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("关闭")
+            }
+        }
+    )
+}
+
+/**
+ * 收藏图片项
+ */
+@Composable
+fun FavoriteImageItem(
+    favorite: FavoriteImage,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { onClick() },
+                        onLongPress = { onLongClick() }
+                    )
+                }
+        ) {
+            AsyncImage(
+                model = favorite.imageUrl,
+                contentDescription = "收藏图片",
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }

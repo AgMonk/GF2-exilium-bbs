@@ -10,6 +10,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -20,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,12 +32,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.utils.downloadManager
 import kot.gin.gf2exiliumbbs.utils.enqueue
+import kot.gin.gf2exiliumbbs.viewModel.PublishViewModel
 
 /**
  */
@@ -45,6 +50,11 @@ fun ImagePreview(route: Route.ImagePreview, onNav: (Route) -> Unit) {
     var scale by remember { mutableFloatStateOf(1f) }
     var dragOffsetX by remember { mutableFloatStateOf(0F) }
     var dragOffsetY by remember { mutableFloatStateOf(0F) }
+    val viewModel: PublishViewModel = viewModel()
+
+    // 从 LiveData 中观察收藏状态
+    val favoriteImages by viewModel.favoriteImages.observeAsState(listOf())
+    val isFavorited = favoriteImages.any { it.imageUrl == route.url }
 
 
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
@@ -76,6 +86,20 @@ fun ImagePreview(route: Route.ImagePreview, onNav: (Route) -> Unit) {
                 toast("下载已开始")
             }) {
                 Icon(Icons.Filled.Download, contentDescription = "下载原图")
+            }
+
+            // 收藏/取消收藏按钮
+            IconButton(onClick = {
+                if (isFavorited) {
+                    viewModel.removeFavoriteImage(route.url)
+                } else {
+                    viewModel.addFavoriteImage(route.url)
+                }
+            }) {
+                Icon(
+                    if (isFavorited) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription = if (isFavorited) "取消收藏" else "收藏"
+                )
             }
         })
     }) { innerPadding ->

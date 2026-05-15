@@ -4,6 +4,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.core.database.getStringOrNull
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +13,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspends
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.gf2exiliumbbs.database.entity.FavoriteImage
 import kot.gin.gf2exiliumbbs.datasource.PublishCategoryDataSource
 import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.network.Repo
@@ -44,6 +46,66 @@ class PublishViewModel : ViewModel() {
     val publishCategoryDataSource = PublishCategoryDataSource(viewModelScope)
     private var uploadSignature: UploadSignature? = null
     private fun api() = Repo.get().publishApi
+
+    /**
+     * 所有收藏图片列表（按使用次数降序、最后使用时间降序）
+     */
+    val favoriteImages: LiveData<List<FavoriteImage>> by lazy {
+        App.INSTANCE.database.favoriteImageDao().listAllByUsage()
+    }
+
+    /**
+     * 添加或更新收藏图片
+     */
+    fun addFavoriteImage(imageUrl: String) {
+        viewModelScope.launch {
+            try {
+                val dao = App.INSTANCE.database.favoriteImageDao()
+                val existing = dao.findByImageUrl(imageUrl)
+                if (existing != null) {
+                    // 如果已存在，更新使用次数和时间
+                    dao.updateUsage(imageUrl, System.currentTimeMillis())
+                } else {
+                    // 否则新增
+                    dao.addOrUpdate(FavoriteImage(imageUrl, 1, System.currentTimeMillis()))
+                }
+                toast("已收藏图片", tag)
+            } catch (e: Exception) {
+                dLog("收藏图片失败: ${e.message}", tag)
+                toast("收藏失败: ${e.message}", tag)
+            }
+        }
+    }
+
+    /**
+     * 取消收藏图片
+     */
+    fun removeFavoriteImage(imageUrl: String) {
+        viewModelScope.launch {
+            try {
+                val dao = App.INSTANCE.database.favoriteImageDao()
+                dao.delete(imageUrl)
+                toast("已取消收藏", tag)
+            } catch (e: Exception) {
+                dLog("取消收藏失败: ${e.message}", tag)
+                toast("取消收藏失败: ${e.message}", tag)
+            }
+        }
+    }
+
+    /**
+     * 使用收藏图片（增加使用次数）
+     */
+    fun useFavoriteImage(imageUrl: String) {
+        viewModelScope.launch {
+            try {
+                val dao = App.INSTANCE.database.favoriteImageDao()
+                dao.updateUsage(imageUrl, System.currentTimeMillis())
+            } catch (e: Exception) {
+                dLog("更新收藏图片使用记录失败: ${e.message}", tag)
+            }
+        }
+    }
 
     init {
         // 持续监控上传任务列表，自动处理队列
