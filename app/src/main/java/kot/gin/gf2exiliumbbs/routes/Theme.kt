@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kot.gin.gf2exiliumbbs.composable.TodoComp
 
+/**
+ * 话题详情
+ */
 @Composable
 fun ThemeRoute(route: Route.Theme, onNav: (Route) -> Unit) {
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
