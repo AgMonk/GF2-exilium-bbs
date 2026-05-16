@@ -20,4 +20,9 @@ class RefreshViewModel : ViewModel() {
         dLog("触发刷新操作 - 时间戳: $timestamp, ViewModel: ${hashCode()}")
         _refreshTrigger.value = type
     }
+
+    fun clearRefreshTrigger() {
+        dLog("清空刷新触发器 - ViewModel: ${hashCode()}")
+        _refreshTrigger.value = null
+    }
 }

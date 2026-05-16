@@ -115,6 +115,8 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             coroutineScope.launch { state.scrollToItem(0) }
             pagingItems?.refresh()
             dLog("刷新操作已执行", "TopicRoute")
+            // 清空刷新触发器，防止从其他页面返回时再次刷新
+            refreshViewModel.clearRefreshTrigger()
         }
     }
 
