@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Card
@@ -117,6 +118,10 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     // 收藏图片弹窗状态
     var favoriteImagesVisible by remember { mutableStateOf(false) }
 
+    // B站视频弹窗状态
+    var bilibiliVideoVisible by remember { mutableStateOf(false) }
+    var bilibiliBvid by remember { mutableStateOf("") }
+
     // 图片选择器
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetMultipleContents(),
@@ -196,6 +201,11 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             IconButton(onClick = { favoriteImagesVisible = true }) {
                 Icon(Icons.Filled.Favorite, contentDescription = "收藏图片")
             }
+
+            // 插入B站视频按钮
+            IconButton(onClick = { bilibiliVideoVisible = true }) {
+                Icon(Icons.Filled.VideoLibrary, contentDescription = "插入B站视频")
+            }
         }
     }
 
@@ -256,6 +266,29 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             },
             onPreviewImage = { imageUrl ->
                 onNav(Route.ImagePreview(imageUrl))
+            }
+        )
+    }
+
+    // B站视频插入弹窗
+    if (bilibiliVideoVisible) {
+        BilibiliVideoInputDialog(
+            bvid = bilibiliBvid,
+            onBvidChange = { bilibiliBvid = it },
+            onDismiss = {
+                bilibiliVideoVisible = false
+                bilibiliBvid = ""
+            },
+            onConfirm = {
+                val bvid = bilibiliBvid.trim()
+                if (bvid.isNotEmpty()) {
+                    // 在光标当前位置插入iframe标签
+                    val iframeHtml =
+                        "<iframe src=\"https://player.bilibili.com/player.html?page=1&high_quality=1&autoplay=0&bvid=$bvid\" allowfullscreen=\"\"/>"
+                    textFieldValue = textFieldValue.insert(iframeHtml)
+                    bilibiliVideoVisible = false
+                    bilibiliBvid = ""
+                }
             }
         )
     }
@@ -548,4 +581,52 @@ fun FavoriteImageItem(
             )
         }
     }
+}
+
+/**
+ * B站视频输入弹窗
+ */
+@Composable
+fun BilibiliVideoInputDialog(
+    bvid: String,
+    onBvidChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("插入B站视频")
+        },
+        text = {
+            Column {
+                Text(
+                    text = "请输入B站视频的BV号",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                TextField(
+                    value = bvid,
+                    onValueChange = onBvidChange,
+                    label = { Text("BV号") },
+                    placeholder = { Text("请输入BV号") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                enabled = bvid.trim().isNotEmpty()
+            ) {
+                Text("确定")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
+            }
+        }
+    )
 }
