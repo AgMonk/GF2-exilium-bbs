@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ContentCopy
@@ -46,6 +48,7 @@ import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.utils.copyText
 import kot.gin.gf2exiliumbbs.viewModel.GameDataViewModel
 import kot.gin.retrofit.response.game.GameData
+import kot.gin.retrofit.response.game.Hero
 
 /**
  * 游戏数据页
@@ -266,20 +269,80 @@ private fun BaseInfoTab(data: GameData) {
 }
 
 /**
- * 持有角色标签页（占位）
+ * 持有角色标签页
  */
 @Composable
 private fun HeroListTab(data: GameData) {
-    Column(
+    val heroes = data.heroList
+
+    if (heroes.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("暂无角色数据", fontSize = 16.sp)
+        }
+    } else {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(heroes.size) { index ->
+                HeroCard(hero = heroes[index])
+            }
+        }
+    }
+}
+
+/**
+ * 角色卡片组件
+ */
+@Composable
+private fun HeroCard(hero: Hero) {
+    // 按照 skin > showPic 优先级显示角色图片
+    val imageUrl = if (hero.skin.isNotEmpty()) hero.skin else hero.showPic
+
+    Card(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .fillMaxWidth()
+            .height(180.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
     ) {
-        Text("持有角色功能开发中", fontSize = 16.sp)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("共${data.heroList.size}个角色", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(modifier = Modifier.fillMaxSize()) {
+            // 角色图片
+            if (imageUrl.isNotEmpty()) {
+                coil3.compose.AsyncImage(
+                    model = imageUrl,
+                    contentDescription = hero.name,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            // 底部信息层叠显示
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    //                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // 角色等级
+                Text(
+                    text = "Lv.${hero.lv}",
+                    fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
     }
 }
 
