@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ContentCopy
@@ -36,11 +39,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
@@ -57,13 +63,13 @@ import kot.gin.retrofit.response.game.Hero
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameDataRoute(route: Route.GameData, onNav: (Route) -> Unit) {
-    val userId = route.userId ?: 0
-    val viewModel = viewModel { GameDataViewModel(userId) }
+    val context = LocalContext.current
+    val viewModel = viewModel { GameDataViewModel(route.userId ?: 0) }
     val gameData by viewModel.gameData.observeAsState()
     val loading by viewModel.loading.observeAsState(false)
-    val context = LocalContext.current
     val account by viewModel.account.observeAsState()
-    val isCurrentUser = userId == account?.uid || userId == 0
+    val userId = route.userId ?: account?.uid ?: 0
+    val isCurrentUser = userId == account?.uid
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -88,7 +94,7 @@ fun GameDataRoute(route: Route.GameData, onNav: (Route) -> Unit) {
                     MessageActionButton(onNav = onNav)
                     // 复制链接按钮
                     IconButton(onClick = {
-                        val link = "https://gf2-bbs.exiliumgf.com/m/otherData?id=${route.userId}"
+                        val link = "https://gf2-bbs.exiliumgf.com/m/otherData?id=$userId"
                         context.copyText(link, "链接已复制")
                     }) {
                         Icon(Icons.Filled.ContentCopy, contentDescription = "复制链接")
@@ -269,7 +275,8 @@ private fun AccountInfoCard(data: GameData, onNav: (Route) -> Unit) {
 private fun BaseInfoTab(data: GameData) {
     val baseInfo = data.baseInfo
 
-    //todo 额外添加一些统计信息
+    //计算活动的总完成率
+    val themeTotalCompleted = data.themeInfo.sumOf { it.completePercent }.toDouble() / data.themeInfo.size
 
     Column(
         modifier = Modifier
@@ -283,6 +290,7 @@ private fun BaseInfoTab(data: GameData) {
         InfoItem(label = "武器数量", value = "${baseInfo.weaponCount}个")
         InfoItem(label = "皮肤数量", value = "${baseInfo.skinCount}个")
         InfoItem(label = "成就数量", value = "${baseInfo.achievementCount}个")
+        InfoItem(label = "活动完成率", value = "%.2f".format(themeTotalCompleted) + "%")
     }
 }
 
@@ -365,36 +373,117 @@ private fun HeroCard(hero: Hero) {
 }
 
 /**
- * 战绩标签页（占位）
+ * 战绩标签页
  */
 @Composable
 private fun StageInfoTab(data: GameData) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text("战绩功能开发中", fontSize = 16.sp)
+    Column(modifier = Modifier.fillMaxSize()) {
+        val stages = data.stageInfo
+
+        LazyColumn(Modifier.padding(4.dp)) {
+            // 扩编
+            item {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
+                    val pic = stages.kuobianStage.showPic
+                    AsyncImage(
+                        model = pic,
+                        contentDescription = "扩编",
+                        modifier = Modifier.fillMaxWidth(),
+                        contentScale = ContentScale.FillWidth
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(12.dp)) {
+                        Text(stages.kuobianStage.name, color = Color.White, fontSize = 20.sp)
+                        Text(stages.kuobianStage.stageName, color = Color.White, fontSize = 20.sp)
+                    }
+                }
+            }
+            // 峰值推定
+            item {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
+                    val pic = stages.towerStage.showPic
+                    AsyncImage(
+                        model = pic,
+                        contentDescription = "峰值推定",
+                        modifier = Modifier.fillMaxWidth(),
+                        contentScale = ContentScale.FillWidth
+                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier.padding(12.dp)
+                    ) {
+                        Text("${stages.towerStage.completePercent}%", color = Color.White, fontSize = 20.sp)
+                        Text(stages.towerStage.name, color = Color.White, fontSize = 20.sp)
+                        Text(stages.towerStage.stageName, color = Color.White, fontSize = 20.sp)
+                    }
+                }
+            }
+            // 首领挑战-常规
+            item {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    val pic = stages.weekCommon.showPic
+                    AsyncImage(
+                        model = pic,
+                        contentDescription = "首领挑战-常规",
+                        modifier = Modifier.fillMaxWidth(),
+                        contentScale = ContentScale.FillWidth
+                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier.padding(12.dp)
+                    ) {
+                        Text(stages.weekCommon.name, color = Color.Black, fontSize = 20.sp)
+                        Text("第 ${stages.weekCommon.stageRank} 层", color = Color.Red, fontSize = 18.sp)
+                    }
+                }
+            }
+            // 首领挑战-歧路
+            items(stages.weekSpecial) { item ->
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    val pic = item.showPic
+                    AsyncImage(
+                        model = pic,
+                        contentDescription = "首领挑战-歧路",
+                        modifier = Modifier.fillMaxWidth(),
+                        contentScale = ContentScale.FillWidth
+                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier.padding(12.dp)
+                    ) {
+                        Text(item.name, color = Color.Black, fontSize = 20.sp)
+                        if (item.stageCode.isNotEmpty())
+                            Text("${item.stageCode} ${item.stageName}", color = Color.Red, fontSize = 18.sp)
+                        else
+                            Text("暂未参与", color = Color.Red, fontSize = 18.sp)
+                    }
+                }
+            }
+        }
     }
 }
 
 /**
- * 活动参与标签页（占位）
+ * 活动参与标签页
  */
 @Composable
 private fun ThemeEventTab(data: GameData) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text("活动参与功能开发中", fontSize = 16.sp)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("共${data.themeInfo.size}个活动", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val themeInfos = data.themeInfo.reversed()
+
+    LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.fillMaxSize()) {
+        items(themeInfos) { item ->
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                AsyncImage(
+                    model = item.showPic,
+                    contentDescription = "活动",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentScale = ContentScale.FillWidth
+                )
+                Text("已完成: ${item.completePercent}%", color = Color.Black, fontSize = 18.sp, modifier = Modifier.padding(4.dp))
+            }
+        }
     }
 }
 
