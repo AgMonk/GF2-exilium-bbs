@@ -65,12 +65,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun CommentCard(
-    info: CommentInfo,
-    topicId: Int,
-    parentCommentId: Int,
-    sub: Boolean = false,
-    onDeleted: () -> Unit,
-    onNav: (Route) -> Unit
+    info: CommentInfo, topicId: Int, parentCommentId: Int, sub: Boolean = false, onDeleted: () -> Unit, onNav: (Route) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -82,6 +77,7 @@ fun CommentCard(
     val account by accountViewModel.account.observeAsState()
     var dialogDeleteVisible by remember { mutableStateOf(false) }
     var dialogComplaintVisible by remember { mutableStateOf(false) }
+    var showFullCreateTime by remember { mutableStateOf(false) }
 
     Column {
         Row {
@@ -109,7 +105,13 @@ fun CommentCard(
                     }
                 }
                 // 创建时间
-                Text(DateTimeUtils.DEFAULT_DATE_TIME_FORMATTER.format(info.createDateTime))
+                Row(Modifier.clickable { showFullCreateTime = !showFullCreateTime }) {
+                    if (showFullCreateTime) {
+                        Text(DateTimeUtils.DEFAULT_DATE_TIME_FORMATTER.format(info.createDateTime))
+                    } else {
+                        SimpleDateTime(info.createDateTime)
+                    }
+                }
 //                Text(info.content)
                 HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) }, onClickLink = { url ->
                     context.onClickLink(url, onNav)
@@ -117,7 +119,7 @@ fun CommentCard(
 
 
                 // 楼中楼
-                if (info.replyNum > 0) Column(
+                if (info.commentReply.isNotEmpty()) Column(
                     Modifier
                         .padding(8.dp)
                         .border(
@@ -142,10 +144,17 @@ fun CommentCard(
                             }, onClickImage = {})
                         }
                     }
-                    if (info.replyNum > 2) Text(
-                        "点击查看全部 ${info.replyNum} 个回复",
-                        modifier = Modifier.padding(3.dp)
-                    )
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        // 最新回复时间
+                        SimpleDateTime(info.commentReply.maxBy { it.createDateTime }.createDateTime)
+                        if (info.replyNum > 2) Text("共计 ${info.replyNum} 个回复")
+                    }
                 }
             }
         }
@@ -171,10 +180,7 @@ fun CommentCard(
                 Row(Modifier.clickable {
                     onNav(
                         Route.Publish(
-                            PublishType.COMMENT_SUB,
-                            topicId = topicId,
-                            commentId = parentCommentId,
-                            commentSubId = info.commentId
+                            PublishType.COMMENT_SUB, topicId = topicId, commentId = parentCommentId, commentSubId = info.commentId
                         )
                     )
                 }) {
@@ -322,8 +328,7 @@ fun CommentCard(
                                                 }
                                             }
                                         }
-                                    }
-                            ) {
+                                    }) {
                                 Text(r.description, fontSize = 18.sp, modifier = Modifier.padding(16.dp))
                             }
                         }
