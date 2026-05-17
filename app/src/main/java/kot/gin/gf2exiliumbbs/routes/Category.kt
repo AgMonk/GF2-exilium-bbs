@@ -59,8 +59,6 @@ import kot.gin.gf2exiliumbbs.composable.ThumbnailImage
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.routes.Route.Topic
-import kot.gin.gf2exiliumbbs.ui.theme.blue
-import kot.gin.gf2exiliumbbs.ui.theme.green
 import kot.gin.gf2exiliumbbs.viewModel.CategoryViewModel
 import kot.gin.retrofit.enums.TopicSortType
 import kot.gin.retrofit.response.topic.TopicInfo
@@ -149,11 +147,11 @@ fun TopicFrame(
 ) {
     Box(
         modifier = Modifier
+            .fillMaxWidth()
             .background(
                 color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
                 else MaterialTheme.colorScheme.tertiaryContainer
             )
-            .fillMaxWidth()
             .padding(4.dp)
             .clickable { onClick() },
         content = content,
@@ -170,7 +168,7 @@ fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
             Text(info.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("回:${info.commentNum}")
             Spacer(Modifier.width(2.dp))
-            Text("赞:${info.likeNum}", color = if (info.isLike) green else Color.Unspecified)
+            Text("赞:${info.likeNum}", color = if (info.isLike) MaterialTheme.colorScheme.secondary else Color.Unspecified)
         }
         // 正文摘要
         if (info.content.isNotEmpty()) Text(
@@ -190,12 +188,12 @@ fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
                     )
 
 
-//                    SubcomposeAsyncImage(
-//                        model = url, contentDescription = "镇楼图", loading = {
-//                            LoadingSop(64.dp)
-//                        }, modifier = Modifier
-//                            .size(100.dp)
-//                            .clickable { onClickImage(url) })
+                    //                    SubcomposeAsyncImage(
+                    //                        model = url, contentDescription = "镇楼图", loading = {
+                    //                            LoadingSop(64.dp)
+                    //                        }, modifier = Modifier
+                    //                            .size(100.dp)
+                    //                            .clickable { onClickImage(url) })
                 }
             }
         }
@@ -203,7 +201,7 @@ fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
         // 参与的话题
         if (info.themeInfo.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                info.themeInfo.forEach { Text("#${it.name}", color = blue) }
+                info.themeInfo.forEach { Text("#${it.name}", color = MaterialTheme.colorScheme.tertiary) }
             }
         }
 

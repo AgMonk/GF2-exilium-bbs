@@ -43,8 +43,6 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.onClickLink
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.routes.Route
-import kot.gin.gf2exiliumbbs.ui.theme.orange
-import kot.gin.gf2exiliumbbs.ui.theme.red
 import kot.gin.gf2exiliumbbs.utils.CommentOps
 import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
@@ -88,7 +86,7 @@ fun CommentCard(
                 Avatar(size = 64.dp, avatar = info.userAvatar, frame = info.avatarFrame)
                 Text(info.ipLocation)
                 Text("Lv.${info.userLevel}", Modifier.padding(2.dp))
-                if (info.isAuthor) Text("[楼主]", color = red)
+                if (info.isAuthor) Text("[楼主]", color = MaterialTheme.colorScheme.error)
             }
             Column(modifier = Modifier.padding(4.dp)) {
                 Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -112,7 +110,7 @@ fun CommentCard(
                         SimpleDateTime(info.createDateTime)
                     }
                 }
-//                Text(info.content)
+                //                Text(info.content)
                 HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) }, onClickLink = { url ->
                     context.onClickLink(url, onNav)
                 })
@@ -138,7 +136,7 @@ fun CommentCard(
                         ) {
                             Avatar(size = 16.dp, avatar = it.userAvatar, frame = it.avatarFrame)
                             Text(": ")
-//                            Text(it.content)
+                            //                            Text(it.content)
                             HtmlText(it.content, onClickLink = { url ->
                                 context.onClickLink(url, onNav)
                             }, onClickImage = {})
@@ -311,7 +309,7 @@ fun CommentCard(
                             Box(
                                 Modifier
                                     .border(
-                                        width = 2.dp, color = orange, shape = RoundedCornerShape(4.dp)
+                                        width = 2.dp, color = MaterialTheme.colorScheme.error, shape = RoundedCornerShape(4.dp)
                                     )
                                     .clickable {
                                         scope.launch {

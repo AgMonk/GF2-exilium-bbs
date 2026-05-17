@@ -56,8 +56,6 @@ import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.composable.ThumbnailImage
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
-import kot.gin.gf2exiliumbbs.ui.theme.blue
-import kot.gin.gf2exiliumbbs.ui.theme.green
 import kot.gin.gf2exiliumbbs.viewModel.SearchViewModel
 import kot.gin.retrofit.response.search.TopicSearch
 import kot.gin.retrofit.response.search.UserInfoSearch
@@ -225,7 +223,7 @@ private fun SearchTopicCard(topic: TopicSearch, onClickImage: (String) -> Unit) 
             Text(topic.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("回:${topic.commentNum}")
             Spacer(Modifier.width(2.dp))
-            Text("赞:${topic.likeNum}", color = if (topic.isLike) green else Color.Unspecified)
+            Text("赞:${topic.likeNum}", color = if (topic.isLike) MaterialTheme.colorScheme.secondary else Color.Unspecified)
         }
         // 正文摘要
         if (topic.content.isNotEmpty()) Text(
@@ -254,7 +252,7 @@ private fun SearchTopicCard(topic: TopicSearch, onClickImage: (String) -> Unit) 
         // 参与的话题
         if (topic.themeInfo.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                topic.themeInfo.forEach { Text("#${it.name}", color = blue) }
+                topic.themeInfo.forEach { Text("#${it.name}", color = MaterialTheme.colorScheme.tertiary) }
             }
         }
 

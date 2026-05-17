@@ -75,7 +75,6 @@ import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.enums.PublishType
-import kot.gin.gf2exiliumbbs.ui.theme.blue
 import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.utils.TopicOps
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
@@ -217,7 +216,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                 if (info.updateDate != null) {
                     Text("修改: ${info.updateDate.toString()}")
                 }
-//                Text(info.content)
+                //                Text(info.content)
                 HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) }, onClickLink = { url ->
                     context.onClickLink(url, onNav)
                 })
@@ -227,7 +226,10 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
         if (info.themeInfo.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 info.themeInfo.forEach {
-                    Text("#${it.name}", color = blue, modifier = Modifier.clickable { onNav(Route.Theme(it.id)) })
+                    Text(
+                        "#${it.name}",
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.clickable { onNav(Route.Theme(it.id)) })
                 }
             }
         }
