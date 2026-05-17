@@ -11,7 +11,9 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.paging.source.UserCommentPagingSource
+import kot.gin.gf2exiliumbbs.paging.source.UserFansPagingSource
 import kot.gin.gf2exiliumbbs.paging.source.UserFavorPagingSource
+import kot.gin.gf2exiliumbbs.paging.source.UserFollowPagingSource
 import kot.gin.gf2exiliumbbs.paging.source.UserTopicPagingSource
 import kot.gin.retrofit.parameter.user.UserDetailForm
 import kot.gin.retrofit.response.user.UserDetail
@@ -28,7 +30,7 @@ class UserCenterViewModel(val userId: Int) : ViewModel() {
         pageSize = 10, // 每页加载10条数据
         prefetchDistance = 4, // 滑动到倒数第2条时预加载下一页
         enablePlaceholders = false, // 关闭占位（Compose 推荐关闭）
-        initialLoadSize = 10 // 首次加载数量
+        initialLoadSize = 20 // 首次加载数量
     )
 
     // 当前登录用户ID
@@ -49,6 +51,12 @@ class UserCenterViewModel(val userId: Int) : ViewModel() {
     // 用户收藏主题
     val userFavor = Pager(pagingConfig) { UserFavorPagingSource(userId) }.flow.cachedIn(viewModelScope)
 
+    // 用户粉丝列表
+    val userFans = Pager(pagingConfig) { UserFansPagingSource(userId) }.flow.cachedIn(viewModelScope)
+
+    // 用户关注列表
+    val userFollow = Pager(pagingConfig) { UserFollowPagingSource(userId) }.flow.cachedIn(viewModelScope)
+
     init {
         dLog("UserCenterViewModel 初始化, userId=$userId")
         loadUserDetail()
@@ -62,7 +70,7 @@ class UserCenterViewModel(val userId: Int) : ViewModel() {
         viewModelScope.launch {
             loading.postValue(true)
             try {
-                val result = Repo.anon().userApi.detail(UserDetailForm(userId)).awaitSuspend()
+                val result = Repo.get().userApi.detail(UserDetailForm(userId)).awaitSuspend()
                 userDetail.postValue(result?.user)
                 dLog("获取用户详情成功: userId=$userId")
             } catch (e: Exception) {

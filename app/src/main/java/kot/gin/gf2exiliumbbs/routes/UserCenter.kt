@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -45,11 +47,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.onClickLink
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
-import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
@@ -65,8 +67,12 @@ import kot.gin.gf2exiliumbbs.viewModel.UserCenterViewModel
 import kot.gin.retrofit.enums.ComplaintUserReason
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.response.user.UserDetail
+import kot.gin.retrofit.response.user.UserFollowed
 import kotlinx.coroutines.launch
 
+/**
+ * 用户中心
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
@@ -76,8 +82,12 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
     val userTopicFlow = viewModel.userTopic.collectAsLazyPagingItems()
     val userCommentFlow = viewModel.userComment.collectAsLazyPagingItems()
     val userFavorFlow = viewModel.userFavor.collectAsLazyPagingItems()
+    val userFansFlow = viewModel.userFans.collectAsLazyPagingItems()
+    val userFollowFlow = viewModel.userFollow.collectAsLazyPagingItems()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val account by viewModel.account.observeAsState()
+    val isSelf = account?.uid == userDetail?.uid
 
     // 举报对话框状态
     var dialogComplaintVisible by remember { mutableStateOf(false) }
@@ -86,7 +96,7 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
         modifier = Modifier.fillMaxSize(), topBar = {
             TopAppBar(title = { Text("用户中心") }, actions = {
                 // 举报按钮 - 仅在其他人的用户中心显示
-                if (userDetail != null && viewModel.account.value?.uid != userDetail?.uid) {
+                if (userDetail != null && !isSelf) {
                     IconButton(onClick = {
                         dialogComplaintVisible = true
                     }) {
@@ -99,6 +109,8 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                     userTopicFlow.refresh()
                     userCommentFlow.refresh()
                     userFavorFlow.refresh()
+                    userFansFlow.refresh()
+                    userFollowFlow.refresh()
                 }) {
                     Icon(Icons.Filled.Refresh, contentDescription = "刷新")
                 }
@@ -123,7 +135,8 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
 
                 // TabRowPager显示三个标签页
                 TabRowPager(
-                    modifier = Modifier.weight(1f), tabList = listOf(
+                    modifier = Modifier.weight(1f),
+                    tabList = listOfNotNull(
                         TabInfo(text = "主题") {
                             LoadingLazyColumn(lazyPagingItems = userTopicFlow) { topic, index ->
                                 TopicFrame(index, onClick = { onNav(Topic(topic.topicId)) }) {
@@ -147,8 +160,7 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                                             })
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Row(
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            modifier = Modifier.fillMaxWidth()
+                                            horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()
                                         ) {
                                             // 标题加粗
                                             Text(comment.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -159,15 +171,20 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                                 }
                             }
                         },
-                        TabInfo(text = "收藏") {
+                        if (userDetail?.showFavor == true || isSelf) TabInfo(text = "收藏") {
                             LoadingLazyColumn(lazyPagingItems = userFavorFlow) { topic, index ->
                                 TopicFrame(index, onClick = { onNav(Topic(topic.topicId)) }) {
                                     TopicCard(info = topic, onClickImage = { onNav(ImagePreview(it)) })
                                 }
                             }
-                        },
-                    )
-                )
+                        } else null,
+                        if (userDetail?.showFans == true || isSelf) TabInfo(text = "粉丝") {
+                            UserGridList(users = userFansFlow, onNav = onNav)
+                        } else null,
+                        if (userDetail?.showFollow == true || isSelf) TabInfo(text = "关注") {
+                            UserGridList(users = userFollowFlow, onNav = onNav)
+                        } else null,
+                    ))
             }
         }
 
@@ -181,9 +198,7 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                             Box(
                                 Modifier
                                     .border(
-                                        width = 2.dp,
-                                        color = MaterialTheme.colorScheme.error,
-                                        shape = RoundedCornerShape(4.dp)
+                                        width = 2.dp, color = MaterialTheme.colorScheme.error, shape = RoundedCornerShape(4.dp)
                                     )
                                     .clickable {
                                         scope.launch {
@@ -201,8 +216,7 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                                                 }
                                             }
                                         }
-                                    }
-                            ) {
+                                    }) {
                                 Text(reason.description, fontSize = 18.sp, modifier = Modifier.padding(16.dp))
                             }
                         }
@@ -348,12 +362,8 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
                 }
             }
             StatItem(label = "获赞", value = userDetail.likes)
-            StatItem(label = "粉丝", value = userDetail.fans.toString(), clickable = true, onClick = {
-                toastDev("粉丝列表")
-            })
-            StatItem(label = "关注", value = userDetail.follows.toString(), clickable = true, onClick = {
-                toastDev("关注列表")
-            })
+            StatItem(label = "粉丝", value = userDetail.fans.toString())
+            StatItem(label = "关注", value = userDetail.follows.toString())
         }
     }
 }
@@ -362,11 +372,9 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
  * 统计项组件
  */
 @Composable
-private fun StatItem(
-    label: String, value: String, clickable: Boolean = false, onClick: () -> Unit = {}
-) {
+private fun StatItem(label: String, value: String) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(enabled = clickable, onClick = onClick)
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = value, fontSize = 18.sp, fontWeight = FontWeight.Bold
@@ -385,7 +393,7 @@ private fun GameAccountInfo(
     userDetail: UserDetail, onNav: (Route) -> Unit
 ) {
     val context = LocalContext.current
-
+    if (userDetail.gameUid == 0) return
     Card(
         modifier = Modifier.clickable(onClick = {
             // 点击卡片其他部分跳转到游戏数据页
@@ -431,4 +439,93 @@ private fun GameAccountInfo(
  */
 private fun getUserLink(userId: Int): String {
     return "https://gf2-bbs.exiliumgf.com/user?id=$userId"
+}
+
+/**
+ * 用户网格列表组件 - 以3列网格显示用户头像和昵称
+ */
+@Composable
+private fun UserGridList(
+    users: androidx.paging.compose.LazyPagingItems<UserFollowed>, onNav: (Route) -> Unit
+) {
+    // 使用 LazyVerticalGrid 替代 LoadingLazyColumn
+    val loadState = users.loadState
+
+    when {
+        loadState.refresh is androidx.paging.LoadState.Loading && users.itemCount == 0 -> {
+            Box(
+                modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center
+            ) {
+                LoadingSop(size = 120.dp)
+            }
+        }
+
+        loadState.refresh is androidx.paging.LoadState.Error && users.itemCount == 0 -> {
+            Box(
+                modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("加载失败")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(onClick = { users.refresh() }) {
+                        Text("重试")
+                    }
+                }
+            }
+        }
+
+        else -> {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp)
+            ) {
+                items(
+                    count = users.itemCount, key = users.itemKey { it.id }) { index ->
+                    val user = users[index]
+                    if (user != null) {
+                        UserGridCard(user = user, onNav = onNav)
+                    }
+                }
+
+                // 加载更多指示器
+                if (loadState.append is androidx.paging.LoadState.Loading) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp), contentAlignment = Alignment.Center
+                        ) {
+                            LoadingSop(size = 40.dp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 用户网格卡片组件 - 显示用户头像和昵称
+ */
+@Composable
+private fun UserGridCard(
+    user: UserFollowed, onNav: (Route) -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clickable { onNav(Route.UserCenter(user.id)) }
+            .padding(8.dp)) {
+        Avatar(
+            size = 64.dp, avatar = user.avatar
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = user.nickName, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+        )
+    }
 }
