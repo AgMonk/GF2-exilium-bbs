@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +49,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.onClickLink
@@ -305,27 +307,32 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
                                 })
                             }
                         }
-
-                        Text(
-                            text = "Lv.${userDetail.level}", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary
-                        )
+                    }
+                    userDetail.vip.takeIf { it.isNotEmpty() }?.let {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ic_recommend_24), contentDescription = "个人认证")
+                            Text(text = "个人认证: $it", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
 
                     // 签名 - 点击跳转到个人资料（仅自己的用户中心）
-                    Text(text = userDetail.signature.takeIf { it.isNotEmpty() } ?: "这个人很神秘，什么都没有留下",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clickable(
-                            enabled = isCurrentUser, onClick = {
-                                if (isCurrentUser) {
-                                    onNav(Route.Profile)
-                                }
-                            }))
+                    userDetail.signature.takeIf { it.isNotEmpty() }?.let {
+                        Text(
+                            text = it,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.clickable(
+                                enabled = isCurrentUser, onClick = {
+                                    if (isCurrentUser) {
+                                        onNav(Route.Profile)
+                                    }
+                                })
+                        )
+                    }
 
-                    // IP属地
-                    Text(text = "IP属地: ${userDetail.ipLocation.takeIf { it.isNotEmpty() } ?: "未知"}",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (userDetail.authLock != 0) {
+                        Text(text = "此用户已被封禁", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                    }
                 }
 
                 // 游戏账号信息 - 点击跳转到游戏数据页
@@ -337,10 +344,19 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
 
         // 统计数据行：获赞数、粉丝数、关注数
         Row(
-            horizontalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.fillMaxWidth()
+            horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()
         ) {
-            // 关注按钮 - 仅在其他人的用户中心显示
-            if (!isCurrentUser) {
+            StatItem(label = "属地", value = userDetail.ipLocation)
+            StatItem(label = "等级", value = userDetail.level.toString())
+            StatItem(label = "获赞", value = userDetail.likes)
+            StatItem(label = "粉丝", value = userDetail.fans.toString())
+            StatItem(label = "关注", value = userDetail.follows.toString())
+        }
+        // 关注按钮 - 仅在其他人的用户中心显示
+        if (!isCurrentUser) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()
+            ) {
                 Button(
                     onClick = {
                         scope.launch {
@@ -360,11 +376,13 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
                         LoadingSop()
                     } else Text(if (isFollowed) "已关注" else "关注")
                 }
+
+                // todo 屏蔽按钮
+
             }
-            StatItem(label = "获赞", value = userDetail.likes)
-            StatItem(label = "粉丝", value = userDetail.fans.toString())
-            StatItem(label = "关注", value = userDetail.follows.toString())
         }
+
+
     }
 }
 
