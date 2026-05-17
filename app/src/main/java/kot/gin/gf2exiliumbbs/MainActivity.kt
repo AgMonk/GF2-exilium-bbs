@@ -31,7 +31,7 @@ import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.routes.AccountRoute
 import kot.gin.gf2exiliumbbs.routes.CategoryRoute
 import kot.gin.gf2exiliumbbs.routes.CommentRoute
-import kot.gin.gf2exiliumbbs.routes.GameData
+import kot.gin.gf2exiliumbbs.routes.GameDataRoute
 import kot.gin.gf2exiliumbbs.routes.HomeRoute
 import kot.gin.gf2exiliumbbs.routes.ImagePreview
 import kot.gin.gf2exiliumbbs.routes.LoginRoute
@@ -67,11 +67,14 @@ class MainActivity : ComponentActivity() {
                     if (backStack.lastOrNull() == route) backStack.removeLastOrNull()
                 }
 
-//                 开发测试
-//                backStack.add(Route.Publish(PublishType.COMMENT_NEW, topicId = 127193))
+                //                 开发测试
+                //                backStack.add(Route.Publish(PublishType.COMMENT_NEW, topicId = 127193))
+                //                backStack.add(Route.UserCenter(10909))
+                //                backStack.add(Route.UserCenter(11798))
+                backStack.add(Route.UserCenter(0))
 
                 // 测试特定路由
-//                onNav(Route.Login)
+                //                onNav(Route.Login)
                 val launchViewModel = viewModel<LaunchViewModel>()
                 val completed by launchViewModel.completed.observeAsState(false)
                 val loading by launchViewModel.loading.observeAsState(false)
@@ -111,7 +114,7 @@ class MainActivity : ComponentActivity() {
                         entry<Route.Category> { CategoryRoute(it, onNav = onNav) }
                         entry<Route.Theme> { ThemeRoute(it, onNav = onNav) }
                         entry<Route.ThemeCenter> { ThemeCenterRoute(it, onNav = onNav) }
-                        entry<Route.GameData> { GameData(it, onNav = onNav) }
+                        entry<Route.GameData> { GameDataRoute(it, onNav = onNav) }
                         entry<Route.Profile> { ProfileRoute(onNav = onNav) }
                         entry<Route.PrivacySettings> { PrivacySettingsRoute(onNav = onNav) }
                         entry<Route.Publish> { PublishRoute(it, onNav = onNav, onBack = { onBack(it) }) }
