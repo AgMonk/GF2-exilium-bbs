@@ -109,7 +109,7 @@ fun GameDataRoute(route: Route.GameData, onNav: (Route) -> Unit) {
                     val tabList = mutableListOf<TabInfo>()
 
                     if (userInfo.showBase) {
-                        tabList.add(TabInfo(text = "基础", iconVector = Icons.Filled.StackedBarChart) {
+                        tabList.add(TabInfo(text = "统计", iconVector = Icons.Filled.StackedBarChart) {
                             BaseInfoTab(data = data)
                         })
                     }

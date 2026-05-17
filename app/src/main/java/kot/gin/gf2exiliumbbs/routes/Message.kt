@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
+import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
@@ -52,7 +54,7 @@ import org.jsoup.Jsoup
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MessageRoute(onNav: (Route) -> Unit) {
-    val viewModel: MessageViewModel = viewModel()
+    val viewModel: MessageViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
     val unreadCount by viewModel.unreadCount.observeAsState()
     val loadingUnreadCount by viewModel.loadingUnreadCount.observeAsState(false)
     val commentUnreadNum = unreadCount?.commentUnreadNum ?: 0
@@ -109,7 +111,7 @@ fun MessageRoute(onNav: (Route) -> Unit) {
 
 @Composable
 private fun MessageTab(type: MessageType, onNav: (Route) -> Unit) {
-    val viewModel: MessageViewModel = viewModel()
+    val viewModel: MessageViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
 
     val msgItems = viewModel.getPagingFlow(type).collectAsLazyPagingItems()
 
