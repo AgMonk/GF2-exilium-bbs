@@ -68,6 +68,7 @@ import kot.gin.gf2exiliumbbs.utils.copyText
 import kot.gin.gf2exiliumbbs.viewModel.UserCenterViewModel
 import kot.gin.retrofit.enums.ComplaintUserReason
 import kot.gin.retrofit.exception.GF2Exception
+import kot.gin.retrofit.parameter.user.BlockUserForm
 import kot.gin.retrofit.response.user.UserDetail
 import kot.gin.retrofit.response.user.UserFollowed
 import kotlinx.coroutines.launch
@@ -242,6 +243,8 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
     val context = LocalContext.current
     var isFollowed by remember { mutableStateOf(userDetail.isFollow) }
     var loadingFollow by remember { mutableStateOf(false) }
+    var isBlocked by remember { mutableStateOf(userDetail.isBlock) }
+    var loadingBlock by remember { mutableStateOf(false) }
     var showNicknameMenu by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -377,7 +380,38 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
                     } else Text(if (isFollowed) "已关注" else "关注")
                 }
 
-                // todo 屏蔽按钮
+                // 屏蔽按钮
+                Button(
+                    onClick = {
+                        scope.launch {
+                            loadingBlock = true
+                            try {
+                                Repo.get().userApi.block(BlockUserForm(userDetail.uid)).awaitSuspend()
+                                isBlocked = !isBlocked
+                                toast(if (isBlocked) "已屏蔽,无法在社区首页各个版区看到对方发布的新帖" else "已取消屏蔽")
+                            } catch (e: Exception) {
+                                if (e is GF2Exception) {
+                                    toast("操作失败: ${e.code}, ${e.message}")
+                                } else {
+                                    dLog("屏蔽操作失败: ${e.message}")
+                                    e.printStackTrace()
+                                    toast("操作失败")
+                                }
+                            } finally {
+                                loadingBlock = false
+                            }
+                        }
+                    }, colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isBlocked) MaterialTheme.colorScheme.errorContainer
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = if (isBlocked) MaterialTheme.colorScheme.onErrorContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
+                    if (loadingBlock) {
+                        LoadingSop()
+                    } else Text(if (isBlocked) "已屏蔽" else "屏蔽")
+                }
 
             }
         }
