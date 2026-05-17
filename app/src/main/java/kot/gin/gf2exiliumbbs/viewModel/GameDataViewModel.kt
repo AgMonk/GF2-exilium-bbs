@@ -3,6 +3,7 @@ package kot.gin.gf2exiliumbbs.viewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.network.Repo
@@ -17,6 +18,8 @@ import kotlinx.coroutines.launch
  * @property loading 加载状态
  */
 class GameDataViewModel(val userId: Int) : ViewModel() {
+    // 当前登录用户ID
+    val account = App.INSTANCE.database.accountDao().findEnableLiveData()
 
     // 游戏数据
     val gameData = MutableLiveData<GameData>()

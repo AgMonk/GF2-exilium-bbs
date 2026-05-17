@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.PersonPin
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.StackedBarChart
 import androidx.compose.material.icons.filled.Stars
@@ -61,6 +62,8 @@ fun GameDataRoute(route: Route.GameData, onNav: (Route) -> Unit) {
     val gameData by viewModel.gameData.observeAsState()
     val loading by viewModel.loading.observeAsState(false)
     val context = LocalContext.current
+    val account by viewModel.account.observeAsState()
+    val isCurrentUser = userId == account?.uid || userId == 0
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -68,6 +71,20 @@ fun GameDataRoute(route: Route.GameData, onNav: (Route) -> Unit) {
             TopAppBar(
                 title = { Text("游戏数据") },
                 actions = {
+                    if (isCurrentUser) {
+                        // 跳转隐私修改
+                        IconButton(onClick = {
+                            onNav(Route.PrivacySettings)
+                        }) {
+                            Icon(Icons.Filled.PrivacyTip, contentDescription = "隐私设置")
+                        }
+                        // 跳转角色列表
+                        IconButton(onClick = {
+                            onNav(Route.HeroList)
+                        }) {
+                            Icon(Icons.Filled.PersonPin, contentDescription = "角色列表")
+                        }
+                    }
                     MessageActionButton(onNav = onNav)
                     // 复制链接按钮
                     IconButton(onClick = {
@@ -82,6 +99,7 @@ fun GameDataRoute(route: Route.GameData, onNav: (Route) -> Unit) {
                     }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "刷新")
                     }
+
                 }
             )
         }

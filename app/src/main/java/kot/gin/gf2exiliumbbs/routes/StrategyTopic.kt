@@ -12,7 +12,7 @@ import kot.gin.gf2exiliumbbs.composable.TodoComp
  * 攻略主题列表
  */
 @Composable
-fun StrategyTopic(route: Route.StrategyTopic, onNav: (Route) -> Unit) {
+fun StrategyTopicRoute(route: Route.StrategyTopic, onNav: (Route) -> Unit) {
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
             TodoComp("攻略主题列表: ${route.classifyId}")

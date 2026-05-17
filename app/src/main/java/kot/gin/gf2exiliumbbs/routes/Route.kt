@@ -110,6 +110,10 @@ sealed interface Route : NavKey {
     @Serializable
     data object PrivacySettings : Route
 
+
+    @Serializable
+    data object HeroList : Route
+
     companion object {
         /**
          * 从文本中尝试解析内部链接为[Route]对象，取第一个
