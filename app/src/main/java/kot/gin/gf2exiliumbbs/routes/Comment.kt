@@ -3,7 +3,7 @@ package kot.gin.gf2exiliumbbs.routes
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -40,7 +41,7 @@ fun CommentRoute(route: Route.Comment, onNav: (Route) -> Unit) {
     val pagingItems = viewModel.commentFlow.collectAsLazyPagingItems()
 
     // 界面数据
-    val state = rememberLazyListState()
+    val state = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val coroutineScope = rememberCoroutineScope()
     var deletedComments by remember { mutableStateOf(listOf<CommentInfo>()) }
 

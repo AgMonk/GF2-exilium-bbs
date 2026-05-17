@@ -10,12 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -29,7 +29,7 @@ import androidx.paging.compose.LazyPagingItems
 fun <T : Any> LoadingLazyColumn(
     modifier: Modifier = Modifier,
     lazyPagingItems: LazyPagingItems<T>?,
-    state: LazyListState = rememberLazyListState(),
+    state: LazyListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() },
     content: @Composable (data: T, index: Int) -> Unit
 ) {
     val loadState = lazyPagingItems?.loadState ?: return

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -749,10 +748,7 @@ private fun HistoryTabContent() {
     val scoreLogPagingItems = viewModel.scoreLogFlow.collectAsLazyPagingItems()
 
     // 使用 LazyColumn 显示积分历史
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        state = rememberLazyListState()
-    ) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(scoreLogPagingItems.itemCount) { index ->
             val scoreLog = scoreLogPagingItems[index]
             if (scoreLog != null) {
