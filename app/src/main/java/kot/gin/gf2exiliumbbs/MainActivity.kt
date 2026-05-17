@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                 //                backStack.add(Route.Publish(PublishType.COMMENT_NEW, topicId = 127193))
                 //                backStack.add(Route.UserCenter(10909))
                 //                backStack.add(Route.UserCenter(11798))
-                backStack.add(Route.UserCenter(0))
+                //                backStack.add(Route.UserCenter(0))
 
                 // 测试特定路由
                 //                onNav(Route.Login)
