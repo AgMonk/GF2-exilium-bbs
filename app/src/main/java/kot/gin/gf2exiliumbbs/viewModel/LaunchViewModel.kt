@@ -50,15 +50,18 @@ class LaunchViewModel : ViewModel() {
         }
         loading.postValue(true)
         addLog("APP正在启动...")
-        viewModelScope.launch {
-            clearImageUploadTempDir()
-            tokenCheck()
-            releaseCheck()
-            emojiUpdate()
-            preloadImages()
-            refreshCategoryList()
-            refreshPublishCategoryList()
 
+        // 非挂起任务
+        clearImageUploadTempDir()
+        preloadImages()
+        refreshCategoryList()
+        refreshPublishCategoryList()
+
+        // 挂起任务
+        viewModelScope.launch {
+            tokenCheck()
+            emojiUpdate()
+            releaseCheck()
 
             addLog("APP启动完成...")
             completed.postValue(true)
@@ -154,7 +157,7 @@ class LaunchViewModel : ViewModel() {
      */
     private suspend fun fetchAndUpdateReleases() {
         try {
-            val releases = kot.gin.gf2exiliumbbs.viewModel.ReleaseViewModel.fetchReleases()
+            val releases = ReleaseViewModel.fetchReleases()
             if (releases.isNullOrEmpty()) {
                 addLog("未获取到版本列表...")
                 return
@@ -263,7 +266,7 @@ class LaunchViewModel : ViewModel() {
     /**
      * 预加载图片到缓存
      */
-    private suspend fun preloadImages() {
+    private fun preloadImages() {
         viewModelScope.launch {
             try {
                 addLog("开始预加载图片缓存...")
