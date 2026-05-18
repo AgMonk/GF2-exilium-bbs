@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.viewModel
 
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
@@ -7,21 +8,28 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
+import kot.gin.gf2exiliumbbs.app.App
+import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
-import kot.gin.gf2exiliumbbs.datasource.CategoryDataSource
+import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
 import kot.gin.gf2exiliumbbs.datasource.PublishCategoryDataSource
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
+import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.paging.source.CategoryPagingSource
 import kot.gin.retrofit.enums.TopicSortType
+import kot.gin.retrofit.response.index.TopicCategory
 
-class CategoryViewModel(val categoryId: Int) : ViewModel() {
+class CategoryViewModel(val categoryId: Int = 0) : ViewModel() {
+    // 版面分类列表数据（用于显示所有版面分类）
+    val categoryList: LiveData<List<GF2TopicCategory>> = App.INSTANCE.database.gf2TopicCategoryDao().listLiveData()
+
     private val pagingConfig = PagingConfig(
         pageSize = 10, // 每页加载10条数据
         prefetchDistance = 4, // 滑动到倒数第2条时预加载下一页
         enablePlaceholders = false, // 关闭占位（Compose 推荐关闭）
         initialLoadSize = 10 // 首次加载数量
     )
-    val categoryDataSource = CategoryDataSource(viewModelScope)
     val publishCategoryDataSource = PublishCategoryDataSource(viewModelScope)
     val sortType = MutableLiveData<TopicSortType>()
 
@@ -32,5 +40,41 @@ class CategoryViewModel(val categoryId: Int) : ViewModel() {
 
     val categoryFlow = sortType.map { type ->
         Pager(pagingConfig) { CategoryPagingSource(categoryId, type) }.flow.cachedIn(viewModelScope)
+    }
+
+    /**
+     * 从网络获取版面分类列表
+     */
+    companion object {
+        suspend fun fetchCategories(): List<TopicCategory>? {
+            return Repo.anon().indexApi.categoryList().awaitSuspend()?.list
+        }
+
+        /**
+         * 从网络获取并更新数据库
+         */
+        suspend fun fetchFromNetworkAndUpdateDatabase() {
+            try {
+                val categories = fetchCategories()
+                if (categories.isNullOrEmpty()) {
+                    dLog("未获取到版面列表...")
+                    return
+                }
+
+                // 转换为实体
+                val entities = categories.map { GF2TopicCategory(it) }
+                val dao = App.INSTANCE.database.gf2TopicCategoryDao()
+
+                // 清空全表
+                dao.clearAll()
+                dLog("已清空版面数据库")
+
+                // 插入新数据
+                dao.insertOrUpdateAll(entities)
+                dLog("已插入 ${entities.size} 个版面分类到数据库")
+            } catch (e: Exception) {
+                toast("刷新版面失败: ${e.message}")
+            }
+        }
     }
 }

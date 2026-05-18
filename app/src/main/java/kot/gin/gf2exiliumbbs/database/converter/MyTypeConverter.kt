@@ -18,5 +18,14 @@ class MyTypeConverter {
         @JvmStatic
         fun longToZdt(time: Long?): ZonedDateTime? =
             time?.let { ZonedDateTime.ofInstant(Instant.ofEpochSecond(it), ZoneId.systemDefault()) }
+
+        @TypeConverter
+        @JvmStatic
+        fun intListToString(list: List<Int>?): String? = list?.joinToString(",")
+
+        @TypeConverter
+        @JvmStatic
+        fun stringToIntList(data: String?): List<Int> =
+            data?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
     }
 }

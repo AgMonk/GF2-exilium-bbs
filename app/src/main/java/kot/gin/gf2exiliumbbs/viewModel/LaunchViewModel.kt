@@ -56,6 +56,7 @@ class LaunchViewModel : ViewModel() {
             releaseCheck()
             emojiUpdate()
             preloadImages()
+            refreshCategoryList()
 
 
             addLog("APP启动完成...")
@@ -302,6 +303,16 @@ class LaunchViewModel : ViewModel() {
                 addLog("图片预加载异常: ${e.message}")
                 e.printStackTrace()
             }
+        }
+    }
+
+    /**
+     * 刷新版面分类数据
+     */
+    private fun refreshCategoryList() {
+        viewModelScope.launch {
+            addLog("开始刷新版面数据...")
+            CategoryViewModel.fetchFromNetworkAndUpdateDatabase()
         }
     }
 }

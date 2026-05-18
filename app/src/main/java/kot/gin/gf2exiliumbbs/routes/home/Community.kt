@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,13 +58,14 @@ import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
+import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
 import kot.gin.gf2exiliumbbs.datasource.DataSourceBox
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
+import kot.gin.gf2exiliumbbs.viewModel.CategoryViewModel
 import kot.gin.gf2exiliumbbs.viewModel.home.CommunityViewModel
 import kot.gin.retrofit.response.index.BannerInfo
-import kot.gin.retrofit.response.index.TopicCategory
 import kot.gin.retrofit.response.strategy.StrategyGroup
 import kot.gin.retrofit.response.user.UserRecommend
 import kotlinx.coroutines.delay
@@ -169,21 +171,20 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
  */
 @Composable
 fun CategoryList(onNav: (Route) -> Unit) {
-    val viewModel: CommunityViewModel = viewModel()
-    DataSourceBox(viewModel.categoryDataSource) { list ->
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            items(list.size) { Category(list[it], onNav = onNav) }
-        }
+    val viewModel: CategoryViewModel = viewModel { CategoryViewModel() }
+    val categories by viewModel.categoryList.observeAsState(listOf())
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier.padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        items(categories.size) { Category(categories[it], onNav = onNav) }
     }
 }
 
 @Composable
-private fun Category(item: TopicCategory, onNav: (Route) -> Unit) {
+private fun Category(item: GF2TopicCategory, onNav: (Route) -> Unit) {
     Card(onClick = { onNav(Route.Category(item.id)) }) {
         Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
