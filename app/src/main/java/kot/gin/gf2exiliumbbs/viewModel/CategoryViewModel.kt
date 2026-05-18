@@ -12,8 +12,8 @@ import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.gf2exiliumbbs.database.entity.GF2PublishCategory
 import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
-import kot.gin.gf2exiliumbbs.datasource.PublishCategoryDataSource
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.paging.source.CategoryPagingSource
@@ -24,13 +24,15 @@ class CategoryViewModel(val categoryId: Int = 0) : ViewModel() {
     // 版面分类列表数据（用于显示所有版面分类）
     val categoryList: LiveData<List<GF2TopicCategory>> = App.INSTANCE.database.gf2TopicCategoryDao().listLiveData()
 
+    // 可发布版面分类列表数据
+    val publishCategoryList: LiveData<List<GF2PublishCategory>> = App.INSTANCE.database.gf2PublishCategoryDao().listLiveData()
+
     private val pagingConfig = PagingConfig(
         pageSize = 10, // 每页加载10条数据
         prefetchDistance = 4, // 滑动到倒数第2条时预加载下一页
         enablePlaceholders = false, // 关闭占位（Compose 推荐关闭）
         initialLoadSize = 10 // 首次加载数量
     )
-    val publishCategoryDataSource = PublishCategoryDataSource(viewModelScope)
     val sortType = MutableLiveData<TopicSortType>()
 
     init {
@@ -51,7 +53,14 @@ class CategoryViewModel(val categoryId: Int = 0) : ViewModel() {
         }
 
         /**
-         * 从网络获取并更新数据库
+         * 从网络获取可发布版面列表
+         */
+        suspend fun fetchPublishCategories(): List<TopicCategory>? {
+            return Repo.anon().publishApi.publishCategory().awaitSuspend()?.list
+        }
+
+        /**
+         * 从网络获取并更新版面数据库
          */
         suspend fun fetchFromNetworkAndUpdateDatabase() {
             try {
@@ -74,6 +83,33 @@ class CategoryViewModel(val categoryId: Int = 0) : ViewModel() {
                 dLog("已插入 ${entities.size} 个版面分类到数据库")
             } catch (e: Exception) {
                 toast("刷新版面失败: ${e.message}")
+            }
+        }
+
+        /**
+         * 从网络获取并更新可发布版面数据库
+         */
+        suspend fun fetchPublishCategoriesFromNetworkAndUpdateDatabase() {
+            try {
+                val categories = fetchPublishCategories()
+                if (categories.isNullOrEmpty()) {
+                    dLog("未获取到可发布版面列表...")
+                    return
+                }
+
+                // 转换为实体
+                val entities = categories.map { GF2PublishCategory(it) }
+                val dao = App.INSTANCE.database.gf2PublishCategoryDao()
+
+                // 清空全表
+                dao.clearAll()
+                dLog("已清空可发布版面数据库")
+
+                // 插入新数据
+                dao.insertOrUpdateAll(entities)
+                dLog("已插入 ${entities.size} 个可发布版面到数据库")
+            } catch (e: Exception) {
+                toast("刷新可发布版面失败: ${e.message}")
             }
         }
     }

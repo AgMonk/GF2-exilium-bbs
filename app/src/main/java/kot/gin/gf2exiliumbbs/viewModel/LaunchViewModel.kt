@@ -57,6 +57,7 @@ class LaunchViewModel : ViewModel() {
             emojiUpdate()
             preloadImages()
             refreshCategoryList()
+            refreshPublishCategoryList()
 
 
             addLog("APP启动完成...")
@@ -313,6 +314,16 @@ class LaunchViewModel : ViewModel() {
         viewModelScope.launch {
             addLog("开始刷新版面数据...")
             CategoryViewModel.fetchFromNetworkAndUpdateDatabase()
+        }
+    }
+
+    /**
+     * 刷新可发布版面数据
+     */
+    private fun refreshPublishCategoryList() {
+        viewModelScope.launch {
+            addLog("开始刷新可发布版面数据...")
+            CategoryViewModel.fetchPublishCategoriesFromNetworkAndUpdateDatabase()
         }
     }
 }

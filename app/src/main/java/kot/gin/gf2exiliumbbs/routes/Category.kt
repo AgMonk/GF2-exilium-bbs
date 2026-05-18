@@ -71,7 +71,7 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
     // 主要数据
     val viewModel = viewModel<CategoryViewModel> { CategoryViewModel(route.categoryId) }
     val categories by viewModel.categoryList.observeAsState(listOf())
-    val publishCategories by viewModel.publishCategoryDataSource.also { it.firstQuery() }.data.observeAsState(listOf())
+    val publishCategories by viewModel.publishCategoryList.observeAsState(listOf())
     val flow by viewModel.categoryFlow.observeAsState()
     val pagingItems = flow?.collectAsLazyPagingItems()
 

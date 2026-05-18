@@ -14,7 +14,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspends
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.database.entity.FavoriteImage
-import kot.gin.gf2exiliumbbs.datasource.PublishCategoryDataSource
+import kot.gin.gf2exiliumbbs.database.entity.GF2PublishCategory
 import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.retrofit.exception.GF2Exception
@@ -34,7 +34,7 @@ import java.time.ZonedDateTime
  * @property tag 日志标签
  * @property loading 发布操作的加载状态
  * @property uploadTasks 图片上传任务列表
- * @property publishCategoryDataSource 发布分类数据源
+ * @property publishCategoryList 可发布版面分类列表
  * @property uploadSignature 上传签名缓存
  */
 class PublishViewModel : ViewModel() {
@@ -43,7 +43,7 @@ class PublishViewModel : ViewModel() {
     val content = MutableLiveData<String>()
     val loading = MutableLiveData(false)
     val uploadTasks = MutableStateFlow<List<ImageUploadTask>>(listOf())
-    val publishCategoryDataSource = PublishCategoryDataSource(viewModelScope)
+    val publishCategoryList: LiveData<List<GF2PublishCategory>> = App.INSTANCE.database.gf2PublishCategoryDao().listLiveData()
     private var uploadSignature: UploadSignature? = null
     private fun api() = Repo.get().publishApi
 

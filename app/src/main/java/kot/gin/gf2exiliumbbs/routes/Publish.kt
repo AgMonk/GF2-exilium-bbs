@@ -100,7 +100,7 @@ fun TextFieldValue.insert(insertText: String): TextFieldValue {
 fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Unit) {
     val viewModel = viewModel<PublishViewModel>()
 
-    val publishCategories by viewModel.publishCategoryDataSource.also { it.firstQuery() }.data.observeAsState(listOf())
+    val publishCategories by viewModel.publishCategoryList.observeAsState(listOf())
     // 发布主题的版面
     val category = publishCategories.firstOrNull { it.id == route.categoryId }
     // 正文
