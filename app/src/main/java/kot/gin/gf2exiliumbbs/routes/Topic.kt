@@ -1,12 +1,10 @@
 package kot.gin.gf2exiliumbbs.routes
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -74,6 +72,7 @@ import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
+import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.utils.TopicOps
@@ -169,14 +168,22 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             modifier = Modifier.padding(innerPadding), lazyPagingItems = pagingItems, state = state
         ) { info, index ->
             val (comment, detail) = info
-            if (detail != null) CommentFrame(index, {
-                DetailCard(detail, onNav = onNav)
-            })
-            if (comment != null && !deletedComments.contains(comment)) CommentFrame(index, {
-                CommentCard(comment, route.topicId, parentCommentId = comment.commentId, onNav = onNav, onDeleted = {
-                    deletedComments += comment
-                })
-            })
+            if (detail != null) {
+                ZebraBox(
+                    index, modifier = Modifier
+                        .fillMaxWidth(), content = { DetailCard(detail, onNav = onNav) }
+                )
+            }
+            if (comment != null && !deletedComments.contains(comment)) {
+                ZebraBox(
+                    index, modifier = Modifier
+                        .fillMaxWidth(), content = {
+                        CommentCard(comment, route.topicId, parentCommentId = comment.commentId, onNav = onNav, onDeleted = {
+                            deletedComments += comment
+                        })
+                    }
+                )
+            }
         }
     }
 }
@@ -435,21 +442,4 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
             }
         }
     }
-}
-
-
-@Composable
-fun CommentFrame(
-    index: Int, content: @Composable BoxScope.() -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .background(
-                color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
-                else MaterialTheme.colorScheme.tertiaryContainer
-            )
-            .fillMaxWidth()
-            .padding(4.dp),
-        content = content,
-    )
 }

@@ -1,6 +1,5 @@
 package kot.gin.gf2exiliumbbs.composable
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +76,7 @@ fun CommentCard(
     var dialogComplaintVisible by remember { mutableStateOf(false) }
     var showFullCreateTime by remember { mutableStateOf(false) }
 
-    Column {
+    Column(Modifier.padding(4.dp)) {
         Row {
             // 头像，IP，等级
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable {
@@ -121,25 +120,19 @@ fun CommentCard(
                     Modifier
                         .padding(8.dp)
                         .border(
-                            width = 2.dp, color = MaterialTheme.colorScheme.onError, shape = RoundedCornerShape(4.dp)
+                            width = 2.dp, color = MaterialTheme.colorScheme.inversePrimary, shape = RoundedCornerShape(4.dp)
                         )
                         .clickable { onNav(Route.Comment(topicId, info.commentId)) }) {
                     info.commentReply.subList(0, 2.coerceAtMost(info.commentReply.size)).forEachIndexed { index, it ->
-                        Row(
-                            modifier = Modifier
-                                .padding(3.dp)
-                                .background(
-                                    color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
-                                    else MaterialTheme.colorScheme.tertiaryContainer
-                                )
-
-                        ) {
-                            Avatar(size = 16.dp, avatar = it.userAvatar, frame = it.avatarFrame)
-                            Text(": ")
-                            //                            Text(it.content)
-                            HtmlText(it.content, onClickLink = { url ->
-                                context.onClickLink(url, onNav)
-                            }, onClickImage = {})
+                        ZebraBox(index) {
+                            Row(modifier = Modifier.padding(4.dp)) {
+                                Avatar(size = 16.dp, avatar = it.userAvatar, frame = it.avatarFrame)
+                                Text(": ")
+                                //                            Text(it.content)
+                                HtmlText(it.content, onClickLink = { url ->
+                                    context.onClickLink(url, onNav)
+                                }, onClickImage = {})
+                            }
                         }
                     }
                     Row(

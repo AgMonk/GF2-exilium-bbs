@@ -1,6 +1,5 @@
 package kot.gin.gf2exiliumbbs.routes.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +47,7 @@ import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
+import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.database.entity.EmojiGroupE
 import kot.gin.gf2exiliumbbs.database.entity.GF2AppRelease
 import kot.gin.gf2exiliumbbs.enums.ImageStrategy
@@ -320,8 +320,8 @@ private fun Release(onNav: (Route) -> Unit) {
     ) {
         items(releaseList.size) { index ->
             val info = releaseList[index]
-            Box(
-                modifier = Modifier
+            ZebraBox(
+                index, modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
                         if (info.url.isNotEmpty()) {
@@ -330,11 +330,7 @@ private fun Release(onNav: (Route) -> Unit) {
                         } else {
                             App.toast("该版本无APK可下载")
                         }
-                    }
-                    .background(
-                        color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
-                        else MaterialTheme.colorScheme.tertiaryContainer
-                    )) {
+                    }) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(info.tagName)
                     Text(info.body)

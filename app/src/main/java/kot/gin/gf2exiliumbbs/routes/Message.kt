@@ -1,7 +1,6 @@
 package kot.gin.gf2exiliumbbs.routes
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,6 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +43,7 @@ import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
+import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.viewModel.MessageViewModel
 import kot.gin.retrofit.enums.MessageType
 import kot.gin.retrofit.response.message.MessageInfo
@@ -129,13 +128,10 @@ private fun MessageTab(type: MessageType, onNav: (Route) -> Unit) {
 
 @Composable
 fun MessageCard(item: MessageInfo, index: Int, onNav: (Route) -> Unit, onRead: (Int) -> Unit) {
-    Box(
+    ZebraBox(
+        index,
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
-                else MaterialTheme.colorScheme.tertiaryContainer
-            )
             .clickable {
                 onRead(item.id)
                 // 按照优先级选择跳转目标

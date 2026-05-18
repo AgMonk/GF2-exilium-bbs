@@ -1,7 +1,9 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
@@ -22,6 +24,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
+import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.viewModel.ThemeViewModel
 import kotlinx.coroutines.launch
 
@@ -68,9 +71,13 @@ fun ThemeRoute(route: Route.Theme, onNav: (Route) -> Unit) {
                 lazyPagingItems = pagingItems,
                 state = state
             ) { topic, index ->
-                TopicFrame(index, onClick = { onNav(Route.Topic(topic.topicId)) }) {
-                    TopicCard(topic, onClickImage = { onNav(Route.ImagePreview(it)) })
-                }
+                ZebraBox(
+                    index, modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onNav(Route.Topic(topic.topicId))
+                        }, content = { TopicCard(topic, onClickImage = { onNav(Route.ImagePreview(it)) }) }
+                )
             }
         }
     }

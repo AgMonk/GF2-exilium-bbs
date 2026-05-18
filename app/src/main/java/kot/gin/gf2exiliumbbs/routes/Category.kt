@@ -1,11 +1,9 @@
 package kot.gin.gf2exiliumbbs.routes
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -56,6 +54,7 @@ import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
 import kot.gin.gf2exiliumbbs.composable.ThumbnailImage
+import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.routes.Route.Topic
@@ -130,39 +129,33 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
             modifier = Modifier.padding(innerPadding), lazyPagingItems = pagingItems, state = state
         ) { info, index ->
             val (topic, topped) = info
-            if (topic != null) TopicFrame(index, onClick = { openTopic(topic.topicId) }) {
-                TopicCard(topic, onClickImage = { onNav(Route.ImagePreview(it)) })
+            if (topic != null) {
+                ZebraBox(
+                    index, modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            openTopic(topic.topicId)
+                        }, content = { TopicCard(topic, onClickImage = { onNav(Route.ImagePreview(it)) }) }
+                )
             }
-            if (topped != null) TopicFrame(index, onClick = { openTopic(topped.topicId) }) {
-                ToppedCard(topped)
+            if (topped != null) {
+                ZebraBox(
+                    index, modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            openTopic(topped.topicId)
+                        }, content = { ToppedCard(topped) }
+                )
             }
         }
     }
 }
 
 @Composable
-fun TopicFrame(
-    index: Int, onClick: () -> Unit,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
-                else MaterialTheme.colorScheme.tertiaryContainer
-            )
-            .padding(4.dp)
-            .clickable { onClick() },
-        content = content,
-    )
-}
-
-@Composable
 fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
     val pictures = info.picList ?: listOf()
 
-    Column {
+    Column(Modifier.padding(4.dp)) {
         // 标题，赞回数
         Row {
             Text(info.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))

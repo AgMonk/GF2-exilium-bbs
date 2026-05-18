@@ -2,6 +2,7 @@ package kot.gin.gf2exiliumbbs.routes
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +29,7 @@ import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
 import kot.gin.gf2exiliumbbs.composable.RefreshActionButton
 import kot.gin.gf2exiliumbbs.composable.SearchActionButton
+import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.viewModel.CommentViewModel
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
@@ -79,18 +81,23 @@ fun CommentRoute(route: Route.Comment, onNav: (Route) -> Unit) {
         LoadingLazyColumn(
             modifier = Modifier.padding(innerPadding), lazyPagingItems = pagingItems, state = state
         ) { info, index ->
-            if (!deletedComments.contains(info)) CommentFrame(index, {
-                CommentCard(
-                    info = info,
-                    topicId = route.topicId,
-                    sub = true,
-                    parentCommentId = route.commentId,
-                    onNav = onNav,
-                    onDeleted = {
-                        deletedComments += info
+            if (!deletedComments.contains(info)) {
+                ZebraBox(
+                    index, modifier = Modifier
+                        .fillMaxWidth(), content = {
+                        CommentCard(
+                            info = info,
+                            topicId = route.topicId,
+                            sub = true,
+                            parentCommentId = route.commentId,
+                            onNav = onNav,
+                            onDeleted = {
+                                deletedComments += info
+                            }
+                        )
                     }
                 )
-            })
+            }
         }
     }
 }

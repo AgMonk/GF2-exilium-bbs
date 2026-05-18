@@ -60,6 +60,7 @@ import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
+import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.routes.Route.ImagePreview
 import kot.gin.gf2exiliumbbs.routes.Route.Topic
@@ -142,43 +143,58 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                     tabList = listOfNotNull(
                         TabInfo(text = "主题") {
                             LoadingLazyColumn(lazyPagingItems = userTopicFlow) { topic, index ->
-                                TopicFrame(index, onClick = { onNav(Topic(topic.topicId)) }) {
-                                    TopicCard(
-                                        info = topic, onClickImage = { onNav(ImagePreview(it)) })
-                                }
+                                ZebraBox(
+                                    index, modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onNav(Topic(topic.topicId))
+                                        }, content = {
+                                        TopicCard(
+                                            info = topic, onClickImage = { onNav(ImagePreview(it)) })
+                                    }
+                                )
                             }
                         },
                         TabInfo(text = "回复") {
                             LoadingLazyColumn(lazyPagingItems = userCommentFlow) { comment, index ->
-                                CommentFrame(index) {
-                                    Column(
-                                        modifier = Modifier.clickable {
-                                            onNav(Topic(comment.topicId))
-                                        }) {
-                                        HtmlText(
-                                            comment.content,
-                                            onClickImage = { onNav(ImagePreview(it)) },
-                                            onClickLink = { url ->
-                                                context.onClickLink(url, onNav = onNav)
-                                            })
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Row(
-                                            horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            // 标题加粗
-                                            Text(comment.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                            Spacer(Modifier.width(8.dp))
-                                            SimpleDateTime(comment.createDateTime)
+                                ZebraBox(
+                                    index, modifier = Modifier
+                                        .fillMaxWidth(),
+                                    content = {
+                                        Column(
+                                            modifier = Modifier.clickable {
+                                                onNav(Topic(comment.topicId))
+                                            }) {
+                                            HtmlText(
+                                                comment.content,
+                                                onClickImage = { onNav(ImagePreview(it)) },
+                                                onClickLink = { url ->
+                                                    context.onClickLink(url, onNav = onNav)
+                                                })
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Row(
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                // 标题加粗
+                                                Text(comment.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                                Spacer(Modifier.width(8.dp))
+                                                SimpleDateTime(comment.createDateTime)
+                                            }
                                         }
                                     }
-                                }
+                                )
                             }
                         },
                         if (userDetail?.showFavor == true || isSelf) TabInfo(text = "收藏") {
                             LoadingLazyColumn(lazyPagingItems = userFavorFlow) { topic, index ->
-                                TopicFrame(index, onClick = { onNav(Topic(topic.topicId)) }) {
-                                    TopicCard(info = topic, onClickImage = { onNav(ImagePreview(it)) })
-                                }
+                                ZebraBox(
+                                    index, modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onNav(Topic(topic.topicId))
+                                        }, content = { TopicCard(info = topic, onClickImage = { onNav(ImagePreview(it)) }) }
+                                )
                             }
                         } else null,
                         if (userDetail?.showFans == true || isSelf) TabInfo(text = "粉丝") {

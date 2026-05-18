@@ -1,10 +1,7 @@
 package kot.gin.gf2exiliumbbs.routes
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -55,6 +52,7 @@ import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.composable.ThumbnailImage
+import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.viewModel.SearchViewModel
 import kot.gin.retrofit.response.search.TopicSearch
@@ -80,8 +78,7 @@ fun SearchRoute(onNav: (Route) -> Unit) {
     }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
+        modifier = Modifier.fillMaxSize(), topBar = {
             TopAppBar(
                 title = {
                     OutlinedTextField(
@@ -90,20 +87,15 @@ fun SearchRoute(onNav: (Route) -> Unit) {
                         placeholder = { Text("搜索主题或用户") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.None,
-                            autoCorrectEnabled = false,
-                            imeAction = ImeAction.Search
+                            capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search
                         ),
                         keyboardActions = KeyboardActions(
-                            onSearch = { executeSearch() }
-                        ),
+                            onSearch = { executeSearch() }),
                         trailingIcon = {
-                            Row {
-                                // 搜索按钮
+                            Row { // 搜索按钮
                                 IconButton(onClick = { executeSearch() }) {
                                     Icon(Icons.Filled.Search, contentDescription = "搜索")
-                                }
-                                // 清空按钮
+                                } // 清空按钮
                                 if (searchText.isNotEmpty()) {
                                     IconButton(onClick = {
                                         searchText = ""
@@ -116,21 +108,14 @@ fun SearchRoute(onNav: (Route) -> Unit) {
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
-                }
-            )
-        }
-    ) { innerPadding ->
+                })
+        }) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
-            TabRowPager(
-                tabList = listOf(
-                    TabInfo(text = "主题") {
-                        SearchTopicContent(keyword = searchKeyword, onNav = onNav)
-                    },
-                    TabInfo(text = "用户") {
-                        SearchUserContent(keyword = searchKeyword, onNav = onNav)
-                    }
-                )
-            )
+            TabRowPager(tabList = listOf(TabInfo(text = "主题") {
+                SearchTopicContent(keyword = searchKeyword, onNav = onNav)
+            }, TabInfo(text = "用户") {
+                SearchUserContent(keyword = searchKeyword, onNav = onNav)
+            }))
         }
     }
 }
@@ -154,12 +139,14 @@ private fun SearchTopicContent(keyword: String, onNav: (Route) -> Unit) {
         }
     } else {
         LoadingLazyColumn(lazyPagingItems = topicFlow) { topic, index ->
-            SearchTopicFrame(index, onClick = { onNav(Route.Topic(topic.topicId)) }) {
-                SearchTopicCard(
-                    topic = topic,
-                    onClickImage = { onNav(Route.ImagePreview(it)) }
-                )
-            }
+            ZebraBox(
+                index, modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        onNav(Route.Topic(topic.topicId))
+                    }, content = {
+                SearchTopicCard(topic = topic, onClickImage = { onNav(Route.ImagePreview(it)) })
+            })
         }
     }
 }
@@ -189,49 +176,21 @@ private fun SearchUserContent(keyword: String, onNav: (Route) -> Unit) {
 }
 
 /**
- * 搜索结果主题卡片框架
- */
-@Composable
-fun SearchTopicFrame(
-    index: Int,
-    onClick: () -> Unit,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .background(
-                color = if (index % 2 == 0) MaterialTheme.colorScheme.secondaryContainer
-                else MaterialTheme.colorScheme.tertiaryContainer
-            )
-            .fillMaxWidth()
-            .padding(4.dp)
-            .clickable { onClick() },
-        content = content,
-    )
-}
-
-/**
  * 搜索结果主题卡片
  */
 @Composable
 private fun SearchTopicCard(topic: TopicSearch, onClickImage: (String) -> Unit) {
     val pictures = topic.picList
 
-    Column {
-        // 标题，赞回数
+    Column(Modifier.padding(4.dp)) { // 标题，赞回数
         Row {
             Text(topic.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("回:${topic.commentNum}")
             Spacer(Modifier.width(2.dp))
             Text("赞:${topic.likeNum}", color = if (topic.isLike) MaterialTheme.colorScheme.secondary else Color.Unspecified)
-        }
-        // 正文摘要
+        } // 正文摘要
         if (topic.content.isNotEmpty()) Text(
-            topic.content,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.graphicsLayer { alpha = 0.6f }
-        )
+            topic.content, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.graphicsLayer { alpha = 0.6f })
 
         // 镇楼图
         if (pictures.isNotEmpty() && MMKVPreference.topicImageShow) {
@@ -286,29 +245,21 @@ private fun SearchUserCard(user: UserInfoSearch, onClick: () -> Unit) {
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // 头像
+        ) { // 头像
             Avatar(avatar = user.avatar, frame = null, size = 48.dp)
 
             // 用户信息
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = user.nickName,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+                    text = user.nickName, fontWeight = FontWeight.Bold, fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "粉丝数: ${user.fansNum}",
-                    fontSize = 14.sp,
-                    modifier = Modifier.graphicsLayer { alpha = 0.7f }
-                )
+                    text = "粉丝数: ${user.fansNum}", fontSize = 14.sp, modifier = Modifier.graphicsLayer { alpha = 0.7f })
                 if (user.isAdmin) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "管理员",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.error
+                        text = "管理员", fontSize = 12.sp, color = MaterialTheme.colorScheme.error
                     )
                 }
             }
