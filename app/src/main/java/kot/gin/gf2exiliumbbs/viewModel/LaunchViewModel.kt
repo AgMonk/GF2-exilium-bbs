@@ -8,11 +8,10 @@ import coil3.request.ImageRequest
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
-import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspends
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.gf2exiliumbbs.database.entity.GF2AppRelease
 import kot.gin.gf2exiliumbbs.network.Repo
-import kot.gin.gf2exiliumbbs.paging.source.ReleasePagingSource
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.login.LoginPwdForm
 import kot.gin.retrofit.response.login.AuthToken
@@ -20,6 +19,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.ZonedDateTime
 
 /**
@@ -112,14 +112,83 @@ class LaunchViewModel : ViewModel() {
     private suspend fun releaseCheck() {
         val thisVersion = App.INSTANCE.versionName
         addLog("APP当前版本: $thisVersion")
+
         try {
-            addLog("检查版本更新...")
-            val release = ReleasePagingSource.fetch(1).awaitSuspends()?.firstOrNull()
-            if (release == null) {
+            // 直接查询全表，按更新时间降序取第一条记录
+            val dao = App.INSTANCE.database.gf2AppReleaseDao()
+            val latestRelease = dao.getLatest()
+
+            if (latestRelease != null) {
+                // 使用第一条记录的更新时间
+                val updateTime = latestRelease.updateTime
+                val now = ZonedDateTime.now()
+                val hoursSinceUpdate = Duration.between(updateTime, now).toHours()
+
+                addLog("距离上次更新已过 $hoursSinceUpdate 小时")
+
+                // 如果超过4小时，才执行网络请求
+                if (hoursSinceUpdate >= 4) {
+                    addLog("超过4小时，开始检查版本更新...")
+                    fetchAndUpdateReleases()
+                } else {
+                    addLog("未超过4小时，使用缓存数据")
+                }
+            } else {
+                // 数据库中没有数据，首次获取
+                addLog("数据库中无版本信息，开始检查版本更新...")
+                fetchAndUpdateReleases()
+            }
+
+            // 检查是否有新版本
+            checkForNewVersion(thisVersion)
+        } catch (e: Exception) {
+            addLog("版本检查异常: ${e.message}")
+            e.printStackTrace()
+        }
+    }
+
+    /**
+     * 从网络获取版本信息并更新数据库
+     */
+    private suspend fun fetchAndUpdateReleases() {
+        try {
+            val releases = kot.gin.gf2exiliumbbs.viewModel.ReleaseViewModel.fetchReleases()
+            if (releases.isNullOrEmpty()) {
                 addLog("未获取到版本列表...")
                 return
             }
-            val newVersion = release.tagName.replace("v", "", true)
+
+            // 转换为实体
+            val entities = releases.map { GF2AppRelease(it) }
+            val dao = App.INSTANCE.database.gf2AppReleaseDao()
+
+            // 清空全表
+            dao.clearAll()
+            addLog("已清空数据库")
+
+            // 插入新数据
+            dao.insertOrUpdateAll(entities)
+            addLog("已插入 ${entities.size} 个版本信息到数据库")
+        } catch (e: Exception) {
+            addLog("获取版本信息失败: ${e.message}")
+            e.printStackTrace()
+        }
+    }
+
+    /**
+     * 检查是否有新版本
+     */
+    private suspend fun checkForNewVersion(thisVersion: String) {
+        try {
+            val dao = App.INSTANCE.database.gf2AppReleaseDao()
+            val latestRelease = dao.getLatest()
+
+            if (latestRelease == null) {
+                addLog("数据库中无版本信息...")
+                return
+            }
+
+            val newVersion = latestRelease.tagName.replace("v", "", true)
 
             if (thisVersion < newVersion) {
                 addLog("发现新版本: $newVersion", true)
@@ -127,7 +196,8 @@ class LaunchViewModel : ViewModel() {
                 addLog("当前版本为最新版本...")
             }
         } catch (e: Exception) {
-            addLog("版本获取失败...")
+            addLog("版本比较失败: ${e.message}")
+            e.printStackTrace()
         }
     }
 
@@ -137,7 +207,6 @@ class LaunchViewModel : ViewModel() {
     private suspend fun tokenCheck() {
         val dao = App.INSTANCE.database.accountDao()
         val api = Repo.anon().loginApi
-        //todo 从配置中加载自动更新小时数
 
         // 从账号列表中过滤出：有密码的，且Token过期时间小于指定小时数的
         dao.list().filter { it.password.isNotEmpty() }.filter { acc ->
