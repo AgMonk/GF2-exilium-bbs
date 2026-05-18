@@ -365,7 +365,7 @@ private fun HeroCard(hero: Hero) {
                 Text(
                     text = "Lv.${hero.lv}",
                     fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.primary
+                    color = Color.Black
                 )
             }
         }
