@@ -266,7 +266,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 },
                 maxLines = 1,
                 label = { Text("标题") },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxWidth()
             )
             TextField(
                 value = contentValue,
