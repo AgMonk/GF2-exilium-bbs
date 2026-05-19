@@ -65,6 +65,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.MainActivity
+import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
+import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.EmojiPickerDialog
 import kot.gin.gf2exiliumbbs.database.entity.FavoriteImage
@@ -73,6 +75,9 @@ import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.viewModel.ImageUploadTask
 import kot.gin.gf2exiliumbbs.viewModel.PublishViewModel
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
+import kot.gin.retrofit.enums.TopicDeclare
+import kot.gin.retrofit.parameter.publish.TopicPublishForm
+import kot.gin.retrofit.response.theme.ThemeInfo
 import kotlinx.coroutines.launch
 
 /**
@@ -98,27 +103,34 @@ fun TextFieldValue.insert(insertText: String): TextFieldValue {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    // ViewModel及挂载数据
     val viewModel = viewModel<PublishViewModel>()
-
+    val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
+    val uploadTasks by viewModel.uploadTasks.collectAsStateWithLifecycle()
     val publishCategories by viewModel.publishCategoryList.observeAsState(listOf())
+
     // 发布主题的版面
     val category = publishCategories.firstOrNull { it.id == route.categoryId }
-    // 正文
-    val focusRequester = remember { FocusRequester() }
-    val scope = rememberCoroutineScope()
+    // 焦点请求器: 正文
+    val contentFocusRequester = remember { FocusRequester() }
+
+    // 表单数据:标题
+    var titleValue by remember { mutableStateOf(TextFieldValue("")) }
+    // 表单数据:正文
+    var contentValue by remember { mutableStateOf(TextFieldValue("")) }
+    // 表单数据:创作声明
+    var declare by remember { mutableStateOf(TopicDeclare.FORBIDDEN) }
+    // 表单数据:参与话题
+    var themeInfo by remember { mutableStateOf(listOf<ThemeInfo>()) }
+
+    // 弹窗状态:表情包
     var emojiPickerVisible by remember { mutableStateOf(false) }
-    var textFieldValue by remember { mutableStateOf(TextFieldValue("")) }
-
-    val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
-
-    // 上传列表弹窗状态
+    // 弹窗状态:上传图片
     var uploadListVisible by remember { mutableStateOf(false) }
-    val uploadTasks by viewModel.uploadTasks.collectAsStateWithLifecycle()
-
-    // 收藏图片弹窗状态
+    // 弹窗状态:收藏图片
     var favoriteImagesVisible by remember { mutableStateOf(false) }
-
-    // B站视频弹窗状态
+    // 弹窗状态:B站视频嵌入
     var bilibiliVideoVisible by remember { mutableStateOf(false) }
     var bilibiliBvid by remember { mutableStateOf("") }
 
@@ -131,10 +143,9 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
         }
     )
 
-
     // 页面加载时自动获取焦点
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+        contentFocusRequester.requestFocus()
     }
 
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
@@ -151,25 +162,53 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             actions = {
                 IconButton(onClick = {
                     scope.launch {
-                        when (route.type) {
-                            PublishType.TOPIC_NEW -> toastDev("发布主题: ${category?.name}")
-                            PublishType.TOPIC_UPDATE -> toastDev("修改主题")
-                            PublishType.COMMENT_NEW -> {
-                                viewModel.commentReply(textFieldValue.text, route.topicId!!)
-                                refreshViewModel.triggerRefresh(route.type)
-                                onBack()
-                            }
+                        if (contentValue.text.isEmpty()) {
+                            toast("请输入正文")
+                            return@launch
+                        }
+                        try {
+                            when (route.type) {
+                                PublishType.TOPIC_NEW -> {
+                                    //todo 参数校验
+                                    if (titleValue.text.isEmpty()) {
+                                        toast("请输入标题")
+                                        return@launch
+                                    }
 
-                            PublishType.COMMENT_SUB -> {
-                                viewModel.commentReply(
-                                    textFieldValue.text,
-                                    route.topicId!!,
-                                    route.commentId!!,
-                                    route.commentSubId ?: 0
-                                )
-                                refreshViewModel.triggerRefresh(route.type)
-                                onBack()
+
+                                    viewModel.topicPublish(
+                                        TopicPublishForm(
+                                            categoryId = route.categoryId!!,
+                                            title = titleValue.text,
+                                            content = contentValue.text,
+                                            // 已上传图片列表
+                                            pictures = uploadTasks.mapNotNull { it.imageUrl },
+                                            declare = declare,
+                                            themeInfo = themeInfo,
+                                        )
+                                    )
+                                }
+
+                                PublishType.TOPIC_UPDATE -> toastDev("修改主题")
+                                PublishType.COMMENT_NEW -> {
+                                    viewModel.commentReply(contentValue.text, route.topicId!!)
+                                    refreshViewModel.triggerRefresh(route.type)
+                                    onBack()
+                                }
+
+                                PublishType.COMMENT_SUB -> {
+                                    viewModel.commentReply(
+                                        contentValue.text,
+                                        route.topicId!!,
+                                        route.commentId!!,
+                                        route.commentSubId ?: 0
+                                    )
+                                    refreshViewModel.triggerRefresh(route.type)
+                                    onBack()
+                                }
                             }
+                        } catch (e: Exception) {
+                            dLog(e.message ?: "")
                         }
 
                     }
@@ -216,14 +255,14 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 .fillMaxSize()
         ) {
             TextField(
-                value = textFieldValue,
+                value = contentValue,
                 onValueChange = { newValue ->
-                    textFieldValue = newValue
+                    contentValue = newValue
                 },
                 label = { Text("正文") },
                 modifier = Modifier
                     .fillMaxSize()
-                    .focusRequester(focusRequester)
+                    .focusRequester(contentFocusRequester)
             )
         }
     }
@@ -234,7 +273,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             onDismiss = { emojiPickerVisible = false },
             onEmojiSelected = { emojiUrl ->
                 // 在光标当前位置插入表情HTML标签
-                textFieldValue = textFieldValue.insert("<img class='emoji' src='$emojiUrl' />")
+                contentValue = contentValue.insert("<img class='emoji' src='$emojiUrl' />")
             }
         )
     }
@@ -248,7 +287,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             onRemove = { index -> viewModel.removeUploadTask(index) },
             onInsertImage = { imageUrl ->
                 // 在光标当前位置插入图片HTML标签
-                textFieldValue = textFieldValue.insert("<img src='$imageUrl' />")
+                contentValue = contentValue.insert("<img src='$imageUrl' />")
             }
         )
     }
@@ -260,7 +299,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             onDismiss = { favoriteImagesVisible = false },
             onImageSelected = { imageUrl ->
                 // 在光标当前位置插入图片HTML标签
-                textFieldValue = textFieldValue.insert("<img src='$imageUrl' />")
+                contentValue = contentValue.insert("<img src='$imageUrl' />")
                 // 记录使用次数
                 viewModel.useFavoriteImage(imageUrl)
             },
@@ -285,7 +324,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                     // 在光标当前位置插入iframe标签
                     val iframeHtml =
                         "<iframe src=\"https://player.bilibili.com/player.html?page=1&high_quality=1&autoplay=0&bvid=$bvid\" allowfullscreen=\"\"/>"
-                    textFieldValue = textFieldValue.insert(iframeHtml)
+                    contentValue = contentValue.insert(iframeHtml)
                     bilibiliVideoVisible = false
                     bilibiliBvid = ""
                 }

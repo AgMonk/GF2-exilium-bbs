@@ -19,6 +19,7 @@ import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.publish.CommentForm
+import kot.gin.retrofit.parameter.publish.TopicPublishForm
 import kot.gin.retrofit.response.publish.UploadSignature
 import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_FORMATTER
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -123,6 +124,27 @@ class PublishViewModel : ViewModel() {
         }
     }
 
+    suspend fun topicPublish(param: TopicPublishForm) {
+        if (loading.value == true) {
+            toast("正在发布中, 请勿重复操作")
+            return
+        }
+        try {
+            loading.postValue(true)
+            dLog("正在发布主题")
+            api().topicPublish(param).awaitSuspend()
+            toast("发布成功", tag)
+        } catch (e: Exception) {
+            if (e is GF2Exception) {
+                toast("发布失败: ${e.code} , ${e.message}", tag)
+            } else {
+                toast("发布失败: ${e.message}", tag)
+            }
+            throw e
+        } finally {
+            loading.postValue(false)
+        }
+    }
 
     /**
      * 发表评论
@@ -146,6 +168,7 @@ class PublishViewModel : ViewModel() {
             } else {
                 toast("回复失败: ${e.message}", tag)
             }
+            throw e
         } finally {
             loading.postValue(false)
         }
