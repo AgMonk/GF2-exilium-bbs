@@ -146,6 +146,11 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     // 页面加载时自动获取焦点
     LaunchedEffect(Unit) {
         contentFocusRequester.requestFocus()
+
+        if (route.type == PublishType.TOPIC_UPDATE) {
+            //todo 发送请求获取主楼信息, 填充  titleValue contentValue
+
+        }
     }
 
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
@@ -254,6 +259,15 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 .padding(innerPadding)
                 .fillMaxSize()
         ) {
+            if (route.type == PublishType.TOPIC_UPDATE || route.type == PublishType.TOPIC_NEW) TextField(
+                value = titleValue,
+                onValueChange = { newValue ->
+                    titleValue = newValue
+                },
+                maxLines = 1,
+                label = { Text("标题") },
+                modifier = Modifier.fillMaxSize()
+            )
             TextField(
                 value = contentValue,
                 onValueChange = { newValue ->
