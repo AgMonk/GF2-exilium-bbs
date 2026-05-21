@@ -132,7 +132,10 @@ class PublishViewModel : ViewModel() {
         try {
             loading.postValue(true)
             dLog("正在发布主题")
-            api().topicPublish(param).awaitSuspend()
+            // 将换行符替换为<br/>
+            val processedContent = param.content.replace("\n", "<br/>")
+            val processedParam = param.copy(content = processedContent)
+            api().topicPublish(processedParam).awaitSuspend()
             toast("发布成功", tag)
         } catch (e: Exception) {
             if (e is GF2Exception) {
@@ -160,7 +163,9 @@ class PublishViewModel : ViewModel() {
         try {
             loading.postValue(true)
             dLog("正在发布回复, topicId: $topicId, commentId: $commentId, commentSubId: $commentSubId")
-            api().commentReply(CommentForm(topicId, content, commentId, commentSubId)).awaitSuspend()
+            // 将换行符替换为<br/>
+            val processedContent = content.replace("\n", "<br/>")
+            api().commentReply(CommentForm(topicId, processedContent, commentId, commentSubId)).awaitSuspend()
             toast("回复成功", tag)
         } catch (e: Exception) {
             if (e is GF2Exception) {
@@ -171,6 +176,50 @@ class PublishViewModel : ViewModel() {
             throw e
         } finally {
             loading.postValue(false)
+        }
+    }
+
+    /**
+     * 获取用户发布的主题列表
+     * @param userId 用户ID，传0表示当前用户
+     * @return 用户主题列表，按发布时间降序
+     */
+    suspend fun getUserTopics(userId: Int): List<kot.gin.retrofit.response.topic.TopicInfo> {
+        return try {
+            val result = Repo.get().topicApi.listByUser(userId = userId, lastTid = 0, pubTime = 0).awaitSuspend()
+            result?.list ?: emptyList()
+        } catch (e: Exception) {
+            dLog("获取用户主题列表失败: ${e.message}", tag)
+            emptyList()
+        }
+    }
+
+    /**
+     * 获取热门话题
+     */
+    suspend fun getHotThemes(): List<kot.gin.retrofit.response.theme.ThemeInfo> {
+        return try {
+            val result = Repo.get().themeApi.hotTheme().awaitSuspend()
+            result?.themeList ?: emptyList()
+        } catch (e: Exception) {
+            dLog("获取热门话题失败: ${e.message}", tag)
+            emptyList()
+        }
+    }
+
+    /**
+     * 搜索话题
+     * @param keyword 搜索关键词
+     */
+    suspend fun searchThemes(keyword: String): List<kot.gin.retrofit.response.theme.ThemeInfo> {
+        if (keyword.isBlank()) return emptyList()
+        return try {
+            val form = kot.gin.retrofit.parameter.theme.ThemeSearchForm(keyWord = keyword)
+            val result = Repo.get().themeApi.themeSearch(form).awaitSuspend()
+            result?.themeList ?: emptyList()
+        } catch (e: Exception) {
+            dLog("搜索话题失败: ${e.message}", tag)
+            emptyList()
         }
     }
 

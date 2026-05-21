@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -69,6 +70,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.EmojiPickerDialog
+import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.database.entity.FavoriteImage
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.enums.UploadStatus
@@ -133,6 +135,10 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     // 弹窗状态:B站视频嵌入
     var bilibiliVideoVisible by remember { mutableStateOf(false) }
     var bilibiliBvid by remember { mutableStateOf("") }
+    // 弹窗状态:创作声明
+    var declarePickerVisible by remember { mutableStateOf(false) }
+    // 弹窗状态:话题选择
+    var themePickerVisible by remember { mutableStateOf(false) }
 
     // 图片选择器
     val imagePickerLauncher = rememberLauncherForActivityResult(
@@ -192,6 +198,14 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                             themeInfo = themeInfo,
                                         )
                                     )
+                                    // 发布成功后，获取新主题ID并导航
+                                    val topicList = viewModel.getUserTopics(0)
+                                    val newTopicId = topicList.firstOrNull()?.topicId
+                                    refreshViewModel.triggerRefresh(route.type)
+                                    onBack()
+                                    if (newTopicId != null) {
+                                        onNav(Route.Topic(newTopicId))
+                                    }
                                 }
 
                                 PublishType.TOPIC_UPDATE -> toastDev("修改主题")
@@ -250,6 +264,21 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             IconButton(onClick = { bilibiliVideoVisible = true }) {
                 Icon(Icons.Filled.VideoLibrary, contentDescription = "插入B站视频")
             }
+
+            // 创作声明按钮（仅发布主题时显示）
+            if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
+                IconButton(onClick = { declarePickerVisible = true }) {
+                    Icon(Icons.Filled.CheckCircle, contentDescription = "创作声明")
+                }
+            }
+
+            // 话题选择按钮（仅发布主题时显示）
+            if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
+                IconButton(onClick = { themePickerVisible = true }) {
+                    Icon(Icons.Filled.Grid3x3, contentDescription = "话题")
+                }
+            }
+
         }
     }
 
@@ -342,6 +371,31 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                     bilibiliVideoVisible = false
                     bilibiliBvid = ""
                 }
+            }
+        )
+    }
+
+    // 创作声明弹窗
+    if (declarePickerVisible) {
+        DeclarePickerDialog(
+            currentDeclare = declare,
+            onDismiss = { declarePickerVisible = false },
+            onConfirm = { selected ->
+                declare = selected
+                declarePickerVisible = false
+            }
+        )
+    }
+
+    // 话题选择弹窗
+    if (themePickerVisible) {
+        ThemePickerDialog(
+            viewModel = viewModel,
+            selectedThemes = themeInfo,
+            onDismiss = { themePickerVisible = false },
+            onConfirm = { selected ->
+                themeInfo = selected
+                themePickerVisible = false
             }
         )
     }
@@ -673,6 +727,208 @@ fun BilibiliVideoInputDialog(
                 onClick = onConfirm,
                 enabled = bvid.trim().isNotEmpty()
             ) {
+                Text("确定")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
+            }
+        }
+    )
+}
+
+/**
+ * 话题选择弹窗
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ThemePickerDialog(
+    viewModel: PublishViewModel,
+    selectedThemes: List<ThemeInfo>,
+    onDismiss: () -> Unit,
+    onConfirm: (List<ThemeInfo>) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var searchKeyword by remember { mutableStateOf("") }
+    var themeList by remember { mutableStateOf<List<ThemeInfo>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(false) }
+    var currentSelected by remember { mutableStateOf(selectedThemes) }
+
+    LaunchedEffect(Unit) {
+        isLoading = true
+        themeList = viewModel.getHotThemes()
+        isLoading = false
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("选择话题")
+        },
+        text = {
+            Column {
+                TextField(
+                    value = searchKeyword,
+                    onValueChange = { searchKeyword = it },
+                    label = { Text("搜索话题") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    trailingIcon = {
+                        if (searchKeyword.isNotEmpty()) {
+                            IconButton(onClick = {
+                                scope.launch {
+                                    searchKeyword = ""
+                                    isLoading = true
+                                    themeList = viewModel.getHotThemes()
+                                    isLoading = false
+                                }
+                            }) {
+                                Icon(Icons.Filled.Close, contentDescription = "清除")
+                            }
+                        }
+                    }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                isLoading = true
+                                themeList = viewModel.getHotThemes()
+                                isLoading = false
+                            }
+                        }
+                    ) {
+                        Text("热门话题")
+                    }
+                    TextButton(
+                        onClick = {
+                            if (searchKeyword.isNotBlank()) {
+                                scope.launch {
+                                    isLoading = true
+                                    themeList = viewModel.searchThemes(searchKeyword)
+                                    isLoading = false
+                                }
+                            }
+                        }
+                    ) {
+                        Text("搜索")
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                if (isLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        LoadingSop(80.dp)
+                    }
+                } else if (themeList.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("暂无话题")
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(300.dp)
+                    ) {
+                        items(themeList.size) { index ->
+                            val theme = themeList[index]
+                            val isSelected = currentSelected.any { it.id == theme.id }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        currentSelected = if (isSelected) {
+                                            currentSelected.filter { it.id != theme.id }
+                                        } else {
+                                            currentSelected + theme
+                                        }
+                                    }
+                                    .padding(vertical = 8.dp)
+                            ) {
+                                androidx.compose.material3.Checkbox(
+                                    checked = isSelected,
+                                    onCheckedChange = { checked ->
+                                        currentSelected = if (checked) {
+                                            currentSelected + theme
+                                        } else {
+                                            currentSelected.filter { it.id != theme.id }
+                                        }
+                                    }
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(theme.name)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(currentSelected) }) {
+                Text("确定 (${currentSelected.size})")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
+            }
+        }
+    )
+}
+
+/**
+ * 创作声明选择弹窗
+ */
+@Composable
+fun DeclarePickerDialog(
+    currentDeclare: TopicDeclare,
+    onDismiss: () -> Unit,
+    onConfirm: (TopicDeclare) -> Unit
+) {
+    var selected by remember { mutableStateOf(currentDeclare) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("创作声明")
+        },
+        text = {
+            Column {
+                TopicDeclare.entries.forEach { declare ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { selected = declare }
+                            .padding(vertical = 12.dp)
+                    ) {
+                        androidx.compose.material3.RadioButton(
+                            selected = selected == declare,
+                            onClick = { selected = declare }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(declare.description)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selected) }) {
                 Text("确定")
             }
         },
