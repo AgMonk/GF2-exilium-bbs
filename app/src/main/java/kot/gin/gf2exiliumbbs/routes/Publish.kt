@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -844,8 +845,7 @@ fun ThemePickerDialog(
                             .fillMaxWidth()
                             .height(300.dp)
                     ) {
-                        items(themeList.size) { index ->
-                            val theme = themeList[index]
+                        items(themeList) { theme ->
                             val isSelected = currentSelected.any { it.id == theme.id }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
