@@ -27,12 +27,15 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
@@ -81,6 +84,7 @@ import kot.gin.gf2exiliumbbs.viewModel.PublishViewModel
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kot.gin.retrofit.enums.TopicDeclare
 import kot.gin.retrofit.parameter.publish.TopicPublishForm
+import kot.gin.retrofit.response.draft.DraftInfo
 import kot.gin.retrofit.response.theme.ThemeInfo
 import kotlinx.coroutines.launch
 
@@ -141,6 +145,11 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     var declarePickerVisible by remember { mutableStateOf(false) }
     // 弹窗状态:话题选择
     var themePickerVisible by remember { mutableStateOf(false) }
+    
+    // 草稿相关状态
+    var draftListVisible by remember { mutableStateOf(false) }
+    val draftList by viewModel.draftList.observeAsState(emptyList())
+    val currentDraftId by viewModel.currentDraftId.observeAsState()
 
     // 图片选择器
     val imagePickerLauncher = rememberLauncherForActivityResult(
@@ -159,13 +168,31 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             //todo 发送请求获取主楼信息, 填充  titleValue contentValue
 
         }
+        
+        // 从路由参数加载草稿
+        val draftId = route.draftId
+        if (draftId != null) {
+            scope.launch {
+                val draft = viewModel.loadDraftDetail(draftId)
+                if (draft != null) {
+                    titleValue = TextFieldValue(draft.title)
+                    contentValue = TextFieldValue(draft.content)
+                    declare = draft.declare
+                    // 加载话题信息（如果有）
+                    themeInfo = draft.themeInfo.map { GF2HotTheme(it) }
+                }
+            }
+        }
     }
 
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
         TopAppBar(
             title = {
                 when (route.type) {
-                    PublishType.TOPIC_NEW -> Text("发布主题: ${category?.name}")
+                    PublishType.TOPIC_NEW -> Text(
+                        if (currentDraftId != null) "编辑草稿: ${category?.name}" 
+                        else "发布主题: ${category?.name}"
+                    )
                     PublishType.TOPIC_UPDATE -> Text("修改主题")
                     PublishType.COMMENT_NEW -> Text("发布回复")
                     PublishType.COMMENT_SUB -> Text("回复楼中楼")
@@ -173,6 +200,46 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             },
             //  右侧菜单按钮
             actions = {
+                // 仅在发布新主题时显示保存草稿按钮
+                if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
+                    IconButton(onClick = {
+                        scope.launch {
+                            if (route.categoryId == null) {
+                                toast("请先选择版面")
+                                return@launch
+                            }
+                            // 保存草稿
+                            viewModel.saveDraft(
+                                categoryId = route.categoryId,
+                                title = titleValue.text,
+                                content = contentValue.text,
+                                pictureList = uploadTasks.mapNotNull { it.imageUrl },
+                                themeInfo = themeInfo.map { 
+                                    val info = ThemeInfo()
+                                    info.id = it.id
+                                    info.name = it.name
+                                    info
+                                },
+                                declare = declare
+                            )
+                        }
+                    }) {
+                        Icon(Icons.Filled.Save, contentDescription = "保存草稿")
+                    }
+                }
+                
+                // 仅在发布新主题时显示草稿列表按钮
+                if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
+                    IconButton(onClick = {
+                        draftListVisible = true
+                        scope.launch {
+                            viewModel.loadDraftList()
+                        }
+                    }) {
+                        Icon(Icons.Filled.Description, contentDescription = "草稿列表")
+                    }
+                }
+                
                 IconButton(onClick = {
                     scope.launch {
                         if (contentValue.text.isEmpty()) {
@@ -205,6 +272,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                             },
                                         )
                                     )
+                                    // 发布成功后清除当前草稿ID
+                                    viewModel.clearCurrentDraft()
                                     // 发布成功后，获取新主题ID并导航
                                     val topicList = viewModel.getUserTopics(0)
                                     val newTopicId = topicList.firstOrNull()?.topicId
@@ -287,9 +356,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             }
 
         }
-    }
-
-    ) { innerPadding ->
+    }) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
@@ -403,6 +470,32 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             onConfirm = { selected ->
                 themeInfo = selected
                 themePickerVisible = false
+            }
+        )
+    }
+    
+    // ========== 草稿列表弹窗 ==========
+    if (draftListVisible) {
+        DraftListDialog(
+            draftList = draftList,
+            onDismiss = { draftListVisible = false },
+            onSelectDraft = { draftId ->
+                scope.launch {
+                    val draft = viewModel.loadDraftDetail(draftId)
+                    if (draft != null) {
+                        titleValue = TextFieldValue(draft.title)
+                        contentValue = TextFieldValue(draft.content)
+                        declare = draft.declare
+                        themeInfo = draft.themeInfo.map { GF2HotTheme(it) }
+                    }
+                    draftListVisible = false
+                }
+            },
+            onDeleteDraft = { draftId ->
+                scope.launch {
+                    viewModel.deleteDraft(draftId)
+                    viewModel.loadDraftList()
+                }
             }
         )
     }
@@ -936,4 +1029,97 @@ fun DeclarePickerDialog(
             }
         }
     )
+}
+
+// ========== 草稿列表弹窗 ==========
+@Composable
+fun DraftListDialog(
+    draftList: List<DraftInfo>,
+    onDismiss: () -> Unit,
+    onSelectDraft: (Int) -> Unit,
+    onDeleteDraft: (Int) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("我的草稿 (${draftList.size})") },
+        text = {
+            if (draftList.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("暂无草稿")
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(draftList) { draft ->
+                        DraftItem(
+                            draft = draft,
+                            onClick = { onSelectDraft(draft.id) },
+                            onDelete = { onDeleteDraft(draft.id) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("关闭")
+            }
+        }
+    )
+}
+
+/**
+ * 草稿列表项
+ */
+@Composable
+fun DraftItem(
+    draft: DraftInfo,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = draft.title.ifEmpty { "无标题" },
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = draft.editTime,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "删除草稿",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
 }

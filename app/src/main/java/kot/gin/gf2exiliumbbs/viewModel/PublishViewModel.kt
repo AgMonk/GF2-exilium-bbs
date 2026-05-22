@@ -20,7 +20,12 @@ import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.publish.CommentForm
+import kot.gin.retrofit.parameter.publish.DraftForm
+import kot.gin.retrofit.parameter.publish.DraftIdForm
 import kot.gin.retrofit.parameter.publish.TopicPublishForm
+import kot.gin.retrofit.response.draft.DraftDetail
+import kot.gin.retrofit.response.draft.DraftId
+import kot.gin.retrofit.response.draft.DraftInfo
 import kot.gin.retrofit.response.publish.UploadSignature
 import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_FORMATTER
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +53,11 @@ class PublishViewModel : ViewModel() {
     val publishCategoryList: LiveData<List<GF2PublishCategory>> = App.INSTANCE.database.gf2PublishCategoryDao().listLiveData()
     private var uploadSignature: UploadSignature? = null
     private fun api() = Repo.get().publishApi
+
+    // 草稿相关
+    val draftList = MutableLiveData<List<DraftInfo>>(emptyList())
+    val currentDraftId = MutableLiveData<Int?>(null)
+    val draftLoading = MutableLiveData(false)
 
     /**
      * 所有收藏图片列表（按使用次数降序、最后使用时间降序）
@@ -373,5 +383,126 @@ class PublishViewModel : ViewModel() {
         const val TEMP_DIR_NAME = "image_upload_temp"
 
         fun getTempDir(): File = File(App.INSTANCE.cacheDir, TEMP_DIR_NAME).also { it.mkdirs() }
+    }
+
+    // ========== 草稿管理功能 ==========
+
+    /**
+     * 获取草稿列表
+     */
+    suspend fun loadDraftList(): List<DraftInfo> {
+        draftLoading.postValue(true)
+        return try {
+            val result = api().draftList().awaitSuspend()
+            val list = result?.list ?: emptyList()
+            draftList.postValue(list)
+            list
+        } catch (e: Exception) {
+            dLog("加载草稿列表失败: ${e.message}", tag)
+            emptyList()
+        } finally {
+            draftLoading.postValue(false)
+        }
+    }
+
+    /**
+     * 获取草稿详情
+     */
+    suspend fun loadDraftDetail(draftId: Int): DraftDetail? {
+        draftLoading.postValue(true)
+        return try {
+            val result = api().draftDetail(DraftIdForm(draftId)).awaitSuspend()
+            currentDraftId.postValue(draftId)
+            result
+        } catch (e: Exception) {
+            dLog("加载草稿详情失败: ${e.message}", tag)
+            null
+        } finally {
+            draftLoading.postValue(false)
+        }
+    }
+
+    /**
+     * 保存草稿
+     * @param categoryId 分类ID
+     * @param title 标题
+     * @param content 内容
+     * @param pictureList 图片列表
+     * @param themeInfo 话题信息
+     * @param declare 创作声明
+     * @return 保存后的草稿ID
+     */
+    suspend fun saveDraft(
+        categoryId: Int,
+        title: String,
+        content: String,
+        pictureList: List<String> = emptyList(),
+        themeInfo: List<kot.gin.retrofit.response.theme.ThemeInfo> = emptyList(),
+        declare: kot.gin.retrofit.enums.TopicDeclare = kot.gin.retrofit.enums.TopicDeclare.FORBIDDEN
+    ): Int? {
+        draftLoading.postValue(true)
+        return try {
+            val draftId = currentDraftId.value
+            val result = api().draftSave(
+                DraftForm(
+                    categoryId = categoryId,
+                    draftId = draftId,
+                    title = title,
+                    content = content,
+                    pictureList = pictureList,
+                    themeInfo = themeInfo,
+                    declare = declare
+                )
+            ).awaitSuspend()
+            
+            val newDraftId = result?.draftId
+            if (newDraftId != null) {
+                currentDraftId.postValue(newDraftId)
+                toast("草稿保存成功", tag)
+            }
+            newDraftId
+        } catch (e: Exception) {
+            dLog("保存草稿失败: ${e.message}", tag)
+            if (e is GF2Exception) {
+                toast("保存草稿失败: ${e.code} - ${e.message}", tag)
+            } else {
+                toast("保存草稿失败: ${e.message}", tag)
+            }
+            null
+        } finally {
+            draftLoading.postValue(false)
+        }
+    }
+
+    /**
+     * 删除草稿
+     */
+    suspend fun deleteDraft(draftId: Int): Boolean {
+        draftLoading.postValue(true)
+        return try {
+            api().draftRemove(DraftIdForm(draftId)).awaitSuspend()
+            if (currentDraftId.value == draftId) {
+                currentDraftId.postValue(null)
+            }
+            toast("草稿删除成功", tag)
+            true
+        } catch (e: Exception) {
+            dLog("删除草稿失败: ${e.message}", tag)
+            if (e is GF2Exception) {
+                toast("删除草稿失败: ${e.code} - ${e.message}", tag)
+            } else {
+                toast("删除草稿失败: ${e.message}", tag)
+            }
+            false
+        } finally {
+            draftLoading.postValue(false)
+        }
+    }
+
+    /**
+     * 清除当前草稿ID（例如发布成功后）
+     */
+    fun clearCurrentDraft() {
+        currentDraftId.postValue(null)
     }
 }
