@@ -159,6 +159,7 @@ fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
         // 标题，赞回数
         Row {
             Text(info.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(6.dp))
             Text("回:${info.commentNum}")
             Spacer(Modifier.width(2.dp))
             Text("赞:${info.likeNum}", color = if (info.isLike) MaterialTheme.colorScheme.secondary else Color.Unspecified)

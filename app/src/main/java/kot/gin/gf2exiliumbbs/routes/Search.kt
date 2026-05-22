@@ -145,8 +145,8 @@ private fun SearchTopicContent(keyword: String, onNav: (Route) -> Unit) {
                     .clickable {
                         onNav(Route.Topic(topic.topicId))
                     }, content = {
-                SearchTopicCard(topic = topic, onClickImage = { onNav(Route.ImagePreview(it)) })
-            })
+                    SearchTopicCard(topic = topic, onClickImage = { onNav(Route.ImagePreview(it)) })
+                })
         }
     }
 }
@@ -185,6 +185,7 @@ private fun SearchTopicCard(topic: TopicSearch, onClickImage: (String) -> Unit) 
     Column(Modifier.padding(4.dp)) { // 标题，赞回数
         Row {
             Text(topic.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(6.dp))
             Text("回:${topic.commentNum}")
             Spacer(Modifier.width(2.dp))
             Text("赞:${topic.likeNum}", color = if (topic.isLike) MaterialTheme.colorScheme.secondary else Color.Unspecified)

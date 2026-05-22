@@ -37,7 +37,7 @@ class TopicPagingSource(
                     )
                 )
             }
-            dLog("查询回复列表...")
+            dLog("查询回复列表... topicId: $topicId, sort: $sortType, lastId: ${key.lastId}, hotValue: ${key.hotValue}")
 
             val res = repo.commentApi.list(
                 CommentListForm(
