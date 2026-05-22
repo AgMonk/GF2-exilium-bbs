@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.AccessTimeFilled
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -122,6 +123,13 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
     // 主楼信息
     val detail = if (pagingItems != null && pagingItems.itemCount > 0) pagingItems[0]?.detail else null
 
+    // 当主楼信息加载成功后，记录浏览历史
+    LaunchedEffect(detail) {
+        if (detail != null) {
+            viewModel.recordTopicViewHistory(detail)
+        }
+    }
+
     // 操作菜单
     val actionMenus = listOfNotNull(
         MenuItem("打开链接", leadingIcon = { Icon(imageVector = Icons.Filled.Link, contentDescription = "打开链接") }) {
@@ -140,6 +148,11 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
         } else null,
         MenuItem("分享", leadingIcon = { Icon(imageVector = Icons.Filled.Share, contentDescription = "分享") }) {
             detail?.let { viewModel.share(detail.topicId) }
+        },
+        MenuItem(
+            "主题历史",
+            leadingIcon = { Icon(imageVector = Icons.Filled.AccessTimeFilled, contentDescription = "主题历史") }) {
+            onNav(Route.TopicHistory)
         },
         MenuItem("收藏", leadingIcon = { Icon(imageVector = Icons.Filled.StarBorder, contentDescription = "收藏") }) {
             App.toastDev("收藏")

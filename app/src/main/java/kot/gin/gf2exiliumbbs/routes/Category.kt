@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.AccessTimeFilled
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Link
@@ -94,6 +95,11 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
         },
         MenuItem("搜索", leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = "搜索") }) {
             onNav(Route.Search)
+        },
+        MenuItem(
+            "主题历史",
+            leadingIcon = { Icon(imageVector = Icons.Filled.AccessTimeFilled, contentDescription = "主题历史") }) {
+            onNav(Route.TopicHistory)
         },
         MenuItem("刷新", leadingIcon = { Icon(imageVector = Icons.Filled.Refresh, contentDescription = "刷新") }) {
             coroutineScope.launch { state.scrollToItem(0) }

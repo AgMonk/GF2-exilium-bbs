@@ -45,6 +45,7 @@ import kot.gin.gf2exiliumbbs.routes.SearchRoute
 import kot.gin.gf2exiliumbbs.routes.StrategyTopicRoute
 import kot.gin.gf2exiliumbbs.routes.ThemeCenterRoute
 import kot.gin.gf2exiliumbbs.routes.ThemeRoute
+import kot.gin.gf2exiliumbbs.routes.TopicHistoryRoute
 import kot.gin.gf2exiliumbbs.routes.TopicRoute
 import kot.gin.gf2exiliumbbs.routes.UserCenterRoute
 import kot.gin.gf2exiliumbbs.ui.theme.AppTheme
@@ -122,6 +123,7 @@ class MainActivity : ComponentActivity() {
                         entry<Route.ImagePreview> { ImagePreview(it, onNav = onNav) }
                         entry<Route.StrategyTopic> { StrategyTopicRoute(it, onNav = onNav) }
                         entry<Route.HeroList> { HeroListRoute(it, onNav = onNav) }
+                        entry<Route.TopicHistory> { TopicHistoryRoute(it, onNav = onNav) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
                     transitionSpec = {

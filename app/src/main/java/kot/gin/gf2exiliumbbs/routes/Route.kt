@@ -99,6 +99,12 @@ sealed interface Route : NavKey {
     data class ImagePreview(val url: String) : Route
 
     /**
+     * 主题浏览历史
+     */
+    @Serializable
+    data object TopicHistory : Route
+
+    /**
      * 个人资料
      */
     @Serializable

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "ee5c4e4237f3518ffe3b94db47d5e32a",
+    "identityHash": "bee4fef37ea957e625f6507f5e8eef2e",
     "entities": [
       {
         "tableName": "GF2Account",
@@ -571,12 +571,92 @@
         },
         "indices": [],
         "foreignKeys": []
+      },
+      {
+        "tableName": "GF2TopicHistory",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`topicId` INTEGER NOT NULL, `title` TEXT NOT NULL, `commentNum` INTEGER NOT NULL, `likeNum` INTEGER NOT NULL, `userAvatar` TEXT NOT NULL, `userAvatarFrame` TEXT NOT NULL, `userNickName` TEXT NOT NULL, `userLevel` INTEGER NOT NULL, `createTime` TEXT NOT NULL, `lastViewTime` INTEGER NOT NULL, `picList` TEXT NOT NULL, PRIMARY KEY(`topicId`))",
+        "fields": [
+          {
+            "fieldPath": "topicId",
+            "columnName": "topicId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "commentNum",
+            "columnName": "commentNum",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "likeNum",
+            "columnName": "likeNum",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userAvatar",
+            "columnName": "userAvatar",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userAvatarFrame",
+            "columnName": "userAvatarFrame",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userNickName",
+            "columnName": "userNickName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userLevel",
+            "columnName": "userLevel",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createTime",
+            "columnName": "createTime",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastViewTime",
+            "columnName": "lastViewTime",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "picList",
+            "columnName": "picList",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "topicId"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ee5c4e4237f3518ffe3b94db47d5e32a')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bee4fef37ea957e625f6507f5e8eef2e')"
     ]
   }
 }
