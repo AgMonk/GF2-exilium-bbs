@@ -56,6 +56,7 @@ class LaunchViewModel : ViewModel() {
         preloadImages()
         refreshCategoryList()
         refreshPublishCategoryList()
+        refreshBannerList()
 
         // 挂起任务
         viewModelScope.launch {
@@ -327,6 +328,30 @@ class LaunchViewModel : ViewModel() {
         viewModelScope.launch {
             addLog("开始刷新可发布版面数据...")
             CategoryViewModel.fetchPublishCategoriesFromNetworkAndUpdateDatabase()
+        }
+    }
+
+    /**
+     * 刷新Banner数据
+     */
+    private fun refreshBannerList() {
+        viewModelScope.launch {
+            addLog("开始刷新Banner数据...")
+            try {
+                val banners = Repo.anon().indexApi.banner().awaitSuspend()?.bannerList
+                if (banners.isNullOrEmpty()) {
+                    addLog("未获取到Banner数据...")
+                    return@launch
+                }
+                val entities = banners.map { kot.gin.gf2exiliumbbs.database.entity.GF2Banner(it) }
+                val dao = App.INSTANCE.database.gf2BannerDao()
+                dao.clearAll()
+                dao.insertOrUpdateAll(entities)
+                addLog("已插入 ${entities.size} 条Banner数据到数据库")
+            } catch (e: Exception) {
+                addLog("Banner数据刷新失败: ${e.message}")
+                e.printStackTrace()
+            }
         }
     }
 }

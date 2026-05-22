@@ -1,8 +1,10 @@
 package kot.gin.gf2exiliumbbs.viewModel.home
 
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kot.gin.gf2exiliumbbs.datasource.BannerDataSource
+import kot.gin.gf2exiliumbbs.app.App
+import kot.gin.gf2exiliumbbs.database.entity.GF2Banner
 import kot.gin.gf2exiliumbbs.datasource.HotThemeDataSource
 import kot.gin.gf2exiliumbbs.datasource.StrategyGroupDataSource
 import kot.gin.gf2exiliumbbs.datasource.UserRecommendDataSource
@@ -11,7 +13,7 @@ import kot.gin.gf2exiliumbbs.datasource.UserRecommendDataSource
  * 首页-社区Tab使用的ViewModel
  */
 class CommunityViewModel : ViewModel() {
-    val bannerDataSource = BannerDataSource(viewModelScope)
+    val bannerLiveData: LiveData<List<GF2Banner>> = App.INSTANCE.database.gf2BannerDao().listLiveData()
     val hotThemeDataSource = HotThemeDataSource(viewModelScope)
     val userRecommendDataSource = UserRecommendDataSource(viewModelScope)
     val strategyGroupDataSource = StrategyGroupDataSource(viewModelScope)

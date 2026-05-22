@@ -99,71 +99,75 @@ fun Community(onNav: (Route) -> Unit) {
 private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
     val viewModel: CommunityViewModel = viewModel()
     val context = LocalContext.current
+    val banners by viewModel.bannerLiveData.observeAsState(listOf())
 
-    DataSourceBox(viewModel.bannerDataSource) { banners ->
-        val pagerState = rememberPagerState(pageCount = { banners.size })
-        var currentPageKey by remember { mutableIntStateOf(0) }
-        // 自动滚动
-        if (duration > 0) {
-            val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
-            // 当用户未操作时，才执行自动滚动
-            if (isDragged.not()) {
-                with(pagerState) {
-                    LaunchedEffect(key1 = currentPageKey) {
-                        launch {
-                            delay(timeMillis = duration * 1000L)
-                            val nextPage = (currentPage + 1).mod(pageCount)
-                            animateScrollToPage(page = nextPage)
-                            currentPageKey = nextPage
-                        }
-                    }
-                }
-            }
+    if (banners.isEmpty()) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            LoadingSop(64.dp)
         }
+        return
+    }
 
-        Box {
-            HorizontalPager(state = pagerState, pageSpacing = 8.dp) { page ->
-                val item = banners[page]
-                SubcomposeAsyncImage(
-                    model = item.imgAddr, contentDescription = "轮播图片", loading = {
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            LoadingSop(64.dp)
-                        }
-                    }, modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            val route = item.jumpAddr.toRoute()
-                            if (item.jumpType == BannerInfo.JumpType.INNER_LINK && route != null) {
-                                onNav(route)
-                            } else {
-                                App.openUrl(item.jumpAddr, context)
-                            }
-                        })
-            }
-
-            if (pagerState.pageCount > 1) {
-                // 页数指示器
-                Row(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(8.dp)
-                ) {
-                    repeat(banners.size) {
-                        Box(
-                            Modifier
-                                .clip(CircleShape)
-                                .background(if (it == pagerState.currentPage) Color.Blue else Color.Gray)
-                                .width(10.dp)
-                                .height(10.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
+    val pagerState = rememberPagerState(pageCount = { banners.size })
+    var currentPageKey by remember { mutableIntStateOf(0) }
+    // 自动滚动
+    if (duration > 0) {
+        val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
+        // 当用户未操作时，才执行自动滚动
+        if (isDragged.not()) {
+            with(pagerState) {
+                LaunchedEffect(key1 = currentPageKey) {
+                    launch {
+                        delay(timeMillis = duration * 1000L)
+                        val nextPage = (currentPage + 1).mod(pageCount)
+                        animateScrollToPage(page = nextPage)
+                        currentPageKey = nextPage
                     }
                 }
             }
         }
     }
 
+    Box {
+        HorizontalPager(state = pagerState, pageSpacing = 8.dp) { page ->
+            val item = banners[page]
+            SubcomposeAsyncImage(
+                model = item.imgAddr, contentDescription = "轮播图片", loading = {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        LoadingSop(64.dp)
+                    }
+                }, modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        val route = item.jumpAddr.toRoute()
+                        if (item.jumpType == BannerInfo.JumpType.INNER_LINK && route != null) {
+                            onNav(route)
+                        } else {
+                            App.openUrl(item.jumpAddr, context)
+                        }
+                    })
+        }
 
+        if (pagerState.pageCount > 1) {
+            // 页数指示器
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(8.dp)
+            ) {
+                repeat(banners.size) {
+                    Box(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(if (it == pagerState.currentPage) Color.Blue else Color.Gray)
+                            .width(10.dp)
+                            .height(10.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+            }
+        }
+    }
 }
 
 /**

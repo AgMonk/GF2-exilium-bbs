@@ -11,6 +11,7 @@ import kot.gin.gf2exiliumbbs.database.dao.EmojiUsageHistoryDao
 import kot.gin.gf2exiliumbbs.database.dao.FavoriteImageDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2AccountDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2AppReleaseDao
+import kot.gin.gf2exiliumbbs.database.dao.GF2BannerDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2PublishCategoryDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2TopicCategoryDao
 import kot.gin.gf2exiliumbbs.database.dao.ThumbnailCacheDao
@@ -20,16 +21,18 @@ import kot.gin.gf2exiliumbbs.database.entity.EmojiUsageHistory
 import kot.gin.gf2exiliumbbs.database.entity.FavoriteImage
 import kot.gin.gf2exiliumbbs.database.entity.GF2Account
 import kot.gin.gf2exiliumbbs.database.entity.GF2AppRelease
+import kot.gin.gf2exiliumbbs.database.entity.GF2Banner
 import kot.gin.gf2exiliumbbs.database.entity.GF2PublishCategory
 import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
 import kot.gin.gf2exiliumbbs.database.entity.ThumbnailCache
 
 @Database(
-    version = 3,
-    entities = [GF2Account::class, ThumbnailCache::class, EmojiItemE::class, EmojiGroupE::class, EmojiUsageHistory::class, FavoriteImage::class, GF2AppRelease::class, GF2TopicCategory::class, GF2PublishCategory::class],
+    version = 4,
+    entities = [GF2Account::class, ThumbnailCache::class, EmojiItemE::class, EmojiGroupE::class, EmojiUsageHistory::class, FavoriteImage::class, GF2AppRelease::class, GF2TopicCategory::class, GF2PublishCategory::class, GF2Banner::class],
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
-        AutoMigration(from = 2, to = 3)
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4)
     ]
 )
 @TypeConverters(MyTypeConverter::class)
@@ -43,6 +46,7 @@ abstract class GF2Database : RoomDatabase() {
     abstract fun gf2AppReleaseDao(): GF2AppReleaseDao
     abstract fun gf2TopicCategoryDao(): GF2TopicCategoryDao
     abstract fun gf2PublishCategoryDao(): GF2PublishCategoryDao
+    abstract fun gf2BannerDao(): GF2BannerDao
 
     companion object {
         private val TAG = GF2Database::class.java.simpleName
