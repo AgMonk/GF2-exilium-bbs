@@ -14,6 +14,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspends
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.database.entity.FavoriteImage
+import kot.gin.gf2exiliumbbs.database.entity.GF2HotTheme
 import kot.gin.gf2exiliumbbs.database.entity.GF2PublishCategory
 import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.network.Repo
@@ -195,28 +196,20 @@ class PublishViewModel : ViewModel() {
     }
 
     /**
-     * 获取热门话题
+     * 获取热门话题（从数据库）
      */
-    suspend fun getHotThemes(): List<kot.gin.retrofit.response.theme.ThemeInfo> {
-        return try {
-            val result = Repo.get().themeApi.hotTheme().awaitSuspend()
-            result?.themeList ?: emptyList()
-        } catch (e: Exception) {
-            dLog("获取热门话题失败: ${e.message}", tag)
-            emptyList()
-        }
-    }
+    val hotThemeLiveData: LiveData<List<GF2HotTheme>> = App.INSTANCE.database.gf2HotThemeDao().listLiveData()
 
     /**
      * 搜索话题
      * @param keyword 搜索关键词
      */
-    suspend fun searchThemes(keyword: String): List<kot.gin.retrofit.response.theme.ThemeInfo> {
+    suspend fun searchThemes(keyword: String): List<GF2HotTheme> {
         if (keyword.isBlank()) return emptyList()
         return try {
             val form = kot.gin.retrofit.parameter.theme.ThemeSearchForm(keyWord = keyword)
             val result = Repo.get().themeApi.themeSearch(form).awaitSuspend()
-            result?.themeList ?: emptyList()
+            result?.themeList?.map { GF2HotTheme(it) } ?: emptyList()
         } catch (e: Exception) {
             dLog("搜索话题失败: ${e.message}", tag)
             emptyList()

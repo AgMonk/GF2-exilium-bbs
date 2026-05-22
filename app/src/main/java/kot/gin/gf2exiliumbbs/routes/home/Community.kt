@@ -58,6 +58,7 @@ import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
+import kot.gin.gf2exiliumbbs.database.entity.GF2HotTheme
 import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
 import kot.gin.gf2exiliumbbs.datasource.DataSourceBox
 import kot.gin.gf2exiliumbbs.network.Repo
@@ -208,27 +209,34 @@ private fun Category(item: GF2TopicCategory, onNav: (Route) -> Unit) {
 @Composable
 fun HotTheme(onNav: (Route) -> Unit) {
     val viewModel: CommunityViewModel = viewModel()
-    DataSourceBox(viewModel.hotThemeDataSource) { list ->
-        Column(Modifier.fillMaxWidth()) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(4.dp)
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(list.size) {
-                    Text("#${list[it].name}", fontSize = 32.sp, modifier = Modifier.clickable {
-                        onNav(Route.Theme(list[it].id))
-                    })
-                }
-            }
-            Row(
-                horizontalArrangement = Arrangement.Center, modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(4.dp)
-            ) { Button(onClick = { onNav(Route.ThemeCenter) }) { Text("话题中心") } }
+    val hotThemes by viewModel.hotThemeLiveData.observeAsState(listOf())
+
+    if (hotThemes.isEmpty()) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            LoadingSop(64.dp)
         }
+        return
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp)
+                .weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items(hotThemes.size) {
+                Text("#${hotThemes[it].name}", fontSize = 32.sp, modifier = Modifier.clickable {
+                    onNav(Route.Theme(hotThemes[it].id))
+                })
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.Center, modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp)
+        ) { Button(onClick = { onNav(Route.ThemeCenter) }) { Text("话题中心") } }
     }
 }
 

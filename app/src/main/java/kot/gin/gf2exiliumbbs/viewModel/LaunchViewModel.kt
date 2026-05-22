@@ -57,6 +57,7 @@ class LaunchViewModel : ViewModel() {
         refreshCategoryList()
         refreshPublishCategoryList()
         refreshBannerList()
+        refreshHotThemeList()
 
         // 挂起任务
         viewModelScope.launch {
@@ -350,6 +351,30 @@ class LaunchViewModel : ViewModel() {
                 addLog("已插入 ${entities.size} 条Banner数据到数据库")
             } catch (e: Exception) {
                 addLog("Banner数据刷新失败: ${e.message}")
+                e.printStackTrace()
+            }
+        }
+    }
+
+    /**
+     * 刷新热门话题数据
+     */
+    private fun refreshHotThemeList() {
+        viewModelScope.launch {
+            addLog("开始刷新热门话题数据...")
+            try {
+                val themes = Repo.anon().themeApi.hotTheme().awaitSuspend()?.themeList
+                if (themes.isNullOrEmpty()) {
+                    addLog("未获取到热门话题数据...")
+                    return@launch
+                }
+                val entities = themes.map { kot.gin.gf2exiliumbbs.database.entity.GF2HotTheme(it) }
+                val dao = App.INSTANCE.database.gf2HotThemeDao()
+                dao.clearAll()
+                dao.insertOrUpdateAll(entities)
+                addLog("已插入 ${entities.size} 条热门话题数据到数据库")
+            } catch (e: Exception) {
+                addLog("热门话题数据刷新失败: ${e.message}")
                 e.printStackTrace()
             }
         }

@@ -73,6 +73,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.EmojiPickerDialog
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.database.entity.FavoriteImage
+import kot.gin.gf2exiliumbbs.database.entity.GF2HotTheme
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.viewModel.ImageUploadTask
@@ -125,7 +126,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     // 表单数据:创作声明
     var declare by remember { mutableStateOf(TopicDeclare.FORBIDDEN) }
     // 表单数据:参与话题
-    var themeInfo by remember { mutableStateOf(listOf<ThemeInfo>()) }
+    var themeInfo by remember { mutableStateOf(listOf<GF2HotTheme>()) }
 
     // 弹窗状态:表情包
     var emojiPickerVisible by remember { mutableStateOf(false) }
@@ -196,7 +197,12 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                             // 已上传图片列表
                                             pictures = uploadTasks.mapNotNull { it.imageUrl },
                                             declare = declare,
-                                            themeInfo = themeInfo,
+                                            themeInfo = themeInfo.map {
+                                                val info = ThemeInfo()
+                                                info.id = it.id
+                                                info.name = it.name
+                                                info
+                                            },
                                         )
                                     )
                                     // 发布成功后，获取新主题ID并导航
@@ -746,20 +752,21 @@ fun BilibiliVideoInputDialog(
 @Composable
 fun ThemePickerDialog(
     viewModel: PublishViewModel,
-    selectedThemes: List<ThemeInfo>,
+    selectedThemes: List<GF2HotTheme>,
     onDismiss: () -> Unit,
-    onConfirm: (List<ThemeInfo>) -> Unit
+    onConfirm: (List<GF2HotTheme>) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var searchKeyword by remember { mutableStateOf("") }
-    var themeList by remember { mutableStateOf<List<ThemeInfo>>(emptyList()) }
+    var themeList by remember { mutableStateOf<List<GF2HotTheme>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var currentSelected by remember { mutableStateOf(selectedThemes) }
+    val dbThemes by viewModel.hotThemeLiveData.observeAsState(listOf())
 
-    LaunchedEffect(Unit) {
-        isLoading = true
-        themeList = viewModel.getHotThemes()
-        isLoading = false
+    LaunchedEffect(dbThemes, searchKeyword) {
+        if (searchKeyword.isEmpty()) {
+            themeList = dbThemes
+        }
     }
 
     AlertDialog(
@@ -778,12 +785,7 @@ fun ThemePickerDialog(
                     trailingIcon = {
                         if (searchKeyword.isNotEmpty()) {
                             IconButton(onClick = {
-                                scope.launch {
-                                    searchKeyword = ""
-                                    isLoading = true
-                                    themeList = viewModel.getHotThemes()
-                                    isLoading = false
-                                }
+                                searchKeyword = ""
                             }) {
                                 Icon(Icons.Filled.Close, contentDescription = "清除")
                             }
@@ -797,11 +799,7 @@ fun ThemePickerDialog(
                 ) {
                     TextButton(
                         onClick = {
-                            scope.launch {
-                                isLoading = true
-                                themeList = viewModel.getHotThemes()
-                                isLoading = false
-                            }
+                            searchKeyword = ""
                         }
                     ) {
                         Text("热门话题")
