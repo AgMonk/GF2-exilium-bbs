@@ -58,7 +58,6 @@ import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
-import kot.gin.gf2exiliumbbs.database.entity.GF2HotTheme
 import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
 import kot.gin.gf2exiliumbbs.datasource.DataSourceBox
 import kot.gin.gf2exiliumbbs.network.Repo
@@ -426,7 +425,7 @@ private fun StrategyGroupCard(group: StrategyGroup, onNav: (Route) -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    onNav(Route.StrategyTopic(subStrategy.id))
+                                    onNav(Route.StrategyTopic(subStrategy.id, title = "${group.name} - ${subStrategy.name}"))
                                 }
                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
