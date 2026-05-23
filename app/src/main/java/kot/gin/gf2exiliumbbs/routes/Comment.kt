@@ -89,7 +89,7 @@ fun CommentRoute(route: Route.Comment, onNav: (Route) -> Unit) {
                             info = info,
                             topicId = route.topicId,
                             sub = true,
-                            parentCommentId = route.commentId,
+                            parentCommentId = pagingItems[0]?.commentId ?: 0,
                             onNav = onNav,
                             onDeleted = {
                                 deletedComments += info
