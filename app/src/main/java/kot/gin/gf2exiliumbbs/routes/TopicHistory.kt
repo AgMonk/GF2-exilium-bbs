@@ -60,7 +60,7 @@ fun TopicHistoryRoute(history1: Route.TopicHistory, onNav: (Route) -> Unit) {
                         ZebraBox(index) {
                             TopicHistoryCard(
                                 history = histories!![index],
-                                onClickImage = { /* TODO: 处理图片点击 */ },
+                                onClickImage = { onNav(Route.ImagePreview(it)) },
                                 onClick = { onNav(Route.Topic(histories!![index].topicId)) }
                             )
                         }

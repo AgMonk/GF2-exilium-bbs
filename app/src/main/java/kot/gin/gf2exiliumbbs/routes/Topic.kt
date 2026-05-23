@@ -67,7 +67,6 @@ import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.onClickLink
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
-import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.CommentCard
 import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
@@ -154,9 +153,6 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             "主题历史",
             leadingIcon = { Icon(imageVector = Icons.Filled.AccessTimeFilled, contentDescription = "主题历史") }) {
             onNav(Route.TopicHistory)
-        },
-        MenuItem("收藏", leadingIcon = { Icon(imageVector = Icons.Filled.StarBorder, contentDescription = "收藏") }) {
-            App.toastDev("收藏")
         },
         MenuItem("发布回复", leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布回复") }) {
             onNav(Route.Publish(PublishType.COMMENT_NEW, topicId = route.topicId))

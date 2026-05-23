@@ -46,7 +46,6 @@ class App : Application(), SingletonImageLoader.Factory {
         // 初始化数据库
         this.database =
             Room.databaseBuilder(this, GF2Database::class.java, GF2Database::class.java.simpleName)
-                // todo 版本硬升级，正式版需移除
                 .fallbackToDestructiveMigration()
                 .allowMainThreadQueries()
                 .build()

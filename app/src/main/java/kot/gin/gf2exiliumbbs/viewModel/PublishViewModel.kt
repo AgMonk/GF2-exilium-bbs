@@ -395,7 +395,8 @@ class PublishViewModel : ViewModel() {
      * @param index 任务索引
      */
     fun retryFailedTask(index: Int) {
-        //todo 更新状态为排队中
+        // 更新状态为排队中
+        updateTask(index) { task -> task.copy(status = UploadStatus.QUEUED) }
     }
 
     /**
