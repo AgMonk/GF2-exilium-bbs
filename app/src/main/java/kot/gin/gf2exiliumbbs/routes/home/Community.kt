@@ -58,6 +58,7 @@ import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
+import kot.gin.gf2exiliumbbs.database.entity.GF2StrategyGroup
 import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
 import kot.gin.gf2exiliumbbs.datasource.DataSourceBox
 import kot.gin.gf2exiliumbbs.network.Repo
@@ -66,7 +67,6 @@ import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
 import kot.gin.gf2exiliumbbs.viewModel.CategoryViewModel
 import kot.gin.gf2exiliumbbs.viewModel.home.CommunityViewModel
 import kot.gin.retrofit.response.index.BannerInfo
-import kot.gin.retrofit.response.strategy.StrategyGroup
 import kot.gin.retrofit.response.user.UserRecommend
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -350,32 +350,37 @@ private fun UserRecommendCard(user: UserRecommend, onNav: (Route) -> Unit) {
 
 /**
  * 攻略分组
- * - 查询攻略分组, 使用请求: [kot.gin.retrofit.api.StrategyApi.strategyList]
- * - 使用 [CommunityViewModel] 管理数据源
- * - 创建卡片来显示攻略分组[kot.gin.retrofit.response.strategy.StrategyGroup]
- * - 卡片内显示分组名称和子组列表[kot.gin.retrofit.response.strategy.SubStrategy]，点击分组名称切换子组列表的显示状态，
+ * - 使用数据库缓存的攻略分组数据
+ * - 创建卡片来显示攻略分组[GF2StrategyGroup]
+ * - 卡片内显示分组名称和子组列表，点击分组名称切换子组列表的显示状态，
  * - 子组以列表显示其名称，点击子组名跳转到路由: 攻略主题列表
  * - 使用纵向瀑布流来显示攻略分组卡片, 每列2个
  */
 @Composable
 private fun StrategyGroups(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
     val viewModel: CommunityViewModel = viewModel()
+    val groups by viewModel.strategyGroupList.observeAsState(listOf())
 
-    DataSourceBox(viewModel.strategyGroupDataSource) { groups ->
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(2),
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalItemSpacing = 6.dp
-        ) {
-            items(groups.size) { index ->
-                StrategyGroupCard(
-                    group = groups[index],
-                    onNav = onNav
-                )
-            }
+    if (groups.isEmpty()) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            LoadingSop(64.dp)
+        }
+        return
+    }
+
+    LazyVerticalStaggeredGrid(
+        columns = StaggeredGridCells.Fixed(2),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalItemSpacing = 6.dp
+    ) {
+        items(groups.size) { index ->
+            StrategyGroupCard(
+                group = groups[index],
+                onNav = onNav
+            )
         }
     }
 }
@@ -384,7 +389,7 @@ private fun StrategyGroups(modifier: Modifier = Modifier, onNav: (Route) -> Unit
  * 攻略分组卡片
  */
 @Composable
-private fun StrategyGroupCard(group: StrategyGroup, onNav: (Route) -> Unit) {
+private fun StrategyGroupCard(group: GF2StrategyGroup, onNav: (Route) -> Unit) {
     var isExpanded by remember { mutableStateOf(false) }
 
     Card(
@@ -414,27 +419,31 @@ private fun StrategyGroupCard(group: StrategyGroup, onNav: (Route) -> Unit) {
             }
 
             // 子组列表 - 展开时显示
-            if (isExpanded && group.subStrategy.isNotEmpty()) {
+            if (isExpanded && group.subStrategyCount > 0) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    group.subStrategy.forEach { subStrategy ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onNav(Route.StrategyTopic(subStrategy.id, title = "${group.name} - ${subStrategy.name}"))
-                                }
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "• ${subStrategy.name}",
-                                fontSize = 18.sp
-                            )
+                    for (index in 0 until group.subStrategyCount) {
+                        val subId = group.getSubStrategyId(index)
+                        val subName = group.getSubStrategyName(index)
+                        if (subId != null && subName != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onNav(Route.StrategyTopic(subId, title = "${group.name} - $subName"))
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "• $subName",
+                                    fontSize = 18.sp
+                                )
+                            }
                         }
                     }
                 }

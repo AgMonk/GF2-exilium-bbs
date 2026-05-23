@@ -58,6 +58,7 @@ class LaunchViewModel : ViewModel() {
         refreshPublishCategoryList()
         refreshBannerList()
         refreshHotThemeList()
+        refreshStrategyGroups()
 
         // 挂起任务
         viewModelScope.launch {
@@ -249,17 +250,17 @@ class LaunchViewModel : ViewModel() {
     private fun clearImageUploadTempDir() {
         viewModelScope.launch {
             try {
-                addLog("检查图片上传临时目录...")
+                dLog("检查图片上传临时目录...")
                 val tempDir = PublishViewModel.getTempDir()
                 if (tempDir.exists()) {
                     val fileCount = tempDir.walkTopDown().count { it.isFile }
                     tempDir.deleteRecursively()
-                    addLog("已清空图片上传临时目录，删除 $fileCount 个文件")
+                    dLog("已清空图片上传临时目录，删除 $fileCount 个文件")
                 } else {
-                    addLog("图片上传临时目录不存在，无需清理")
+                    dLog("图片上传临时目录不存在，无需清理")
                 }
             } catch (e: Exception) {
-                addLog("清空图片上传临时目录失败: ${e.message}")
+                dLog("清空图片上传临时目录失败: ${e.message}")
                 dLog("清空图片上传临时目录失败: ${e.message}", tag)
             }
         }
@@ -271,7 +272,7 @@ class LaunchViewModel : ViewModel() {
     private fun preloadImages() {
         viewModelScope.launch {
             try {
-                addLog("开始预加载图片缓存...")
+                dLog("开始预加载图片缓存...")
 
                 // 在这里添加需要预加载的图片URL列表
                 val imageUrls = listOf(
@@ -280,7 +281,7 @@ class LaunchViewModel : ViewModel() {
                 )
 
                 if (imageUrls.isEmpty()) {
-                    addLog("没有需要预加载的图片...")
+                    dLog("没有需要预加载的图片...")
                     return@launch
                 }
 
@@ -304,9 +305,9 @@ class LaunchViewModel : ViewModel() {
                     }
                 }
 
-                addLog("图片预加载完成, 成功: $successCount, 失败: $failCount")
+                dLog("图片预加载完成, 成功: $successCount, 失败: $failCount")
             } catch (e: Exception) {
-                addLog("图片预加载异常: ${e.message}")
+                dLog("图片预加载异常: ${e.message}")
                 e.printStackTrace()
             }
         }
@@ -317,7 +318,7 @@ class LaunchViewModel : ViewModel() {
      */
     private fun refreshCategoryList() {
         viewModelScope.launch {
-            addLog("开始刷新版面数据...")
+            dLog("开始刷新版面数据...")
             CategoryViewModel.fetchFromNetworkAndUpdateDatabase()
         }
     }
@@ -327,7 +328,7 @@ class LaunchViewModel : ViewModel() {
      */
     private fun refreshPublishCategoryList() {
         viewModelScope.launch {
-            addLog("开始刷新可发布版面数据...")
+            dLog("开始刷新可发布版面数据...")
             CategoryViewModel.fetchPublishCategoriesFromNetworkAndUpdateDatabase()
         }
     }
@@ -337,20 +338,20 @@ class LaunchViewModel : ViewModel() {
      */
     private fun refreshBannerList() {
         viewModelScope.launch {
-            addLog("开始刷新Banner数据...")
+            dLog("开始刷新Banner数据...")
             try {
                 val banners = Repo.anon().indexApi.banner().awaitSuspend()?.bannerList
                 if (banners.isNullOrEmpty()) {
-                    addLog("未获取到Banner数据...")
+                    dLog("未获取到Banner数据...")
                     return@launch
                 }
                 val entities = banners.map { kot.gin.gf2exiliumbbs.database.entity.GF2Banner(it) }
                 val dao = App.INSTANCE.database.gf2BannerDao()
                 dao.clearAll()
                 dao.insertOrUpdateAll(entities)
-                addLog("已插入 ${entities.size} 条Banner数据到数据库")
+                dLog("已插入 ${entities.size} 条Banner数据到数据库")
             } catch (e: Exception) {
-                addLog("Banner数据刷新失败: ${e.message}")
+                dLog("Banner数据刷新失败: ${e.message}")
                 e.printStackTrace()
             }
         }
@@ -361,20 +362,44 @@ class LaunchViewModel : ViewModel() {
      */
     private fun refreshHotThemeList() {
         viewModelScope.launch {
-            addLog("开始刷新热门话题数据...")
+            dLog("开始刷新热门话题数据...")
             try {
                 val themes = Repo.anon().themeApi.hotTheme().awaitSuspend()?.themeList
                 if (themes.isNullOrEmpty()) {
-                    addLog("未获取到热门话题数据...")
+                    dLog("未获取到热门话题数据...")
                     return@launch
                 }
                 val entities = themes.map { kot.gin.gf2exiliumbbs.database.entity.GF2HotTheme(it) }
                 val dao = App.INSTANCE.database.gf2HotThemeDao()
                 dao.clearAll()
                 dao.insertOrUpdateAll(entities)
-                addLog("已插入 ${entities.size} 条热门话题数据到数据库")
+                dLog("已插入 ${entities.size} 条热门话题数据到数据库")
             } catch (e: Exception) {
-                addLog("热门话题数据刷新失败: ${e.message}")
+                dLog("热门话题数据刷新失败: ${e.message}")
+                e.printStackTrace()
+            }
+        }
+    }
+
+    /**
+     * 刷新攻略分组数据
+     */
+    private fun refreshStrategyGroups() {
+        viewModelScope.launch {
+            dLog("开始刷新攻略分组数据...")
+            try {
+                val groups = Repo.anon().strategyApi.strategyList().awaitSuspend()
+                if (groups.isNullOrEmpty()) {
+                    dLog("未获取到攻略分组数据...")
+                    return@launch
+                }
+                val entities = groups.map { kot.gin.gf2exiliumbbs.database.entity.GF2StrategyGroup(it) }
+                val dao = App.INSTANCE.database.gf2StrategyGroupDao()
+                dao.clearAll()
+                dao.insertOrUpdateAll(entities)
+                dLog("已插入 ${entities.size} 个攻略分组到数据库")
+            } catch (e: Exception) {
+                dLog("攻略分组数据刷新失败: ${e.message}")
                 e.printStackTrace()
             }
         }

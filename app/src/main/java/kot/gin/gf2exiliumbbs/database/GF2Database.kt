@@ -14,6 +14,7 @@ import kot.gin.gf2exiliumbbs.database.dao.GF2AppReleaseDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2BannerDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2HotThemeDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2PublishCategoryDao
+import kot.gin.gf2exiliumbbs.database.dao.GF2StrategyGroupDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2TopicCategoryDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2TopicHistoryDao
 import kot.gin.gf2exiliumbbs.database.dao.ThumbnailCacheDao
@@ -26,17 +27,19 @@ import kot.gin.gf2exiliumbbs.database.entity.GF2AppRelease
 import kot.gin.gf2exiliumbbs.database.entity.GF2Banner
 import kot.gin.gf2exiliumbbs.database.entity.GF2HotTheme
 import kot.gin.gf2exiliumbbs.database.entity.GF2PublishCategory
+import kot.gin.gf2exiliumbbs.database.entity.GF2StrategyGroup
 import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
 import kot.gin.gf2exiliumbbs.database.entity.GF2TopicHistory
 import kot.gin.gf2exiliumbbs.database.entity.ThumbnailCache
 
 @Database(
-    version = 4,
-    entities = [GF2Account::class, ThumbnailCache::class, EmojiItemE::class, EmojiGroupE::class, EmojiUsageHistory::class, FavoriteImage::class, GF2AppRelease::class, GF2TopicCategory::class, GF2PublishCategory::class, GF2Banner::class, GF2HotTheme::class, GF2TopicHistory::class],
+    version = 5,
+    entities = [GF2Account::class, ThumbnailCache::class, EmojiItemE::class, EmojiGroupE::class, EmojiUsageHistory::class, FavoriteImage::class, GF2AppRelease::class, GF2TopicCategory::class, GF2PublishCategory::class, GF2Banner::class, GF2HotTheme::class, GF2TopicHistory::class, GF2StrategyGroup::class],
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
-        AutoMigration(from = 3, to = 4)
+        AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5)
     ]
 )
 @TypeConverters(MyTypeConverter::class)
@@ -53,6 +56,7 @@ abstract class GF2Database : RoomDatabase() {
     abstract fun gf2BannerDao(): GF2BannerDao
     abstract fun gf2HotThemeDao(): GF2HotThemeDao
     abstract fun gf2TopicHistoryDao(): GF2TopicHistoryDao
+    abstract fun gf2StrategyGroupDao(): GF2StrategyGroupDao
 
     companion object {
         private val TAG = GF2Database::class.java.simpleName

@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.database.entity.GF2Banner
 import kot.gin.gf2exiliumbbs.database.entity.GF2HotTheme
-import kot.gin.gf2exiliumbbs.datasource.StrategyGroupDataSource
+import kot.gin.gf2exiliumbbs.database.entity.GF2StrategyGroup
 import kot.gin.gf2exiliumbbs.datasource.UserRecommendDataSource
 
 /**
@@ -16,6 +16,5 @@ class CommunityViewModel : ViewModel() {
     val bannerLiveData: LiveData<List<GF2Banner>> = App.INSTANCE.database.gf2BannerDao().listLiveData()
     val hotThemeLiveData: LiveData<List<GF2HotTheme>> = App.INSTANCE.database.gf2HotThemeDao().listLiveData()
     val userRecommendDataSource = UserRecommendDataSource(viewModelScope)
-    val strategyGroupDataSource = StrategyGroupDataSource(viewModelScope)
-
+    val strategyGroupList: LiveData<List<GF2StrategyGroup>> = App.INSTANCE.database.gf2StrategyGroupDao().listLiveData()
 }
