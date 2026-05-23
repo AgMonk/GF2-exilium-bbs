@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.AccessTimeFilled
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
@@ -267,6 +268,10 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                 if (account?.uid == info.userId) {
                     Icon(Icons.Filled.Delete, contentDescription = "删除", modifier = Modifier.clickable {
                         dialogDeleteVisible = true
+                    })
+                    // 编辑按钮（仅自己发布的主题显示）
+                    Icon(Icons.Filled.Edit, contentDescription = "编辑", modifier = Modifier.clickable {
+                        onNav(Route.Publish(PublishType.TOPIC_UPDATE, categoryId = info.categoryId, topicId = info.topicId))
                     })
                 }
                 // 举报按钮

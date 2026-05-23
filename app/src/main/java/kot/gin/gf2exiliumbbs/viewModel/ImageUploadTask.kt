@@ -10,24 +10,40 @@ import java.io.File
  * @property status 上传状态
  * @property imageUrl 上传成功后的图片URL
  * @property errorMessage 上传失败时的错误信息
+ * @property isExistingImage 是否为已存在的图片（用于编辑时）
  */
 data class ImageUploadTask(
-    val file: File,
+    val file: File? = null,
     var status: UploadStatus = UploadStatus.QUEUED,
     var imageUrl: String? = null,
-    var errorMessage: String? = null
+    var errorMessage: String? = null,
+    var isExistingImage: Boolean = false
 ) {
-    val fileSizeBytes: Long = file.length()
+    val fileSizeBytes: Long
+        get() = if (isExistingImage) 0 else file?.length() ?: 0
 
     /**
      * 获取显示用的文件名
      */
     val displayName: String
-        get() = file.name
+        get() = if (isExistingImage) imageUrl ?: file?.name ?: "" else file?.name ?: ""
 
     /**
      * 获取文件大小（KB）
      */
     val fileSizeKB: Long
-        get() = fileSizeBytes / 1024
+        get() = if (isExistingImage) 0 else fileSizeBytes / 1024
+
+    companion object {
+        /**
+         * 创建已存在图片的上传任务（用于编辑时）
+         */
+        fun fromExistingImage(imageUrl: String): ImageUploadTask {
+            return ImageUploadTask(
+                status = UploadStatus.SUCCESS,
+                imageUrl = imageUrl,
+                isExistingImage = true
+            )
+        }
+    }
 }

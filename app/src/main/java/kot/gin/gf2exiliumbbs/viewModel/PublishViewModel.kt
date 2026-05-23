@@ -24,7 +24,6 @@ import kot.gin.retrofit.parameter.publish.DraftForm
 import kot.gin.retrofit.parameter.publish.DraftIdForm
 import kot.gin.retrofit.parameter.publish.TopicPublishForm
 import kot.gin.retrofit.response.draft.DraftDetail
-import kot.gin.retrofit.response.draft.DraftId
 import kot.gin.retrofit.response.draft.DraftInfo
 import kot.gin.retrofit.response.publish.UploadSignature
 import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_FORMATTER
@@ -161,6 +160,59 @@ class PublishViewModel : ViewModel() {
     }
 
     /**
+     * 获取主题详情
+     * @param topicId 主题ID
+     * @return 主题详情
+     */
+    suspend fun loadTopicDetail(topicId: Int): kot.gin.retrofit.response.topic.TopicDetail? {
+        loading.postValue(true)
+        return try {
+            dLog("正在加载主题详情: $topicId")
+            val result = Repo.get().topicApi.detail(topicId).awaitSuspend()
+            result
+        } catch (e: Exception) {
+            dLog("加载主题详情失败: ${e.message}", tag)
+            if (e is GF2Exception) {
+                toast("加载失败: ${e.code} , ${e.message}", tag)
+            } else {
+                toast("加载失败: ${e.message}", tag)
+            }
+            null
+        } finally {
+            loading.postValue(false)
+        }
+    }
+
+    /**
+     * 修改主题
+     * @param param 主题发布表单
+     */
+    suspend fun topicUpdate(param: TopicPublishForm) {
+        if (loading.value == true) {
+            toast("正在提交中, 请勿重复操作")
+            return
+        }
+        try {
+            loading.postValue(true)
+            dLog("正在修改主题: ${param.topicId}")
+            // 将换行符替换为<br/>
+            val processedContent = param.content.replace("\n", "<br/>")
+            val processedParam = param.copy(content = processedContent)
+            api().topicUpdate(processedParam).awaitSuspend()
+            toast("修改成功", tag)
+        } catch (e: Exception) {
+            if (e is GF2Exception) {
+                toast("修改失败: ${e.code} , ${e.message}", tag)
+            } else {
+                toast("修改失败: ${e.message}", tag)
+            }
+            throw e
+        } finally {
+            loading.postValue(false)
+        }
+    }
+
+    /**
      * 发表评论
      * @param topicId 主题ID
      * @param commentId 评论ID
@@ -247,30 +299,31 @@ class PublishViewModel : ViewModel() {
      */
     private suspend fun executeUploadTask(index: Int) {
         val task = uploadTasks.value.getOrNull(index) ?: return
+        val file = task.file ?: return
         try {
 
             // 更新状态为上传中
             updateTask(index) { task -> task.copy(status = UploadStatus.UPLOADING) }
 
-            dLog("开始上传图片: ${task.file.name}, 大小: ${task.fileSizeKB} KB", tag)
+            dLog("开始上传图片: ${file.name}, 大小: ${task.fileSizeKB} KB", tag)
 
             // 获取有效的上传签名
             val signature = getValidSignature()
 
             // 使用API提供的便捷方法构造请求并执行上传
             dLog("执行上传请求到: ${signature.host}", tag)
-            api().upload(signature.host, signature.buildBody(task.file)).awaitSuspends()
+            api().upload(signature.host, signature.buildBody(file)).awaitSuspends()
 
             // 上传成功后，根据API注释构造图片URL
             // 格式: https://community-cdn.exiliumgf.com/prod/文件名
-            val imageUrl = "${signature.cdnHost}/prod/${task.file.name}"
+            val imageUrl = "${signature.cdnHost}/prod/${file.name}"
             toast("图片上传成功: ${task.displayName}", tag)
             //  更新状态为已完成, 写入图片URL
             updateTask(index) { task ->
                 task.copy(status = UploadStatus.SUCCESS, imageUrl = imageUrl)
             }
         } catch (e: Exception) {
-            dLog("图片上传失败: ${task.file.name}, 错误: ${e.message}", tag)
+            dLog("图片上传失败: ${file.name}, 错误: ${e.message}", tag)
             val errorMessage = if (e is GF2Exception) {
                 "${e.code} - ${e.message}"
             } else {
@@ -296,6 +349,21 @@ class PublishViewModel : ViewModel() {
                 } else {
                     task
                 }
+            }
+        }
+    }
+
+    /**
+     * 添加已存在的图片到上传任务列表（用于编辑时）
+     * @param imageUrl 图片URL
+     */
+    fun addExistingImage(imageUrl: String) {
+        uploadTasks.update { currentList ->
+            if (!currentList.any { it.imageUrl == imageUrl }) {
+                // 创建一个特殊的任务，表示已上传的图片
+                currentList + ImageUploadTask.fromExistingImage(imageUrl)
+            } else {
+                currentList
             }
         }
     }
@@ -336,7 +404,7 @@ class PublishViewModel : ViewModel() {
      */
     fun selectAndCopyImages(uris: List<Uri>) {
         if (uris.isEmpty()) return
-//        viewModelScope.launch {
+        //        viewModelScope.launch {
         try {
             val copiedFiles = mutableListOf<File>()
 
@@ -375,7 +443,7 @@ class PublishViewModel : ViewModel() {
             toast("处理图片失败: ${e.message}", tag)
             e.printStackTrace()
         }
-//        }
+        //        }
     }
 
     // 临时目录路径常量
@@ -454,7 +522,7 @@ class PublishViewModel : ViewModel() {
                     declare = declare
                 )
             ).awaitSuspend()
-            
+
             val newDraftId = result?.draftId
             if (newDraftId != null) {
                 currentDraftId.postValue(newDraftId)

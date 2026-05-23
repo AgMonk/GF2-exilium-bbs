@@ -25,8 +25,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Copyright
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.EmojiEmotions
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -72,11 +75,11 @@ import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
-import kot.gin.gf2exiliumbbs.app.App.Companion.toastDev
 import kot.gin.gf2exiliumbbs.composable.EmojiPickerDialog
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.database.entity.FavoriteImage
 import kot.gin.gf2exiliumbbs.database.entity.GF2HotTheme
+import kot.gin.gf2exiliumbbs.database.entity.GF2PublishCategory
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.viewModel.ImageUploadTask
@@ -118,6 +121,9 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     val uploadTasks by viewModel.uploadTasks.collectAsStateWithLifecycle()
     val publishCategories by viewModel.publishCategoryList.observeAsState(listOf())
 
+    // Loading状态
+    val isLoading by viewModel.loading.observeAsState(false)
+
     // 发布主题的版面
     val category = publishCategories.firstOrNull { it.id == route.categoryId }
     // 焦点请求器: 正文
@@ -132,6 +138,10 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     // 表单数据:参与话题
     var themeInfo by remember { mutableStateOf(listOf<GF2HotTheme>()) }
 
+    // 版面选择状态
+    var selectedCategoryId by remember { mutableStateOf(route.categoryId) }
+    var categoryPickerVisible by remember { mutableStateOf(false) }
+
     // 弹窗状态:表情包
     var emojiPickerVisible by remember { mutableStateOf(false) }
     // 弹窗状态:上传图片
@@ -145,7 +155,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     var declarePickerVisible by remember { mutableStateOf(false) }
     // 弹窗状态:话题选择
     var themePickerVisible by remember { mutableStateOf(false) }
-    
+
     // 草稿相关状态
     var draftListVisible by remember { mutableStateOf(false) }
     val draftList by viewModel.draftList.observeAsState(emptyList())
@@ -164,11 +174,26 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     LaunchedEffect(Unit) {
         contentFocusRequester.requestFocus()
 
-        if (route.type == PublishType.TOPIC_UPDATE) {
-            //todo 发送请求获取主楼信息, 填充  titleValue contentValue
-
+        if (route.type == PublishType.TOPIC_UPDATE && route.topicId != null) {
+            // 加载主题详情并填充表单
+            val detail = viewModel.loadTopicDetail(route.topicId)
+            if (detail != null) {
+                titleValue = TextFieldValue(detail.title)
+                contentValue = TextFieldValue(detail.content.replace("<br/>", "\n"))
+                declare = detail.declare
+                themeInfo = detail.themeInfo.map { GF2HotTheme(it) }
+                selectedCategoryId = detail.categoryId
+                // 将原图片添加到上传任务列表（标记为已上传状态）
+                detail.picList?.forEach { imageUrl ->
+                    uploadTasks.let { currentTasks ->
+                        if (!currentTasks.any { it.imageUrl == imageUrl }) {
+                            viewModel.addExistingImage(imageUrl)
+                        }
+                    }
+                }
+            }
         }
-        
+
         // 从路由参数加载草稿
         val draftId = route.draftId
         if (draftId != null) {
@@ -190,10 +215,11 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             title = {
                 when (route.type) {
                     PublishType.TOPIC_NEW -> Text(
-                        if (currentDraftId != null) "编辑草稿: ${category?.name}" 
-                        else "发布主题: ${category?.name}"
+                        if (currentDraftId != null) "编辑草稿: ${publishCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: ""}"
+                        else "发布主题: ${publishCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: ""}"
                     )
-                    PublishType.TOPIC_UPDATE -> Text("修改主题")
+
+                    PublishType.TOPIC_UPDATE -> Text("修改主题: ${publishCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: ""}")
                     PublishType.COMMENT_NEW -> Text("发布回复")
                     PublishType.COMMENT_SUB -> Text("回复楼中楼")
                 }
@@ -204,17 +230,17 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
                     IconButton(onClick = {
                         scope.launch {
-                            if (route.categoryId == null) {
+                            if (selectedCategoryId == null) {
                                 toast("请先选择版面")
                                 return@launch
                             }
                             // 保存草稿
                             viewModel.saveDraft(
-                                categoryId = route.categoryId,
+                                categoryId = selectedCategoryId!!,
                                 title = titleValue.text,
                                 content = contentValue.text,
                                 pictureList = uploadTasks.mapNotNull { it.imageUrl },
-                                themeInfo = themeInfo.map { 
+                                themeInfo = themeInfo.map {
                                     val info = ThemeInfo()
                                     info.id = it.id
                                     info.name = it.name
@@ -227,7 +253,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                         Icon(Icons.Filled.Save, contentDescription = "保存草稿")
                     }
                 }
-                
+
                 // 仅在发布新主题时显示草稿列表按钮
                 if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
                     IconButton(onClick = {
@@ -239,7 +265,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                         Icon(Icons.Filled.Description, contentDescription = "草稿列表")
                     }
                 }
-                
+
                 IconButton(onClick = {
                     scope.launch {
                         if (contentValue.text.isEmpty()) {
@@ -249,7 +275,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                         try {
                             when (route.type) {
                                 PublishType.TOPIC_NEW -> {
-                                    //todo 参数校验
+                                    // 参数校验
                                     if (titleValue.text.isEmpty()) {
                                         toast("请输入标题")
                                         return@launch
@@ -258,7 +284,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
 
                                     viewModel.topicPublish(
                                         TopicPublishForm(
-                                            categoryId = route.categoryId!!,
+                                            categoryId = selectedCategoryId!!,
                                             title = titleValue.text,
                                             content = contentValue.text,
                                             // 已上传图片列表
@@ -284,7 +310,43 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                     }
                                 }
 
-                                PublishType.TOPIC_UPDATE -> toastDev("修改主题")
+                                PublishType.TOPIC_UPDATE -> {
+                                    // 参数校验
+                                    if (titleValue.text.isEmpty()) {
+                                        toast("请输入标题")
+                                        return@launch
+                                    }
+
+                                    // 获取所有图片：原本列表 + 本次上传成功的图片
+                                    val newPictures = uploadTasks
+                                        .filter { it.status == UploadStatus.SUCCESS && it.imageUrl != null && !it.isExistingImage }
+                                        .mapNotNull { it.imageUrl }
+                                    val originalPictures = uploadTasks
+                                        .filter { it.isExistingImage }
+                                        .mapNotNull { it.imageUrl }
+                                    val allPictures = originalPictures + newPictures
+
+                                    // 调用更新主题API
+                                    viewModel.topicUpdate(
+                                        TopicPublishForm(
+                                            categoryId = selectedCategoryId!!,
+                                            topicId = route.topicId!!,
+                                            title = titleValue.text,
+                                            content = contentValue.text,
+                                            pictures = allPictures,
+                                            declare = declare,
+                                            themeInfo = themeInfo.map {
+                                                val info = ThemeInfo()
+                                                info.id = it.id
+                                                info.name = it.name
+                                                info
+                                            },
+                                        )
+                                    )
+                                    refreshViewModel.triggerRefresh(route.type)
+                                    onBack()
+                                }
+
                                 PublishType.COMMENT_NEW -> {
                                     viewModel.commentReply(contentValue.text, route.topicId!!)
                                     refreshViewModel.triggerRefresh(route.type)
@@ -313,17 +375,16 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             })
     }, bottomBar = {
         BottomAppBar {
-            // 图片选择按钮
-            IconButton(onClick = {
-                // 不能使用 image/* 否则无法获取文件原文件名
-                imagePickerLauncher.launch("*/*")
-            }) {
-                Icon(Icons.Filled.AddPhotoAlternate, contentDescription = "上传图片")
-            }
-
-            // 上传列表按钮
+            // 上传列表按钮（包含添加图片功能）
             IconButton(onClick = { uploadListVisible = true }) {
                 Icon(Icons.Filled.Image, contentDescription = "上传列表")
+            }
+
+            // 版面选择按钮（仅发布主题和编辑主题时显示）
+            if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
+                IconButton(onClick = { categoryPickerVisible = true }) {
+                    Icon(Icons.Filled.Category, contentDescription = "选择版面")
+                }
             }
 
             // 表情包按钮
@@ -344,7 +405,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             // 创作声明按钮（仅发布主题时显示）
             if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
                 IconButton(onClick = { declarePickerVisible = true }) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = "创作声明")
+                    Icon(Icons.Filled.Copyright, contentDescription = "创作声明")
                 }
             }
 
@@ -362,25 +423,38 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 .padding(innerPadding)
                 .fillMaxSize()
         ) {
-            if (route.type == PublishType.TOPIC_UPDATE || route.type == PublishType.TOPIC_NEW) TextField(
-                value = titleValue,
-                onValueChange = { newValue ->
-                    titleValue = newValue
-                },
-                maxLines = 1,
-                label = { Text("标题") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            TextField(
-                value = contentValue,
-                onValueChange = { newValue ->
-                    contentValue = newValue
-                },
-                label = { Text("正文") },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .focusRequester(contentFocusRequester)
-            )
+            // Loading状态
+            if (isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LoadingSop(120.dp)
+                }
+            } else {
+                // 表单内容
+                Column(modifier = Modifier.weight(1f)) {
+                    if (route.type == PublishType.TOPIC_UPDATE || route.type == PublishType.TOPIC_NEW) TextField(
+                        value = titleValue,
+                        onValueChange = { newValue ->
+                            titleValue = newValue
+                        },
+                        maxLines = 1,
+                        label = { Text("标题") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TextField(
+                        value = contentValue,
+                        onValueChange = { newValue ->
+                            contentValue = newValue
+                        },
+                        label = { Text("正文") },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .focusRequester(contentFocusRequester)
+                    )
+                }
+            }
         }
     }
 
@@ -405,6 +479,23 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             onInsertImage = { imageUrl ->
                 // 在光标当前位置插入图片HTML标签
                 contentValue = contentValue.insert("<img src='$imageUrl' />")
+            },
+            onAddImages = { uris ->
+                viewModel.selectAndCopyImages(uris)
+            },
+            imagePickerLauncher = imagePickerLauncher
+        )
+    }
+
+    // 版面选择弹窗
+    if (categoryPickerVisible) {
+        CategoryPickerDialog(
+            categories = publishCategories,
+            selectedCategoryId = selectedCategoryId,
+            onDismiss = { categoryPickerVisible = false },
+            onConfirm = { categoryId ->
+                selectedCategoryId = categoryId
+                categoryPickerVisible = false
             }
         )
     }
@@ -473,7 +564,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             }
         )
     }
-    
+
     // ========== 草稿列表弹窗 ==========
     if (draftListVisible) {
         DraftListDialog(
@@ -484,7 +575,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                     val draft = viewModel.loadDraftDetail(draftId)
                     if (draft != null) {
                         titleValue = TextFieldValue(draft.title)
-                        contentValue = TextFieldValue(draft.content)
+                        contentValue = TextFieldValue(draft.content.replace("<br/*>".toRegex(), "\n"))
                         declare = draft.declare
                         themeInfo = draft.themeInfo.map { GF2HotTheme(it) }
                     }
@@ -504,28 +595,56 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
 /**
  * 上传列表弹窗
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UploadListDialog(
     tasks: List<ImageUploadTask>,
     onDismiss: () -> Unit,
     onRetry: (Int) -> Unit,
     onRemove: (Int) -> Unit,
-    onInsertImage: (String) -> Unit = {}
+    onInsertImage: (String) -> Unit = {},
+    onAddImages: (List<android.net.Uri>) -> Unit = {},
+    imagePickerLauncher: androidx.activity.result.ActivityResultLauncher<String>? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("上传列表 (${tasks.size})")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("上传列表 (${tasks.size})")
+                // 添加图片按钮
+                if (imagePickerLauncher != null) {
+                    IconButton(onClick = {
+                        // 不能使用 image/* 否则无法获取文件原文件名
+                        imagePickerLauncher.launch("*/*")
+                    }) {
+                        Icon(Icons.Filled.AddPhotoAlternate, contentDescription = "添加图片")
+                    }
+                }
+            }
         },
         text = {
             if (tasks.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(100.dp),
+                        .height(200.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("暂无上传任务")
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("暂无上传任务")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (imagePickerLauncher != null) {
+                            Button(onClick = {
+                                imagePickerLauncher.launch("*/*")
+                            }) {
+                                Text("添加图片")
+                            }
+                        }
+                    }
                 }
             } else {
                 LazyColumn(
@@ -581,7 +700,7 @@ fun UploadTaskItem(
                     .size(60.dp)
             ) {
                 AsyncImage(
-                    model = task.file,
+                    model = task.file ?: task.imageUrl,
                     contentDescription = "图片缩略图",
                     modifier = Modifier.fillMaxSize()
                 )
@@ -1122,4 +1241,71 @@ fun DraftItem(
             }
         }
     }
+}
+
+// ========== 版面选择弹窗 ==========
+@Composable
+fun CategoryPickerDialog(
+    categories: List<GF2PublishCategory>,
+    selectedCategoryId: Int?,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
+    var selected by remember { mutableStateOf(selectedCategoryId ?: categories.firstOrNull()?.id) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("选择版面")
+        },
+        text = {
+            if (categories.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("暂无可用版面")
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(categories) { category ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selected = category.id }
+                                .padding(vertical = 12.dp)
+                        ) {
+                            androidx.compose.material3.RadioButton(
+                                selected = selected == category.id,
+                                onClick = { selected = category.id }
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = category.name,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { selected?.let { onConfirm(it) } },
+                enabled = selected != null
+            ) {
+                Text("确定")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
+            }
+        }
+    )
 }
