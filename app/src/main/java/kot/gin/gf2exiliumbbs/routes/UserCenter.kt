@@ -16,12 +16,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -99,6 +99,11 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
     Scaffold(
         modifier = Modifier.fillMaxSize(), topBar = {
             TopAppBar(title = { Text("用户中心") }, actions = {
+                IconButton(onClick = {
+                    onNav(Route.GameData(route.userId))
+                }) {
+                    Icon(Icons.Filled.Gamepad, contentDescription = "游戏账号")
+                }
                 // 举报按钮 - 仅在其他人的用户中心显示
                 if (userDetail != null && !isSelf) {
                     IconButton(onClick = {
@@ -354,8 +359,6 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
                     }
                 }
 
-                // 游戏账号信息 - 点击跳转到游戏数据页
-                GameAccountInfo(userDetail, onNav = onNav)
             }
         }
 
@@ -450,55 +453,6 @@ private fun StatItem(label: String, value: String) {
         Text(
             text = label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-/**
- * 游戏账号信息组件
- */
-@Composable
-private fun GameAccountInfo(
-    userDetail: UserDetail, onNav: (Route) -> Unit
-) {
-    val context = LocalContext.current
-    if (userDetail.gameUid == 0) return
-    Card(
-        modifier = Modifier.clickable(onClick = {
-            // 点击卡片其他部分跳转到游戏数据页
-            onNav(Route.GameData(userDetail.uid))
-        }), colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ), border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp, color = MaterialTheme.colorScheme.outline
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.End
-        ) {
-            Text(
-                text = "游戏数据", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = userDetail.gameNickName, // 占位符
-                fontSize = 14.sp, fontWeight = FontWeight.Medium
-            )
-            Text(
-                text = "Lv.${userDetail.gameCommanderLevel}", // 占位符
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.primary
-            )
-
-            Text(
-                text = "UID:${userDetail.gameUid}",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable {
-                    // 点击UID时复制UID
-                    context.copyText(userDetail.uid.toString(), "已复制")
-                })
-        }
     }
 }
 
