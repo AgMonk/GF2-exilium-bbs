@@ -83,8 +83,8 @@ fun Community(onNav: (Route) -> Unit) {
             tabList = listOf(
                 TabInfo("版面", R.drawable.ic_dashboard_24) { CategoryList(onNav = onNav) },
                 TabInfo("话题", R.drawable.ic_grid_3x3_24) { HotTheme(onNav = onNav) },
-                TabInfo("推荐", iconVector = Icons.Filled.Person) { UserRecommend(onNav = onNav) },
                 TabInfo("攻略", R.drawable.ic_recommend_24) { StrategyGroups(onNav = onNav) },
+                TabInfo("推荐", iconVector = Icons.Filled.Person) { UserRecommend(onNav = onNav) },
             ),
         )
     }
