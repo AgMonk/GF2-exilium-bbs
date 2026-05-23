@@ -25,26 +25,32 @@ import java.net.SocketTimeoutException
 @Composable
 fun ContentImage(url: String, modifier: Modifier = Modifier, onClickImage: (String) -> Unit) {
     Box(modifier = Modifier.clickable { onClickImage(url) }) {
-//        SubcomposeAsyncImage(model = url, contentDescription = "正文图", loading = { LoadingSop(80.dp) }, modifier = modifier)
+        //        SubcomposeAsyncImage(model = url, contentDescription = "正文图", loading = { LoadingSop(80.dp) }, modifier = modifier)
         ThumbnailImage(url, modifier = modifier, { LoadingSop(64.dp) }, useThumbnail = MMKVPreference.contentImageUseThumbnail)
     }
 }
 
 /**
  * 使用公开API获取缩略图，节省流量
+ * @param url 原始图片URL
+ * @param modifier 修饰符
+ * @param loading 加载中的显示组件
+ * @param useThumbnail 是否使用缩略图
  */
 @Composable
 fun ThumbnailImage(url: String, modifier: Modifier = Modifier, loading: @Composable () -> Unit, useThumbnail: Boolean = true) {
     val viewModel: ThumbnailViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
-    var loadingState by remember { mutableStateOf(true) }
-    var imageUrl by remember { mutableStateOf(if (useThumbnail) "" else url) }
-    var retryCount by remember { mutableIntStateOf(0) }
+    var loadingState by remember(url) { mutableStateOf(true) }
+    var imageUrl by remember(url) { mutableStateOf(if (useThumbnail) "" else url) }
+    var retryCount by remember(url) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
-    // 页面加载时自动获取缩略图
-    LaunchedEffect(Unit) {
-        if (useThumbnail) {
-            imageUrl = viewModel.thumbnail(url)
+    // 页面加载时自动获取缩略图，url变化时重新获取
+    LaunchedEffect(url) {
+        imageUrl = if (useThumbnail) {
+            viewModel.thumbnail(url)
+        } else {
+            url
         }
         loadingState = false
     }

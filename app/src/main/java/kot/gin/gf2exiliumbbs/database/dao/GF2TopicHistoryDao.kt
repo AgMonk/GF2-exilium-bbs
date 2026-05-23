@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.database.dao
 
+import androidx.lifecycle.LiveData
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -15,6 +16,9 @@ interface GF2TopicHistoryDao {
 
     @Query("SELECT * FROM GF2TopicHistory ORDER BY lastViewTime DESC")
     fun getAll(): List<GF2TopicHistory>
+
+    @Query("SELECT * FROM GF2TopicHistory ORDER BY lastViewTime DESC")
+    fun getAllLiveData(): LiveData<List<GF2TopicHistory>>
 
     @Query("DELETE FROM GF2TopicHistory WHERE topicId = :topicId")
     fun deleteByTopicId(topicId: Int)

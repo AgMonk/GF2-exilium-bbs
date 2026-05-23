@@ -20,8 +20,6 @@ import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 
 @Composable
 fun TopicHistoryCard(history: GF2TopicHistory, onClickImage: (String) -> Unit, onClick: () -> Unit) {
-    val picList = history.picList
-
     Column(
         Modifier
             .padding(4.dp)
@@ -37,9 +35,9 @@ fun TopicHistoryCard(history: GF2TopicHistory, onClickImage: (String) -> Unit, o
         }
 
         // 镇楼图
-        if (picList.isNotEmpty()) {
+        if (history.picList.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                picList.subList(0, picList.size.coerceAtMost(3)).forEach { url ->
+                history.picList.subList(0, history.picList.size.coerceAtMost(3)).forEach { url ->
                     ThumbnailImage(
                         url,
                         modifier = Modifier
@@ -62,7 +60,12 @@ fun TopicHistoryCard(history: GF2TopicHistory, onClickImage: (String) -> Unit, o
                 Avatar(avatar = history.userAvatar, frame = history.userAvatarFrame)
                 Text("${history.userNickName} Lv${history.userLevel}")
             }
-            // 显示最后浏览时间
+            Text(history.createTime)
+        }
+        Row(
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text("最后浏览: ")
             SimpleDateTime(history.lastViewTime)
         }
     }
