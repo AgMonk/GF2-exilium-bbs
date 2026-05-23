@@ -228,7 +228,7 @@ class PublishViewModel : ViewModel() {
             dLog("正在发布回复, topicId: $topicId, commentId: $commentId, commentSubId: $commentSubId, content: $content")
             // 将换行符替换为<br/>
             val processedContent = content.replace("\n", "<br/>")
-            api().commentReply(CommentForm(topicId, processedContent, commentId, commentSubId)).awaitSuspend()
+            api().commentReply(CommentForm(topicId, "<p>${processedContent}</p>", commentId, commentSubId)).awaitSuspend()
             toast("回复成功", tag)
         } catch (e: Exception) {
             if (e is GF2Exception) {
