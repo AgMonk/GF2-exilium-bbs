@@ -129,20 +129,20 @@ class MainActivity : ComponentActivity() {
                     transitionSpec = {
                         slideInHorizontally(
                             initialOffsetX = { it },
-                            animationSpec = tween(durationMillis = 500)
+                            animationSpec = tween()
                         ) togetherWith slideOutHorizontally(
                             targetOffsetX = { -it },
-                            animationSpec = tween(durationMillis = 500)
+                            animationSpec = tween()
                         )
                     },
                     // 后退操作预测动画
                     predictivePopTransitionSpec = {
                         slideInHorizontally(
                             initialOffsetX = { -it },
-                            animationSpec = tween(durationMillis = 800)
+                            animationSpec = tween()
                         ) togetherWith slideOutHorizontally(
                             targetOffsetX = { it },
-                            animationSpec = tween(durationMillis = 800)
+                            animationSpec = tween()
                         )
                     },
                 )
