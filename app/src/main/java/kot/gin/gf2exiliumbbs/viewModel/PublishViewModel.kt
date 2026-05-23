@@ -26,6 +26,7 @@ import kot.gin.retrofit.parameter.publish.TopicPublishForm
 import kot.gin.retrofit.response.draft.DraftDetail
 import kot.gin.retrofit.response.draft.DraftInfo
 import kot.gin.retrofit.response.publish.UploadSignature
+import kot.gin.retrofit.response.topic.TopicDetail
 import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_FORMATTER
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -143,8 +144,7 @@ class PublishViewModel : ViewModel() {
             loading.postValue(true)
             dLog("正在发布主题")
             // 将换行符替换为<br/>
-            val processedContent = param.content.replace("\n", "<br/>")
-            val processedParam = param.copy(content = processedContent)
+            val processedParam = param.copy(content = param.content.replace("\n", "<br/>"))
             api().topicPublish(processedParam).awaitSuspend()
             toast("发布成功", tag)
         } catch (e: Exception) {
@@ -164,7 +164,7 @@ class PublishViewModel : ViewModel() {
      * @param topicId 主题ID
      * @return 主题详情
      */
-    suspend fun loadTopicDetail(topicId: Int): kot.gin.retrofit.response.topic.TopicDetail? {
+    suspend fun loadTopicDetail(topicId: Int): TopicDetail? {
         loading.postValue(true)
         return try {
             dLog("正在加载主题详情: $topicId")
@@ -225,7 +225,7 @@ class PublishViewModel : ViewModel() {
         }
         try {
             loading.postValue(true)
-            dLog("正在发布回复, topicId: $topicId, commentId: $commentId, commentSubId: $commentSubId")
+            dLog("正在发布回复, topicId: $topicId, commentId: $commentId, commentSubId: $commentSubId, content: $content")
             // 将换行符替换为<br/>
             val processedContent = content.replace("\n", "<br/>")
             api().commentReply(CommentForm(topicId, processedContent, commentId, commentSubId)).awaitSuspend()

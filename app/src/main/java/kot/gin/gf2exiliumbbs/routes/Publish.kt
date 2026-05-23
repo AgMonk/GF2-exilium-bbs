@@ -124,8 +124,6 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     // Loading状态
     val isLoading by viewModel.loading.observeAsState(false)
 
-    // 发布主题的版面
-    val category = publishCategories.firstOrNull { it.id == route.categoryId }
     // 焦点请求器: 正文
     val contentFocusRequester = remember { FocusRequester() }
 
@@ -478,7 +476,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             onRemove = { index -> viewModel.removeUploadTask(index) },
             onInsertImage = { imageUrl ->
                 // 在光标当前位置插入图片HTML标签
-                contentValue = contentValue.insert("<img src='$imageUrl' />")
+                contentValue = contentValue.insert("<img src='$imageUrl' class='showImg' />")
             },
             onAddImages = { uris ->
                 viewModel.selectAndCopyImages(uris)
@@ -507,7 +505,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             onDismiss = { favoriteImagesVisible = false },
             onImageSelected = { imageUrl ->
                 // 在光标当前位置插入图片HTML标签
-                contentValue = contentValue.insert("<img src='$imageUrl' />")
+                contentValue = contentValue.insert("<img src='$imageUrl' class='showImg' />")
                 // 记录使用次数
                 viewModel.useFavoriteImage(imageUrl)
             },
