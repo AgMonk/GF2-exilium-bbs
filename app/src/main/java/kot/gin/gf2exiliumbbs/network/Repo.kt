@@ -18,6 +18,7 @@ class Repo {
          * 获取匿名网页请求API
          */
         fun anon() = GF2BbsApiRepository(logInterceptor = GF2LogInterceptor())
+        private val interceptor = GF2LogInterceptor()
 
         /**
          * 获取当前账号的网页请求API
@@ -25,7 +26,6 @@ class Repo {
          */
         fun get(targetAccount: GF2Account? = null): GF2BbsApiRepository {
             val anon = anon()
-            val interceptor = GF2LogInterceptor()
             // 查询是否有启用状态的账号 如果不存在则返回匿名repo
             val dao = INSTANCE.database.accountDao()
             val account = targetAccount ?: dao.findEnable()
