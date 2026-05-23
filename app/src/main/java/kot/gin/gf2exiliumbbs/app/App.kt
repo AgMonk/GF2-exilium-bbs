@@ -40,8 +40,39 @@ import kotlin.coroutines.resumeWithException
 class App : Application(), SingletonImageLoader.Factory {
     lateinit var versionName: String
     lateinit var database: GF2Database
+    lateinit var emojiImageLoader: ImageLoader
+
     override fun onCreate() {
         super.onCreate()
+
+        // 为emoji图片单数创建ImageLoader
+        emojiImageLoader = ImageLoader.Builder(this)
+            .components {
+                add(
+                    OkHttpNetworkFetcherFactory(
+                        OkHttpClient.Builder()
+                            .connectTimeout(30, TimeUnit.SECONDS)
+                            .readTimeout(30, TimeUnit.SECONDS)
+                            .writeTimeout(30, TimeUnit.SECONDS)
+                            .build()
+                    )
+                )
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    add(AnimatedImageDecoder.Factory())
+                } else {
+                    add(GifDecoder.Factory())
+                }
+            }
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(this.dataDir.resolve("emoji_cache").toOkioPath())
+                    .maxSizeBytes(100L * 1024 * 1024)
+                    .build()
+            }
+            .logger(DebugLogger())
+            .build()
 
         // 初始化数据库
         this.database =

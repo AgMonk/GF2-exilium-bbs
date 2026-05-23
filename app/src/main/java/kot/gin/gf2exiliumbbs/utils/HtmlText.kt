@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import coil3.compose.SubcomposeAsyncImage
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.composable.ContentImage
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
@@ -179,7 +180,7 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
 
         "a" -> {
             Text(text = node.text(), style = textStyle.copy(color = Color.Blue), modifier = Modifier.clickable {
-//                context.startActivity(Intent(Intent.ACTION_VIEW, node.attr("href").toUri()))
+                //                context.startActivity(Intent(Intent.ACTION_VIEW, node.attr("href").toUri()))
                 onClickLink(node.attr("href"))
             })
         }
@@ -188,7 +189,11 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
             val url = node.attr("src")
             when {
                 node.hasClass("emoji") -> SubcomposeAsyncImage(
-                    model = url, contentDescription = "表情包", loading = { LoadingSop(64.dp) }, modifier = Modifier.size(64.dp)
+                    imageLoader = App.INSTANCE.emojiImageLoader,
+                    model = url,
+                    contentDescription = "表情包",
+                    loading = { LoadingSop(64.dp) },
+                    modifier = Modifier.size(64.dp)
                 )
 
                 else -> {
@@ -280,7 +285,7 @@ fun HtmlTable(tableElement: Element, textStyle: TextStyle, onClickImage: (String
                     Box(
                         modifier = Modifier
                             .weight(1f)
-//                            .wrapContentWidth()
+                            //                            .wrapContentWidth()
                             .border(0.5.dp, Color.LightGray)
                             .padding(4.dp)
                     ) {
