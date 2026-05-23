@@ -6,7 +6,7 @@ import kot.gin.retrofit.response.index.BannerInfo
 
 @Entity
 data class GF2Banner(
-    @PrimaryKey
+    @PrimaryKey(autoGenerate = true)
     val id: Int,
     val imgAddr: String = "",
     val jumpType: BannerInfo.JumpType = BannerInfo.JumpType.INNER_LINK,

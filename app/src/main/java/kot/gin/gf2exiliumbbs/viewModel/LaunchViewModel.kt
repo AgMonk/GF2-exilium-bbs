@@ -11,6 +11,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.database.entity.GF2AppRelease
+import kot.gin.gf2exiliumbbs.database.entity.GF2Banner
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.login.LoginPwdForm
@@ -345,7 +346,7 @@ class LaunchViewModel : ViewModel() {
                     dLog("未获取到Banner数据...")
                     return@launch
                 }
-                val entities = banners.map { kot.gin.gf2exiliumbbs.database.entity.GF2Banner(it) }
+                val entities = banners.map { GF2Banner(it) }
                 val dao = App.INSTANCE.database.gf2BannerDao()
                 dao.clearAll()
                 dao.insertOrUpdateAll(entities)

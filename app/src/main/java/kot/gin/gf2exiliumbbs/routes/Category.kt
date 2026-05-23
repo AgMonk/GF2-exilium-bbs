@@ -170,7 +170,7 @@ fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
             Spacer(Modifier.width(6.dp))
             Text("回:${info.commentNum}")
             Spacer(Modifier.width(2.dp))
-            Text("赞:${info.likeNum}", color = if (info.isLike) MaterialTheme.colorScheme.secondary else Color.Unspecified)
+            Text("赞:${info.likeNum}", color = if (info.isLike) MaterialTheme.colorScheme.inversePrimary else Color.Unspecified)
         }
         // 正文摘要
         if (info.content.isNotEmpty()) Text(
