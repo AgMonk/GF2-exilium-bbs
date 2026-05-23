@@ -1,6 +1,7 @@
 package kot.gin.gf2exiliumbbs.routes
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -36,6 +38,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -51,8 +54,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -106,17 +111,28 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             if (sortType == it) Icon(Icons.Filled.Check, contentDescription = "当前选中的排序方式")
         }) { viewModel.sortType.postValue(it) }
     }
-    val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
-    // 监听刷新事件
+    val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity) // 监听刷新事件
     val publishType by refreshViewModel.refreshTrigger.collectAsState()
     LaunchedEffect(publishType) {
         if (publishType == PublishType.COMMENT_NEW || publishType == PublishType.COMMENT_SUB) {
             dLog("收到刷新事件，类型: $publishType", "TopicRoute")
             coroutineScope.launch { state.scrollToItem(0) }
             pagingItems?.refresh()
-            dLog("刷新操作已执行", "TopicRoute")
-            // 清空刷新触发器，防止从其他页面返回时再次刷新
+            dLog("刷新操作已执行", "TopicRoute") // 清空刷新触发器，防止从其他页面返回时再次刷新
             refreshViewModel.clearRefreshTrigger()
+        }
+    } // 记录上一次的滚动位置
+    var previousOffset by remember { mutableIntStateOf(0) }
+    var floatActionButtonVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        snapshotFlow { state.firstVisibleItemScrollOffset }.collect { currentOffset ->
+            val range = 30
+            if (currentOffset > previousOffset + range) { // 上划（向下滚动）
+                floatActionButtonVisible = false
+            } else if (currentOffset < previousOffset - range) { // 下滑（向上滚动）
+                floatActionButtonVisible = true
+            }
+            previousOffset = currentOffset
         }
     }
 
@@ -150,8 +166,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             detail?.let { viewModel.share(detail.topicId) }
         },
         MenuItem(
-            "主题历史",
-            leadingIcon = { Icon(imageVector = Icons.Filled.AccessTimeFilled, contentDescription = "主题历史") }) {
+            "主题历史", leadingIcon = { Icon(imageVector = Icons.Filled.AccessTimeFilled, contentDescription = "主题历史") }) {
             onNav(Route.TopicHistory)
         },
         MenuItem("发布回复", leadingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "发布回复") }) {
@@ -160,19 +175,28 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
     )
 
 
-    Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
+    Scaffold(modifier = Modifier.fillMaxSize(), floatingActionButton = {
+        if (floatActionButtonVisible) IconButton(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            onClick = {
+                onNav(Route.Publish(PublishType.COMMENT_NEW, topicId = route.topicId))
+            }) {
+            Icon(imageVector = Icons.Filled.Add, contentDescription = "发布新帖")
+        }
+    }, topBar = {
         TopAppBar(
-            title = { Text(detail?.title ?: "主题名称") },
-            //  右侧菜单按钮
+            title = { Text(detail?.title ?: "主题名称") }, //  右侧菜单按钮
             actions = {
-                MessageActionButton(onNav = onNav)
-                // 排序选择按钮
+                MessageActionButton(onNav = onNav) // 排序选择按钮
                 DropdownMenuButton(
                     list = sortMenu, icon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "排序按钮") })
                 DropdownMenuButton(actionMenus) {
                     Icon(Icons.Filled.MoreVert, contentDescription = "操作菜单")
                 }
-            })
+            },
+        )
     }) { innerPadding ->
         LoadingLazyColumn(
             modifier = Modifier.padding(innerPadding), lazyPagingItems = pagingItems, state = state
@@ -180,19 +204,15 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             val (comment, detail) = info
             if (detail != null) {
                 ZebraBox(
-                    index, modifier = Modifier
-                        .fillMaxWidth(), content = { DetailCard(detail, onNav = onNav) }
-                )
+                    index, modifier = Modifier.fillMaxWidth(), content = { DetailCard(detail, onNav = onNav) })
             }
             if (comment != null && !deletedComments.contains(comment)) {
                 ZebraBox(
-                    index, modifier = Modifier
-                        .fillMaxWidth(), content = {
+                    index, modifier = Modifier.fillMaxWidth(), content = {
                         CommentCard(comment, route.topicId, parentCommentId = comment.commentId, onNav = onNav, onDeleted = {
                             deletedComments += comment
                         })
-                    }
-                )
+                    })
             }
         }
     }
@@ -213,8 +233,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
     var dialogComplaintVisible by remember { mutableStateOf(false) }
 
     Column {
-        Row {
-            // 头像，IP，等级
+        Row { // 头像，IP，等级
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable {
                 onNav(Route.UserCenter(info.userId))
             }) {
@@ -222,24 +241,19 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                 Text(info.ipLocation)
                 Text("Lv.${info.userLevel}", Modifier.padding(2.dp))
             }
-            Column(modifier = Modifier.padding(4.dp)) {
-                // 昵称
+            Column(modifier = Modifier.padding(4.dp)) { // 昵称
                 Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
                     onNav(Route.UserCenter(info.userId))
-                })
-                // 创建时间
-                Text(info.createDate.toString())
-                // 修改时间
+                }) // 创建时间
+                Text(info.createDate.toString()) // 修改时间
                 if (info.updateDate != null) {
                     Text("修改: ${info.updateDate.toString()}")
-                }
-                //                Text(info.content)
+                } //                Text(info.content)
                 HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) }, onClickLink = { url ->
                     context.onClickLink(url, onNav)
                 })
             }
-        }
-        // 参与的话题
+        } // 参与的话题
         if (info.themeInfo.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 info.themeInfo.forEach {
@@ -249,28 +263,23 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                         modifier = Modifier.clickable { onNav(Route.Theme(it.id)) })
                 }
             }
-        }
-        // 创作声明
+        } // 创作声明
         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             Text(info.declare.description, modifier = Modifier.graphicsLayer { alpha = 0.4f })
         }
-        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            // 所属版面
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) { // 所属版面
             Text(info.categoryName, modifier = Modifier.clickable { onNav(Route.Category(info.categoryId)) })
 
             // 统计信息
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                // 删除按钮（仅自己发布的主题显示）
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { // 删除按钮（仅自己发布的主题显示）
                 if (account?.uid == info.userId) {
                     Icon(Icons.Filled.Delete, contentDescription = "删除", modifier = Modifier.clickable {
                         dialogDeleteVisible = true
-                    })
-                    // 编辑按钮（仅自己发布的主题显示）
+                    }) // 编辑按钮（仅自己发布的主题显示）
                     Icon(Icons.Filled.Edit, contentDescription = "编辑", modifier = Modifier.clickable {
                         onNav(Route.Publish(PublishType.TOPIC_UPDATE, categoryId = info.categoryId, topicId = info.topicId))
                     })
-                }
-                // 举报按钮
+                } // 举报按钮
                 Icon(Icons.Filled.Warning, contentDescription = "举报", modifier = Modifier.clickable {
                     dialogComplaintVisible = true
                 })
@@ -283,8 +292,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                     Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "回复数")
                     Spacer(Modifier.width(2.dp))
                     Text(info.commentNum.toString())
-                }
-                // 收藏按钮
+                } // 收藏按钮
                 Row(Modifier.clickable {
                     scope.launch {
                         try {
@@ -308,8 +316,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                     }
                     Spacer(Modifier.width(2.dp))
                     Text(info.commentNum.toString())
-                }
-                // 点赞按钮
+                } // 点赞按钮
                 Row(Modifier.clickable {
                     scope.launch {
                         try {
@@ -321,8 +328,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                                 likeNum++
                                 toast("点赞成功")
                             }
-                            isLike = !isLike
-                            // 赞踩联动
+                            isLike = !isLike // 赞踩联动
                             if (isLike && isDislike) {
                                 isDislike = false
                                 dislikeNum--
@@ -344,8 +350,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                     }
                     Spacer(Modifier.width(2.dp))
                     Text(likeNum.toString())
-                }
-                // 点踩按钮
+                } // 点踩按钮
                 Row(Modifier.clickable {
                     scope.launch {
                         try {
@@ -357,8 +362,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                                 dislikeNum++
                                 toast("点踩成功")
                             }
-                            isDislike = !isDislike
-                            // 赞踩联动
+                            isDislike = !isDislike // 赞踩联动
                             if (isLike && isDislike) {
                                 isLike = false
                                 likeNum--
@@ -446,8 +450,7 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                                                 }
                                             }
                                         }
-                                    }
-                            ) {
+                                    }) {
                                 Text(r.description, fontSize = 18.sp, modifier = Modifier.padding(16.dp))
                             }
                         }

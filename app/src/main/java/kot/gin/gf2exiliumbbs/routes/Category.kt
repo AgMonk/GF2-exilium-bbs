@@ -113,7 +113,8 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
 
     fun openTopic(topicId: Int) = onNav(Topic(topicId))
     Scaffold(
-        modifier = Modifier.fillMaxSize(), topBar = {
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
             TopAppBar(
                 title = { Text(categories.firstOrNull { it.id == route.categoryId }?.name ?: "版面名称") },
                 //  右侧菜单按钮
@@ -129,7 +130,8 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
                         Icon(Icons.Filled.MoreVert, contentDescription = "操作菜单")
                     }
                 })
-        }) { innerPadding ->
+        },
+    ) { innerPadding ->
 
         LoadingLazyColumn(
             modifier = Modifier.padding(innerPadding), lazyPagingItems = pagingItems, state = state

@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
                 //                backStack.add(Route.UserCenter(10909))
                 //                backStack.add(Route.UserCenter(11798))
                 //                backStack.add(Route.UserCenter(0))
+                backStack.add(Route.Topic(128138))
 
                 // 测试特定路由
                 //                onNav(Route.Login)
