@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -208,7 +209,11 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
         }
     }
 
-    Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
+        topBar = {
         TopAppBar(
             title = {
                 when (route.type) {
@@ -371,8 +376,11 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "提交按钮")
                 }
             })
-    }, bottomBar = {
-        BottomAppBar {
+    },
+        bottomBar = {
+            BottomAppBar(
+                modifier = Modifier.imePadding()
+            ) {
             // 上传列表按钮（包含添加图片功能）
             IconButton(onClick = { uploadListVisible = true }) {
                 Icon(Icons.Filled.Image, contentDescription = "上传列表")
