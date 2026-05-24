@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +34,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.lifecycle.viewmodel.compose.viewModel
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.onClickLink
@@ -44,7 +42,6 @@ import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.utils.CommentOps
 import kot.gin.gf2exiliumbbs.utils.HtmlText
-import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 import kot.gin.retrofit.enums.ComplaintReason
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.response.comment.CommentInfo
@@ -59,10 +56,17 @@ import kotlinx.coroutines.launch
  * @param parentCommentId 父回复ID
  * @param onDeleted 回复删除回调
  * @param onNav 导航回调
+ * @param canDelete 是否可以删除该回复
  */
 @Composable
 fun CommentCard(
-    info: CommentInfo, topicId: Int, parentCommentId: Int, sub: Boolean = false, onDeleted: () -> Unit, onNav: (Route) -> Unit
+    info: CommentInfo,
+    topicId: Int,
+    parentCommentId: Int,
+    sub: Boolean = false,
+    canDelete: Boolean = false,
+    onDeleted: () -> Unit,
+    onNav: (Route) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -70,8 +74,6 @@ fun CommentCard(
     var likeNum by remember { mutableIntStateOf(info.likeNum) }
     var isDislike by remember { mutableStateOf(info.isDislike) }
     var dislikeNum by remember { mutableIntStateOf(info.dislikeNum) }
-    val accountViewModel: AccountViewModel = viewModel()
-    val account by accountViewModel.account.observeAsState()
     var dialogDeleteVisible by remember { mutableStateOf(false) }
     var dialogComplaintVisible by remember { mutableStateOf(false) }
     var showFullCreateTime by remember { mutableStateOf(false) }
@@ -156,8 +158,7 @@ fun CommentCard(
             else Box {}
             // 统计信息
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                // 如果回复由自己发布，显示删除按钮
-                if (account?.uid == info.userId) {
+                if (canDelete) {
                     Icon(Icons.Filled.Delete, contentDescription = "删除", modifier = Modifier.clickable {
                         dialogDeleteVisible = true
                     })

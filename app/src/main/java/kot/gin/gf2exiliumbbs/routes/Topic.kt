@@ -96,6 +96,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
     val viewModel = viewModel { TopicViewModel(route.topicId, route.onlyAuthor) }
+    val account by viewModel.account.observeAsState()
     val flow by viewModel.topicFlow.observeAsState()
     val pagingItems = flow?.collectAsLazyPagingItems()
 
@@ -137,12 +138,13 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
     }
 
     // 主楼信息
-    val detail = if (pagingItems != null && pagingItems.itemCount > 0) pagingItems[0]?.detail else null
+    val topicDetail = if (pagingItems != null && pagingItems.itemCount > 0) pagingItems[0]?.detail else null
+    val selfAuthor = account?.uid == topicDetail?.userId
 
     // 当主楼信息加载成功后，记录浏览历史
-    LaunchedEffect(detail) {
-        if (detail != null) {
-            viewModel.recordTopicViewHistory(detail)
+    LaunchedEffect(topicDetail) {
+        if (topicDetail != null) {
+            viewModel.recordTopicViewHistory(topicDetail)
         }
     }
 
@@ -163,7 +165,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             onNav(Route.Topic(route.topicId, true))
         } else null,
         MenuItem("分享", leadingIcon = { Icon(imageVector = Icons.Filled.Share, contentDescription = "分享") }) {
-            detail?.let { viewModel.share(detail.topicId) }
+            topicDetail?.let { viewModel.share(topicDetail.topicId) }
         },
         MenuItem(
             "主题历史", leadingIcon = { Icon(imageVector = Icons.Filled.AccessTimeFilled, contentDescription = "主题历史") }) {
@@ -187,7 +189,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
         }
     }, topBar = {
         TopAppBar(
-            title = { Text(detail?.title ?: "主题名称") }, //  右侧菜单按钮
+            title = { Text(topicDetail?.title ?: "主题名称") }, //  右侧菜单按钮
             actions = {
                 MessageActionButton(onNav = onNav) // 排序选择按钮
                 DropdownMenuButton(
@@ -209,9 +211,16 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             if (comment != null && !deletedComments.contains(comment)) {
                 ZebraBox(
                     index, modifier = Modifier.fillMaxWidth(), content = {
-                        CommentCard(comment, route.topicId, parentCommentId = comment.commentId, onNav = onNav, onDeleted = {
-                            deletedComments += comment
-                        })
+                        CommentCard(
+                            comment,
+                            route.topicId,
+                            parentCommentId = comment.commentId,
+                            canDelete = selfAuthor || (comment.userId == account?.uid),
+                            onDeleted = {
+                                deletedComments += comment
+                            },
+                            onNav = onNav
+                        )
                     })
             }
         }
@@ -275,7 +284,8 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                 if (account?.uid == info.userId) {
                     Icon(Icons.Filled.Delete, contentDescription = "删除", modifier = Modifier.clickable {
                         dialogDeleteVisible = true
-                    }) // 编辑按钮（仅自己发布的主题显示）
+                    })
+                    // 编辑按钮（仅自己发布的主题显示）
                     Icon(Icons.Filled.Edit, contentDescription = "编辑", modifier = Modifier.clickable {
                         onNav(Route.Publish(PublishType.TOPIC_UPDATE, categoryId = info.categoryId, topicId = info.topicId))
                     })

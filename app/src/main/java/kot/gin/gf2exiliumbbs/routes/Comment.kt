@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,6 +42,7 @@ import kotlinx.coroutines.launch
 fun CommentRoute(route: Route.Comment, onNav: (Route) -> Unit) {
     val viewModel = viewModel { CommentViewModel(route.topicId, route.commentId) }
     val pagingItems = viewModel.commentFlow.collectAsLazyPagingItems()
+    val canDelete by viewModel.canDelete.observeAsState(false)
 
     // 界面数据
     val state = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
@@ -88,12 +90,13 @@ fun CommentRoute(route: Route.Comment, onNav: (Route) -> Unit) {
                         CommentCard(
                             info = info,
                             topicId = route.topicId,
-                            sub = true,
                             parentCommentId = pagingItems[0]?.commentId ?: 0,
-                            onNav = onNav,
+                            sub = true,
+                            canDelete = canDelete,
                             onDeleted = {
                                 deletedComments += info
-                            }
+                            },
+                            onNav = onNav
                         )
                     }
                 )

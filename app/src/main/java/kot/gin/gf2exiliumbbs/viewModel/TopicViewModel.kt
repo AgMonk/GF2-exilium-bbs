@@ -23,6 +23,7 @@ import kot.gin.retrofit.response.topic.TopicDetail
 import kotlinx.coroutines.launch
 
 class TopicViewModel(val topicId: Int, val onlyAuthor: Boolean = false) : ViewModel() {
+    val account = App.INSTANCE.database.accountDao().findEnableLiveData()
 
     private val pagingConfig = PagingConfig(
         pageSize = 10, // 每页加载10条数据
