@@ -1,9 +1,13 @@
 package kot.gin.gf2exiliumbbs.utils
 
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,6 +36,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import coil3.compose.SubcomposeAsyncImage
@@ -38,6 +44,7 @@ import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.composable.ContentImage
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -218,26 +225,7 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "iframe" -> {
             val httpUrl = node.attr("src").toHttpUrlOrNull()
             when (httpUrl?.host) {
-                "player.bilibili.com" -> {
-                    val bvId = httpUrl.queryParameter("bvid")
-                    if (!bvId.isNullOrBlank()) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(4.dp)
-                        ) {
-                            Button(onClick = {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW, "https://www.bilibili.com/video/$bvId".toUri()
-                                    )
-                                )
-                            }) {
-                                Text("跳转到Bilibili")
-                            }
-                        }
-                    }
-                }
+                "player.bilibili.com" -> BilibiliIframe(httpUrl)
 
                 else -> Text(node.toString(), style = textStyle)
             }
@@ -297,6 +285,57 @@ fun HtmlTable(tableElement: Element, textStyle: TextStyle, onClickImage: (String
                     }
                 }
             }
+        }
+    }
+
+}
+
+/**
+ * 渲染Bilibili视频
+ * @param url 视频URL
+ */
+@Composable
+private fun BilibiliIframe(url: HttpUrl) {
+    val context = LocalContext.current
+    val bvId = url.queryParameter("bvid")
+    if (bvId.isNullOrBlank()) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text("识别错误", style = TextStyle(color = MaterialTheme.colorScheme.error))
+        }
+        return
+    }
+    val html = """
+        <iframe src="$url" scrolling="no" 
+                    frameborder="no" 
+                    framespacing="0" 
+                    allowfullscreen="true"/>
+    """.trimIndent()
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+        AndroidView(
+            factory = { context ->
+                WebView(context).apply {
+                    @SuppressLint("SetJavaScriptEnabled")
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    webViewClient = WebViewClient()
+                    loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Button(onClick = {
+            try {
+                // 构建 B 站视频的 URL Scheme
+                val intent = Intent(Intent.ACTION_VIEW, "bilibili://video/$bvId".toUri())
+                context.startActivity(intent)
+            } catch (e: Exception) {
+                // 如果未安装 B 站 App，跳转失败，可以打开网页版作为降级方案
+                val fallbackIntent = Intent(Intent.ACTION_VIEW, "https://www.bilibili.com/video/$bvId".toUri())
+                context.startActivity(fallbackIntent)
+            }
+        }) {
+            Text("跳转 B 站 App")
         }
     }
 
