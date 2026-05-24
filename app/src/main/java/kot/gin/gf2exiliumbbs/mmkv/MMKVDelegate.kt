@@ -26,12 +26,12 @@ class MMKVDelegate<T : Any>(
 
     private fun kvDecode(value: Any): T? {
         return when (value) {
-            is String -> kv.decodeString(key) as? T
-            is Int -> kv.decodeInt(key) as? T
-            is Boolean -> kv.decodeBool(key) as? T
-            is Long -> kv.decodeLong(key) as? T
-            is Float -> kv.decodeFloat(key) as? T
-            is Double -> kv.decodeDouble(key) as? T
+            is String -> kv.decodeString(key).takeIf { !it.isNullOrEmpty() } as? T
+            is Int -> kv.decodeInt(key).takeIf { it != 0 } as? T
+            is Boolean -> kv.decodeBool(key).takeIf { !it } as? T
+            is Long -> kv.decodeLong(key).takeIf { it != 0L } as? T
+            is Float -> kv.decodeFloat(key).takeIf { it != 0.0f } as? T
+            is Double -> kv.decodeDouble(key).takeIf { it != 0.0 } as? T
             is Enum<*> -> value.javaClass.enumConstants?.firstOrNull { it.name == kv.decodeString(key) } as? T
             else -> null
         }

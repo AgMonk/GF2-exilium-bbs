@@ -71,4 +71,14 @@ object MMKVPreference {
             ImageStrategy.WIFI -> !App.INSTANCE.applicationContext.isWifiConnected()
             ImageStrategy.NEVER -> false
         }
+
+    /**
+     * 图片缓存大小（MB）
+     */
+    var imageCacheSizeMB: Int by MMKVDelegate("ImageCacheSizeMB", 400)
+
+    /**
+     * 表情包缓存大小（MB）
+     */
+    var emojiCacheSizeMB: Int by MMKVDelegate("EmojiCacheSizeMB", 100)
 }

@@ -24,10 +24,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,8 +66,7 @@ import kot.gin.retrofit.enums.TopicSortType
  * TabPage-设置
  */
 @Composable
-fun Setting(onNav: (Route) -> Unit) {
-    // tabPager
+fun Setting(onNav: (Route) -> Unit) { // tabPager
     TabRowPager(
         tabList = listOf(
             TabInfo("偏好", iconVector = Icons.Filled.RoomPreferences) { Preference(onNav = onNav) },
@@ -90,24 +92,18 @@ private fun Emoji(onNav: (Route) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(emojiGroups) { group ->
-            EmojiGroupItem(
-                group = group,
-                onEnableChange = { enable ->
-                    viewModel.updateEnable(group.id, enable)
-                },
-                onClick = {
-                    previewGroup = group
-                }
-            )
+            EmojiGroupItem(group = group, onEnableChange = { enable ->
+                viewModel.updateEnable(group.id, enable)
+            }, onClick = {
+                previewGroup = group
+            })
         }
     }
 
     // 预览弹窗
     if (previewGroup != null) {
         EmojiPreviewDialog(
-            group = previewGroup!!,
-            onDismiss = { previewGroup = null }
-        )
+            group = previewGroup!!, onDismiss = { previewGroup = null })
     }
 }
 
@@ -116,24 +112,18 @@ private fun Emoji(onNav: (Route) -> Unit) {
  */
 @Composable
 private fun EmojiGroupItem(
-    group: EmojiGroupE,
-    onEnableChange: (Boolean) -> Unit,
-    onClick: () -> Unit
+    group: EmojiGroupE, onEnableChange: (Boolean) -> Unit, onClick: () -> Unit
 ) {
     Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
+        onClick = onClick, modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
+            horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
                 .padding(8.dp)
                 .fillMaxWidth()
-        ) {
-            // 封面图
+        ) { // 封面图
             Box(
-                modifier = Modifier.size(80.dp),
-                contentAlignment = Alignment.Center
+                modifier = Modifier.size(80.dp), contentAlignment = Alignment.Center
             ) {
                 SubcomposeAsyncImage(
                     imageLoader = App.INSTANCE.emojiImageLoader,
@@ -142,27 +132,19 @@ private fun EmojiGroupItem(
                     modifier = Modifier
                         .size(80.dp)
                         .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outline,
-                            shape = RoundedCornerShape(4.dp)
+                            width = 1.dp, color = MaterialTheme.colorScheme.outline, shape = RoundedCornerShape(4.dp)
                         ),
                     loading = {
                         LoadingSop(40.dp)
-                    }
-                )
+                    })
             }
-            Spacer(Modifier.height(4.dp))
-            // 复选框
+            Spacer(Modifier.height(4.dp)) // 复选框
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable {
+                verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
                     onEnableChange(!group.enable)
-                }
-            ) {
+                }) {
                 Checkbox(
-                    checked = group.enable,
-                    onCheckedChange = { onEnableChange(it) }
-                )
+                    checked = group.enable, onCheckedChange = { onEnableChange(it) })
                 Text("启用", fontSize = 12.sp)
             }
         }
@@ -174,8 +156,7 @@ private fun EmojiGroupItem(
  */
 @Composable
 private fun EmojiPreviewDialog(
-    group: EmojiGroupE,
-    onDismiss: () -> Unit
+    group: EmojiGroupE, onDismiss: () -> Unit
 ) {
     val viewModel: EmojiViewModel = viewModel()
     val emojiItems by viewModel.getEmojisByGroupId(group.id).observeAsState(listOf())
@@ -202,14 +183,11 @@ private fun EmojiPreviewDialog(
                             modifier = Modifier
                                 .size(60.dp)
                                 .border(
-                                    width = 1.dp,
-                                    color = MaterialTheme.colorScheme.outline,
-                                    shape = RoundedCornerShape(4.dp)
+                                    width = 1.dp, color = MaterialTheme.colorScheme.outline, shape = RoundedCornerShape(4.dp)
                                 )
                                 .clickable {
                                     viewModel.recordEmojiUsage(item.url)
-                                }
-                        )
+                                })
                     }
                 }
                 Text("Tips: 点击可记录到‘最近使用’")
@@ -220,6 +198,9 @@ private fun EmojiPreviewDialog(
 
 @Composable
 private fun Preference(onNav: (Route) -> Unit) {
+    var imageCacheDialogVisible by remember { mutableStateOf(false) }
+    var emojiCacheDialogVisible by remember { mutableStateOf(false) }
+
     Column(modifier = Modifier.fillMaxWidth()) {
 
         Column(
@@ -306,6 +287,91 @@ private fun Preference(onNav: (Route) -> Unit) {
                 }
             }
 
+            Spacer(Modifier.height(12.dp))
+
+            Text("缓存设置", fontSize = 22.sp)
+            HorizontalDivider(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(4.dp))) {
+                    Text("图片缓存: ${MMKVPreference.imageCacheSizeMB}MB", modifier = Modifier
+                        .padding(4.dp)
+                        .clickable {
+                            imageCacheDialogVisible = true
+                        })
+                }
+                Box(Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(4.dp))) {
+                    Text("表情包缓存: ${MMKVPreference.emojiCacheSizeMB}MB", modifier = Modifier
+                        .padding(4.dp)
+                        .clickable {
+                            emojiCacheDialogVisible = true
+                        })
+                }
+            }
+
+        }
+    }
+
+    // 图片缓存大小对话框
+    if (imageCacheDialogVisible) {
+        CacheSizeDialog(
+            title = "图片缓存大小",
+            currentValue = MMKVPreference.imageCacheSizeMB,
+            onDismiss = { imageCacheDialogVisible = false },
+            onConfirm = { newSize ->
+                MMKVPreference.imageCacheSizeMB = newSize
+                App.toast("图片缓存大小已修改，重启后生效")
+            })
+    }
+
+    // 表情包缓存大小对话框
+    if (emojiCacheDialogVisible) {
+        CacheSizeDialog(
+            title = "表情包缓存大小",
+            currentValue = MMKVPreference.emojiCacheSizeMB,
+            onDismiss = { emojiCacheDialogVisible = false },
+            onConfirm = { newSize ->
+                MMKVPreference.emojiCacheSizeMB = newSize
+                App.toast("表情包缓存大小已修改，重启后生效")
+            })
+    }
+}
+
+@Composable
+private fun CacheSizeDialog(
+    title: String, currentValue: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit
+) {
+    var sliderValue by remember { mutableFloatStateOf(currentValue.toFloat()) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(modifier = Modifier.fillMaxWidth(0.9f)) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(title, fontSize = 20.sp)
+                HorizontalDivider(Modifier.height(8.dp))
+
+                Text("${sliderValue.toInt()} MB", fontSize = 18.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+
+                Slider(
+                    value = sliderValue,
+                    onValueChange = { sliderValue = it },
+                    valueRange = 50f..1000f,
+                    steps = 18, // 50MB steps from 50 to 1000 (1000-50)/50 - 1 = 18 steps
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("取消")
+                    }
+                    TextButton(onClick = {
+                        onConfirm(sliderValue.toInt())
+                        onDismiss()
+                    }) {
+                        Text("确定")
+                    }
+                }
+            }
         }
     }
 }
@@ -354,13 +420,10 @@ private fun Release(onNav: (Route) -> Unit) {
                         Box(
                             Modifier
                                 .border(
-                                    4.dp,
-                                    MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(8.dp)
+                                    4.dp, MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(8.dp)
                                 )
                                 .clickable {
-                                    dialogVisible = false
-                                    // 下载APK
+                                    dialogVisible = false // 下载APK
                                     App.INSTANCE.downloadManager.enqueue(selectedRelease!!.url, dir = "gf2exiliumbbs/apk")
                                     App.toast("开始下载: ${selectedRelease!!.filename}")
                                 }) {

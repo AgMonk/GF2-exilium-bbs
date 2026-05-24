@@ -20,6 +20,7 @@ import coil3.request.CachePolicy
 import coil3.util.DebugLogger
 import com.tencent.mmkv.MMKV
 import kot.gin.gf2exiliumbbs.database.GF2Database
+import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
 import kot.gin.gf2exiliumbbs.utils.getClipText
@@ -44,6 +45,8 @@ class App : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        MMKV.initialize(this)
+        INSTANCE = this
 
         // 为emoji图片单数创建ImageLoader
         emojiImageLoader = ImageLoader.Builder(this)
@@ -68,7 +71,7 @@ class App : Application(), SingletonImageLoader.Factory {
             .diskCache {
                 DiskCache.Builder()
                     .directory(this.dataDir.resolve("emoji_cache").toOkioPath())
-                    .maxSizeBytes(100L * 1024 * 1024)
+                    .maxSizeBytes(MMKVPreference.emojiCacheSizeMB.toLong() * 1024 * 1024)
                     .build()
             }
             .logger(DebugLogger())
@@ -86,10 +89,6 @@ class App : Application(), SingletonImageLoader.Factory {
 
         dLog("当前应用版本: $versionName")
 
-
-        MMKV.initialize(this)
-
-        INSTANCE = this
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
@@ -113,7 +112,7 @@ class App : Application(), SingletonImageLoader.Factory {
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("image_cache").toOkioPath())
-                    .maxSizeBytes(400L * 1024 * 1024)
+                    .maxSizeBytes(MMKVPreference.imageCacheSizeMB.toLong() * 1024 * 1024)
                     .build()
             }
             .logger(DebugLogger())
