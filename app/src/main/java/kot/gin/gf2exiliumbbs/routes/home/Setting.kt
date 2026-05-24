@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.SIMPLE_DATE_TIME_FORMATTER
@@ -137,6 +136,7 @@ private fun EmojiGroupItem(
                 contentAlignment = Alignment.Center
             ) {
                 SubcomposeAsyncImage(
+                    imageLoader = App.INSTANCE.emojiImageLoader,
                     model = group.cover,
                     contentDescription = "表情包封面",
                     modifier = Modifier
@@ -194,9 +194,11 @@ private fun EmojiPreviewDialog(
                     modifier = Modifier.height(200.dp)
                 ) {
                     items(emojiItems) { item ->
-                        AsyncImage(
+                        SubcomposeAsyncImage(
+                            imageLoader = App.INSTANCE.emojiImageLoader,
                             model = item.url,
                             contentDescription = item.description,
+                            loading = { LoadingSop(40.dp) },
                             modifier = Modifier
                                 .size(60.dp)
                                 .border(

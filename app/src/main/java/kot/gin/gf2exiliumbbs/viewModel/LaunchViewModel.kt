@@ -13,6 +13,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.database.entity.GF2AppRelease
 import kot.gin.gf2exiliumbbs.database.entity.GF2Banner
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.gf2exiliumbbs.utils.isWifiConnected
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.login.LoginPwdForm
 import kot.gin.retrofit.response.login.AuthToken
@@ -32,7 +33,7 @@ class LaunchViewModel : ViewModel() {
     val loading = MutableLiveData(false)
     val logFlow = MutableStateFlow(listOf<String>())
     val wait = MutableLiveData(false)
-    val tag: String = this.javaClass.simpleName
+    val tag: String = "LaunchScript"
 
     init {
         launch()
@@ -268,48 +269,89 @@ class LaunchViewModel : ViewModel() {
     }
 
     /**
-     * 预加载图片到缓存
+     * 预加载表情包图片到缓存
+     * 仅在 WiFi 下执行，每加载一个图片都要重新判断网络状态
      */
     private fun preloadImages() {
         viewModelScope.launch {
             try {
-                dLog("开始预加载图片缓存...")
-
-                // 在这里添加需要预加载的图片URL列表
-                val imageUrls = listOf(
-                    // 情报
-                    "https://community.cdn.sunborngame.com/prod/item/Item_Icon_Stamina.png",
-                )
-
-                if (imageUrls.isEmpty()) {
-                    dLog("没有需要预加载的图片...")
+                // 1. 检查 WiFi 连接状态
+                if (!App.INSTANCE.isWifiConnected()) {
+                    dLog("非WiFi环境，表情包预加载跳过", tag)
                     return@launch
                 }
 
-                val imageLoader = SingletonImageLoader.get(App.INSTANCE)
+                dLog("开始预加载表情包图片...")
+
+                // 2. 查询前三个已启用的表情包组
+                val topGroups = App.INSTANCE.database.emojiGroupEDao().listTop(3)
+                if (topGroups.isEmpty()) {
+                    dLog("没有已启用的表情包组，预加载跳过", tag)
+                    return@launch
+                }
+
+                // 3. 获取所有相关表情包图片
+                val groupIds = topGroups.map { it.id }
+                val emojiItems = App.INSTANCE.database.emojiItemEDao().listByGroupIds(groupIds)
+                val imageUrls = emojiItems.map { it.url }
+
+                if (imageUrls.isEmpty()) {
+                    dLog("表情包图片列表为空，预加载跳过", tag)
+                    return@launch
+                }
+
+                dLog("待预加载表情包图片数量: ${imageUrls.size}")
+
+                // 4. 获取表情包专用 ImageLoader
+                val imageLoader = App.INSTANCE.emojiImageLoader
                 var successCount = 0
                 var failCount = 0
 
+                // 5. 逐个加载图片，每次加载前检查 WiFi 状态
                 for (url in imageUrls) {
+                    // 每次加载前检查 WiFi
+                    if (!App.INSTANCE.isWifiConnected()) {
+                        dLog("WiFi已断开，预加载暂停等待...", tag)
+                        // 等待 WiFi 恢复
+                        while (!App.INSTANCE.isWifiConnected()) {
+                            delay(2000) // 每2秒检查一次
+                        }
+                        dLog("WiFi已恢复，继续预加载...", tag)
+                    }
+
                     try {
                         val request = ImageRequest.Builder(App.INSTANCE)
                             .data(url)
                             .build()
-
-                        // 执行请求以触发缓存
                         imageLoader.execute(request)
                         successCount++
-                        dLog("图片预加载成功: $url", tag)
                     } catch (e: Exception) {
                         failCount++
-                        dLog("图片预加载失败: $url, 错误: ${e.message}", tag)
+                        dLog("表情包图片预加载失败: $url, 错误: ${e.message}", tag)
                     }
                 }
 
-                dLog("图片预加载完成, 成功: $successCount, 失败: $failCount")
+                dLog("表情包图片预加载完成, 成功: $successCount, 失败: $failCount")
             } catch (e: Exception) {
-                dLog("图片预加载异常: ${e.message}")
+                dLog("表情包图片预加载异常: ${e.message}")
                 e.printStackTrace()
+            }
+        }
+
+        // 加载指定的图片
+        viewModelScope.launch {
+            // 在这里添加需要预加载的图片URL列表
+            val imageUrls = listOf(
+                // 情报
+                "https://community.cdn.sunborngame.com/prod/item/Item_Icon_Stamina.png",
+            )
+            // 预加载图片
+            val imageLoader = SingletonImageLoader.get(App.INSTANCE)
+            for (url in imageUrls) {
+                val request = ImageRequest.Builder(App.INSTANCE)
+                    .data(url)
+                    .build()
+                imageLoader.execute(request)
             }
         }
     }

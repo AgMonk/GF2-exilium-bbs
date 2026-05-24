@@ -27,7 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.database.entity.EmojiItemE
 import kot.gin.gf2exiliumbbs.viewModel.EmojiViewModel
 
@@ -121,9 +122,11 @@ private fun EmojiGrid(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(emojis) { emoji ->
-                AsyncImage(
+                SubcomposeAsyncImage(
+                    imageLoader = App.INSTANCE.emojiImageLoader,
                     model = emoji.url,
                     contentDescription = emoji.description,
+                    loading = { LoadingSop(40.dp) },
                     modifier = Modifier
                         .size(60.dp)
                         .border(
