@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.enums
 
+import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.routes.Route
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -32,7 +33,8 @@ enum class InnerUri(val uri: String, val description: String, val toRoute: (id: 
 
     companion object {
         const val HOST = "gf2-bbs.exiliumgf.com"
-        val URL_PATTERN = "https*://${HOST}/[A-Za-z0-9?=&%]+".toPattern()
+        const val HOST_1 = "gf2-bbs.sunborngame.com"
+        val URL_PATTERN = "https*://(.+?)/[A-Za-z0-9?=&%/]+".toPattern()
 
         fun fromUrl(url: String): InnerUri? {
             val httpUrl = url.toHttpUrlOrNull() ?: return null
@@ -47,8 +49,10 @@ enum class InnerUri(val uri: String, val description: String, val toRoute: (id: 
             val urls = mutableListOf<String>()
             while (matcher.find()) {
                 val url = matcher.group()
-                if (fromUrl(url) != null) {
+                val host = matcher.group(1)
+                if (fromUrl(url) != null && (host == HOST || host == HOST_1)) {
                     urls.add(url)
+                    dLog("发现内部链接: $url")
                 }
             }
             return urls

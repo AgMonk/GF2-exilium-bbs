@@ -186,10 +186,13 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         "table" -> HtmlTable(node, textStyle, onClickImage = onClickImage, onClickLink = onClickLink)
 
         "a" -> {
-            Text(text = node.text(), style = textStyle.copy(color = Color.Blue), modifier = Modifier.clickable {
-                //                context.startActivity(Intent(Intent.ACTION_VIEW, node.attr("href").toUri()))
-                onClickLink(node.attr("href"))
-            })
+            Text(
+                text = node.text(),
+                style = textStyle.copy(color = Color.Blue),
+                modifier = Modifier.clickable(node.attr("href").isNotEmpty()) {
+                    //                context.startActivity(Intent(Intent.ACTION_VIEW, node.attr("href").toUri()))
+                    onClickLink(node.attr("href"))
+                })
         }
 
         "img" -> {
