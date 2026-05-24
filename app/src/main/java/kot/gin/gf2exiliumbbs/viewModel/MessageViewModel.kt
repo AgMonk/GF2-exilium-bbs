@@ -28,6 +28,17 @@ class MessageViewModel : ViewModel() {
     val loadingUnreadCount = MutableLiveData(false)
     val pagingMap = mutableMapOf<MessageType, Flow<PagingData<MessageInfo>>>()
     val autoRefresh = MutableLiveData(false)
+    
+    // 独立管理各类型未读数
+    val commentUnreadNum = MutableLiveData(0)
+    val likeUnreadNum = MutableLiveData(0)
+    val followUnreadNum = MutableLiveData(0)
+    val noticeUnreadNum = MutableLiveData(0)
+    
+    /**
+     * 总未读数
+     */
+    val totalUnreadNum = MutableLiveData(0)
 
     // 1. 配置分页参数
     private val pagingConfig = PagingConfig(
@@ -72,10 +83,26 @@ class MessageViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 api()?.read(ReadForm(type, msgId))?.awaitSuspend()
+                // 递减对应类型的未读数
+                decrementUnreadCount(type)
             } catch (e: GF2Exception) {
                 toast("提醒消息已读失败(${e.code}): ${e.message}")
             }
         }
+    }
+    
+    /**
+     * 递减对应类型的未读数
+     */
+    private fun decrementUnreadCount(type: MessageType) {
+        when (type) {
+            MessageType.COMMENT -> commentUnreadNum.postValue(maxOf(0, (commentUnreadNum.value ?: 0) - 1))
+            MessageType.LIKE -> likeUnreadNum.postValue(maxOf(0, (likeUnreadNum.value ?: 0) - 1))
+            MessageType.FOLLOW -> followUnreadNum.postValue(maxOf(0, (followUnreadNum.value ?: 0) - 1))
+            MessageType.NOTICE -> noticeUnreadNum.postValue(maxOf(0, (noticeUnreadNum.value ?: 0) - 1))
+        }
+        // 同时更新总未读数
+        totalUnreadNum.postValue(maxOf(0, (totalUnreadNum.value ?: 0) - 1))
     }
 
     /**
@@ -117,6 +144,13 @@ class MessageViewModel : ViewModel() {
             loadingUnreadCount.postValue(true)
             api()?.unreadNum()?.awaitSuspend()?.let {
                 unreadCount.postValue(it)
+                // 更新独立 LiveData
+                commentUnreadNum.postValue(it.commentUnreadNum)
+                likeUnreadNum.postValue(it.likeUnreadNum)
+                followUnreadNum.postValue(it.followUnreadNum)
+                noticeUnreadNum.postValue(it.noticeUnreadNum)
+                // 更新总未读数
+                totalUnreadNum.postValue(it.total)
                 pagingMap.clear()
             }
         } catch (e: GF2Exception) {

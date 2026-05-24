@@ -54,12 +54,12 @@ import org.jsoup.Jsoup
 @Composable
 fun MessageRoute(onNav: (Route) -> Unit) {
     val viewModel: MessageViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
-    val unreadCount by viewModel.unreadCount.observeAsState()
     val loadingUnreadCount by viewModel.loadingUnreadCount.observeAsState(false)
-    val commentUnreadNum = unreadCount?.commentUnreadNum ?: 0
-    val followUnreadNum = unreadCount?.followUnreadNum ?: 0
-    val likeUnreadNum = unreadCount?.likeUnreadNum ?: 0
-    val noticeUnreadNum = unreadCount?.noticeUnreadNum ?: 0
+    // 直接观察独立的未读数 LiveData
+    val commentUnreadNum by viewModel.commentUnreadNum.observeAsState(0)
+    val followUnreadNum by viewModel.followUnreadNum.observeAsState(0)
+    val likeUnreadNum by viewModel.likeUnreadNum.observeAsState(0)
+    val noticeUnreadNum by viewModel.noticeUnreadNum.observeAsState(0)
     val scope = rememberCoroutineScope()
 
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {

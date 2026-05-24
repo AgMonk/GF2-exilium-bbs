@@ -29,14 +29,13 @@ import kot.gin.gf2exiliumbbs.viewModel.MessageViewModel
 fun MessageActionButton(onNav: (Route) -> Unit) {
     val viewModel: MessageViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
     viewModel.autoRefresh.postValue(true)
-    val unreadCount by viewModel.unreadCount.observeAsState()
+    val totalUnreadNum by viewModel.totalUnreadNum.observeAsState(0)
     IconButton(onClick = { onNav(Route.Message) }) {
         Box(contentAlignment = Alignment.TopEnd) {
             Icon(imageVector = Icons.Filled.Mail, contentDescription = "提醒消息")
-            val total = unreadCount?.total ?: 0
-            if (total > 0) {
+            if (totalUnreadNum > 0) {
                 Badge(modifier = Modifier.offset(4.dp, (-4).dp)) {
-                    Text(text = total.toString())
+                    Text(text = totalUnreadNum.toString())
                 }
             }
         }
