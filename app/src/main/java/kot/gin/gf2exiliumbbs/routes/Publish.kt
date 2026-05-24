@@ -207,6 +207,19 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 }
             }
         }
+
+        // 加载回复草稿（仅针对回复类型）
+        if (route.type == PublishType.COMMENT_NEW || route.type == PublishType.COMMENT_SUB) {
+            val replyDraftContent = viewModel.loadReplyDraftContent(
+                topicId = route.topicId!!,
+                commentId = route.commentId ?: 0,
+                commentSubId = route.commentSubId ?: 0
+            )
+            if (replyDraftContent != null) {
+                contentValue = TextFieldValue(replyDraftContent)
+                toast("已自动加载草稿")
+            }
+        }
     }
 
     Scaffold(
@@ -266,6 +279,26 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                         }
                     }) {
                         Icon(Icons.Filled.Description, contentDescription = "草稿列表")
+                    }
+                }
+
+                // 仅在回复类型时显示暂存按钮
+                if (route.type == PublishType.COMMENT_NEW || route.type == PublishType.COMMENT_SUB) {
+                    IconButton(onClick = {
+                        scope.launch {
+                            if (contentValue.text.isEmpty()) {
+                                toast("请输入正文")
+                                return@launch
+                            }
+                            viewModel.saveReplyDraft(
+                                topicId = route.topicId!!,
+                                commentId = route.commentId ?: 0,
+                                commentSubId = route.commentSubId ?: 0,
+                                content = contentValue.text
+                            )
+                        }
+                    }) {
+                        Icon(Icons.Filled.Save, contentDescription = "暂存草稿")
                     }
                 }
 
@@ -352,6 +385,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
 
                                 PublishType.COMMENT_NEW -> {
                                     viewModel.commentReply(contentValue.text, route.topicId!!)
+                                    // 发布成功后删除回复草稿
+                                    viewModel.deleteReplyDraft(route.topicId!!, 0, 0)
                                     refreshViewModel.triggerRefresh(route.type)
                                     onBack()
                                 }
@@ -363,6 +398,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                         route.commentId!!,
                                         route.commentSubId ?: 0
                                     )
+                                    // 发布成功后删除回复草稿
+                                    viewModel.deleteReplyDraft(route.topicId!!, route.commentId!!, route.commentSubId ?: 0)
                                     refreshViewModel.triggerRefresh(route.type)
                                     onBack()
                                 }

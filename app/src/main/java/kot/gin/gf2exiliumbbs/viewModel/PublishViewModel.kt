@@ -16,6 +16,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.database.entity.FavoriteImage
 import kot.gin.gf2exiliumbbs.database.entity.GF2HotTheme
 import kot.gin.gf2exiliumbbs.database.entity.GF2PublishCategory
+import kot.gin.gf2exiliumbbs.database.entity.ReplyDraft
 import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.retrofit.exception.GF2Exception
@@ -573,5 +574,70 @@ class PublishViewModel : ViewModel() {
      */
     fun clearCurrentDraft() {
         currentDraftId.postValue(null)
+    }
+
+    // ========== 回复草稿管理功能 ==========
+
+    /**
+     * 生成回复草稿ID
+     */
+    fun generateReplyDraftId(topicId: Int, commentId: Int, commentSubId: Int): String {
+        return ReplyDraft.generateDraftId(topicId, commentId, commentSubId)
+    }
+
+    /**
+     * 保存回复草稿到本地数据库
+     */
+    fun saveReplyDraft(topicId: Int, commentId: Int, commentSubId: Int, content: String) {
+        viewModelScope.launch {
+            try {
+                val draftId = generateReplyDraftId(topicId, commentId, commentSubId)
+                val existingDraft = App.INSTANCE.database.replyDraftDao().findById(draftId)
+                val currentTime = System.currentTimeMillis()
+
+                val draft = ReplyDraft(
+                    draftId = draftId,
+                    topicId = topicId,
+                    commentId = commentId,
+                    commentSubId = commentSubId,
+                    content = content,
+                    createTime = existingDraft?.createTime ?: currentTime,
+                    updateTime = currentTime
+                )
+                App.INSTANCE.database.replyDraftDao().insertOrUpdate(draft)
+                toast("草稿已暂存", tag)
+            } catch (e: Exception) {
+                dLog("保存回复草稿失败: ${e.message}", tag)
+            }
+        }
+    }
+
+    /**
+     * 加载回复草稿内容
+     * @return 草稿内容，如果不存在返回 null
+     */
+    fun loadReplyDraftContent(topicId: Int, commentId: Int, commentSubId: Int): String? {
+        val draftId = generateReplyDraftId(topicId, commentId, commentSubId)
+        return try {
+            App.INSTANCE.database.replyDraftDao().findById(draftId)?.content
+        } catch (e: Exception) {
+            dLog("加载回复草稿失败: ${e.message}", tag)
+            null
+        }
+    }
+
+    /**
+     * 删除回复草稿
+     */
+    fun deleteReplyDraft(topicId: Int, commentId: Int, commentSubId: Int) {
+        viewModelScope.launch {
+            try {
+                val draftId = generateReplyDraftId(topicId, commentId, commentSubId)
+                App.INSTANCE.database.replyDraftDao().deleteById(draftId)
+                dLog("已删除回复草稿: $draftId", tag)
+            } catch (e: Exception) {
+                dLog("删除回复草稿失败: ${e.message}", tag)
+            }
+        }
     }
 }
