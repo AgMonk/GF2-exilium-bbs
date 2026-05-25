@@ -160,11 +160,16 @@ private fun UserDailyInfoSection(userDetail: UserDetail) {
                             .height(8.dp)
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "$exp/$nextLevelExp",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.align(Alignment.End)
-                    )
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "积分: ${userDetail.score}",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Text(
+                            text = "$exp/$nextLevelExp",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
 
