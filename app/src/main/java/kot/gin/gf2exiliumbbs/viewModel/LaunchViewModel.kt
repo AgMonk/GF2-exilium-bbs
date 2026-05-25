@@ -216,7 +216,7 @@ class LaunchViewModel : ViewModel() {
      */
     private suspend fun tokenCheck() {
         val dao = App.INSTANCE.database.accountDao()
-        val api = Repo.anon().loginApi
+        val api = Repo.Companion.get().loginApi
 
         // 从账号列表中过滤出：有密码的，且Token过期时间小于指定小时数的
         dao.list().filter { it.password.isNotEmpty() }.filter { acc ->
@@ -383,7 +383,7 @@ class LaunchViewModel : ViewModel() {
         viewModelScope.launch {
             dLog("开始刷新Banner数据...")
             try {
-                val banners = Repo.anon().indexApi.banner().awaitSuspend()?.bannerList
+                val banners = Repo.Companion.get().indexApi.banner().awaitSuspend()?.bannerList
                 if (banners.isNullOrEmpty()) {
                     dLog("未获取到Banner数据...")
                     return@launch
@@ -407,7 +407,7 @@ class LaunchViewModel : ViewModel() {
         viewModelScope.launch {
             dLog("开始刷新热门话题数据...")
             try {
-                val themes = Repo.anon().themeApi.hotTheme().awaitSuspend()?.themeList
+                val themes = Repo.Companion.get().themeApi.hotTheme().awaitSuspend()?.themeList
                 if (themes.isNullOrEmpty()) {
                     dLog("未获取到热门话题数据...")
                     return@launch
@@ -431,7 +431,7 @@ class LaunchViewModel : ViewModel() {
         viewModelScope.launch {
             dLog("开始刷新攻略分组数据...")
             try {
-                val groups = Repo.anon().strategyApi.strategyList().awaitSuspend()
+                val groups = Repo.Companion.get().strategyApi.strategyList().awaitSuspend()
                 if (groups.isNullOrEmpty()) {
                     dLog("未获取到攻略分组数据...")
                     return@launch

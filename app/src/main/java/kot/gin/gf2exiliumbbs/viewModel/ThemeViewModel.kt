@@ -45,7 +45,7 @@ class ThemeViewModel(
         viewModelScope.launch {
             try {
                 dLog("查询话题详情, themeId: $themeId")
-                val detail = Repo.anon().themeApi.themeDetail(
+                val detail = Repo.Companion.get().themeApi.themeDetail(
                     ThemeDetailForm(themeId = themeId)
                 ).awaitSuspend()
                 _themeDetail.value = detail

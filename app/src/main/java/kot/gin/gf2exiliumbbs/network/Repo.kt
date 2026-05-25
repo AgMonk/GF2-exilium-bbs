@@ -14,10 +14,7 @@ import kot.gin.retrofit.response.login.AuthToken
 class Repo {
 
     companion object {
-        /**
-         * 获取匿名网页请求API
-         */
-        fun anon() = GF2BbsApiRepository(logInterceptor = GF2LogInterceptor())
+        fun anon1() = GF2BbsApiRepository(logInterceptor = GF2LogInterceptor())
         private val interceptor = GF2LogInterceptor()
 
         /**
@@ -25,7 +22,7 @@ class Repo {
          * @param targetAccount 目标账号，如果为null则使用当前账号
          */
         fun get(targetAccount: GF2Account? = null): GF2BbsApiRepository {
-            val anon = anon()
+            val anon = anon1()
             // 查询是否有启用状态的账号 如果不存在则返回匿名repo
             val dao = INSTANCE.database.accountDao()
             val account = targetAccount ?: dao.findEnable()

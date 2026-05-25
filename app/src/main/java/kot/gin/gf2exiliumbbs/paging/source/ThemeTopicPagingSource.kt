@@ -25,7 +25,7 @@ class ThemeTopicPagingSource(
 
             dLog("查询话题下主题列表, themeId: $themeId, replyTime: ${key.replyTime}, hotValue: ${key.hotValue}")
 
-            val res = Repo.anon().topicApi.listByTheme(
+            val res = Repo.Companion.get().topicApi.listByTheme(
                 themeId = themeId,
                 sortType = TopicSortType.DEFAULT,
                 replyTime = key.replyTime,

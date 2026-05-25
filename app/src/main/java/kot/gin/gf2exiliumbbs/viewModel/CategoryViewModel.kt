@@ -49,14 +49,14 @@ class CategoryViewModel(val categoryId: Int = 0) : ViewModel() {
      */
     companion object {
         suspend fun fetchCategories(): List<TopicCategory>? {
-            return Repo.anon().indexApi.categoryList().awaitSuspend()?.list
+            return Repo.Companion.get().indexApi.categoryList().awaitSuspend()?.list
         }
 
         /**
          * 从网络获取可发布版面列表
          */
         suspend fun fetchPublishCategories(): List<TopicCategory>? {
-            return Repo.anon().publishApi.publishCategory().awaitSuspend()?.list
+            return Repo.Companion.get().publishApi.publishCategory().awaitSuspend()?.list
         }
 
         /**

@@ -64,7 +64,7 @@ class EmojiViewModel : ViewModel() {
         /**
          * 获取表情包分组列表
          */
-        suspend fun query() = Repo.anon().publishApi.emojiList().awaitSuspend()?.list
+        suspend fun query() = Repo.Companion.get().publishApi.emojiList().awaitSuspend()?.list
 
         /**
          * 将表情包分组数据写入数据库

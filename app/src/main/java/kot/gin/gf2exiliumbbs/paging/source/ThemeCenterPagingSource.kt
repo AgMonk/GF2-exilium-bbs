@@ -24,7 +24,7 @@ class ThemeCenterPagingSource : PagingSource<Int, ThemeDetail>() {
 
             dLog("查询话题列表, page: $currentPage, size: $pageSize")
 
-            val res = Repo.anon().themeApi.themeList(
+            val res = Repo.Companion.get().themeApi.themeList(
                 PageParam(pageNum = currentPage, pageSize = pageSize)
             ).awaitSuspend() ?: throw GF2Exception(-1, "查询话题列表失败: 响应为空")
 
