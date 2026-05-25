@@ -90,29 +90,32 @@ import kot.gin.retrofit.enums.ComplaintReason
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.response.comment.CommentInfo
 import kot.gin.retrofit.response.topic.TopicDetail
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
+    val coroutineScope = rememberCoroutineScope()
     val viewModel = viewModel { TopicViewModel(route.topicId, route.onlyAuthor) }
     val account by viewModel.account.observeAsState()
+    // 当前排序方式、排序菜单
+    val sortType by viewModel.sortType.observeAsState()
+    // 数据源
     val flow by viewModel.topicFlow.observeAsState()
     val pagingItems = flow?.collectAsLazyPagingItems()
 
     // 界面数据
     val state = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    val coroutineScope = rememberCoroutineScope()
     var deletedComments by remember { mutableStateOf(listOf<CommentInfo>()) }
 
-    // 当前排序方式、排序菜单
-    val sortType by viewModel.sortType.observeAsState()
     val sortMenu = CommentSortType.entries.map {
         MenuItem(it.description, trailingIcon = {
             if (sortType == it) Icon(Icons.Filled.Check, contentDescription = "当前选中的排序方式")
         }) { viewModel.sortType.postValue(it) }
     }
-    val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity) // 监听刷新事件
+    // 监听刷新事件
+    val refreshViewModel: RefreshViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as MainActivity)
     val publishType by refreshViewModel.refreshTrigger.collectAsState()
     LaunchedEffect(publishType) {
         if (publishType == PublishType.COMMENT_NEW || publishType == PublishType.COMMENT_SUB) {
@@ -122,7 +125,9 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             dLog("刷新操作已执行", "TopicRoute") // 清空刷新触发器，防止从其他页面返回时再次刷新
             refreshViewModel.clearRefreshTrigger()
         }
-    } // 记录上一次的滚动位置
+    }
+
+    // 记录上一次的滚动位置
     var previousOffset by remember { mutableIntStateOf(0) }
     var floatActionButtonVisible by remember { mutableStateOf(false) }
     LaunchedEffect(state) {
@@ -140,6 +145,9 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
     // 主楼信息
     val topicDetail = if (pagingItems != null && pagingItems.itemCount > 0) pagingItems[0]?.detail else null
     val selfAuthor = account?.uid == topicDetail?.userId
+    // 是否已收藏
+    var isFavor by remember(topicDetail) { mutableStateOf(topicDetail?.isFavor ?: false) }
+    var favorNum by remember (topicDetail){ mutableIntStateOf(topicDetail?.favorNum ?:0) }
 
     // 当主楼信息加载成功后，记录浏览历史
     LaunchedEffect(topicDetail) {
@@ -147,6 +155,24 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             viewModel.recordTopicViewHistory(topicDetail)
         }
     }
+
+    val toggleFavor = {
+        coroutineScope.launch {
+            try {
+                TopicOps.favor(route.topicId)
+                isFavor = !isFavor
+                toast(if (isFavor) "已收藏" else "已取消收藏")
+            } catch (e: Exception) {
+                if (e is GF2Exception) {
+                    toast("操作失败: ${e.code} , ${e.message}")
+                } else {
+                    dLog("操作失败: ${e.message}")
+                    e.printStackTrace()
+                }
+            }
+        }
+    }
+
 
     // 操作菜单
     val actionMenus = listOfNotNull(
@@ -167,6 +193,13 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
         MenuItem("分享", leadingIcon = { Icon(imageVector = Icons.Filled.Share, contentDescription = "分享") }) {
             topicDetail?.let { viewModel.share(topicDetail.topicId) }
         },
+        if (isFavor)
+        MenuItem("已收藏", leadingIcon = { Icon(imageVector = Icons.Filled.Star, contentDescription = "已收藏") }) {
+            toggleFavor()
+        }else MenuItem("未收藏", leadingIcon = { Icon(imageVector = Icons.Filled.StarBorder, contentDescription = "未收藏") }) {
+            toggleFavor()
+        }
+        ,
         MenuItem(
             "主题历史", leadingIcon = { Icon(imageVector = Icons.Filled.AccessTimeFilled, contentDescription = "主题历史") }) {
             onNav(Route.TopicHistory)
@@ -206,7 +239,15 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             val (comment, detail) = info
             if (detail != null) {
                 ZebraBox(
-                    index, modifier = Modifier.fillMaxWidth(), content = { DetailCard(detail, onNav = onNav) })
+                    index,
+                    modifier = Modifier.fillMaxWidth(),
+                    content = { DetailCard(
+                        info = detail,
+                        isFavor = isFavor,
+                        favorNum = favorNum,
+                        onNav = onNav,
+                        toggleFavor = toggleFavor
+                    ) })
             }
             if (comment != null && !deletedComments.contains(comment)) {
                 ZebraBox(
@@ -228,14 +269,13 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
 }
 
 @Composable
-private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
+private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit, isFavor: Boolean, toggleFavor: () -> Job, favorNum: Int) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isLike by remember { mutableStateOf(info.isLike) }
     var likeNum by remember { mutableIntStateOf(info.likeNum) }
     var isDislike by remember { mutableStateOf(info.isBad) }
     var dislikeNum by remember { mutableIntStateOf(info.badNum) }
-    var isFavor by remember { mutableStateOf(info.isFavor) }
     val accountViewModel: AccountViewModel = viewModel()
     val account by accountViewModel.account.observeAsState()
     var dialogDeleteVisible by remember { mutableStateOf(false) }
@@ -303,29 +343,14 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit) {
                     Spacer(Modifier.width(2.dp))
                     Text(info.commentNum.toString())
                 } // 收藏按钮
-                Row(Modifier.clickable {
-                    scope.launch {
-                        try {
-                            TopicOps.favor(info.topicId)
-                            isFavor = !isFavor
-                            toast(if (isFavor) "收藏成功" else "取消收藏")
-                        } catch (e: Exception) {
-                            if (e is GF2Exception) {
-                                toast("操作失败: ${e.code} , ${e.message}")
-                            } else {
-                                dLog("操作失败: ${e.message}")
-                                e.printStackTrace()
-                            }
-                        }
-                    }
-                }) {
+                Row(Modifier.clickable { toggleFavor() }) {
                     if (isFavor) {
                         Icon(Icons.Filled.Star, contentDescription = "已收藏")
                     } else {
                         Icon(Icons.Filled.StarBorder, contentDescription = "未收藏")
                     }
                     Spacer(Modifier.width(2.dp))
-                    Text(info.commentNum.toString())
+                    Text(favorNum.toString())
                 } // 点赞按钮
                 Row(Modifier.clickable {
                     scope.launch {
