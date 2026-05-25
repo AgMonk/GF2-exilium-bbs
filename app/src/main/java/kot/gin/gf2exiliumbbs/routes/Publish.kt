@@ -523,6 +523,10 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 // 在光标当前位置插入图片HTML标签
                 contentValue = contentValue.insert("<img src='$imageUrl' class='showImg' />")
             },
+            onInsertSourceLink = { link ->
+                // 在光标当前位置插入来源链接HTML标签
+                contentValue = contentValue.insert(link)
+            },
             onAddImages = { uris ->
                 viewModel.selectAndCopyImages(uris)
             },
@@ -646,6 +650,7 @@ fun UploadListDialog(
     onRetry: (Int) -> Unit,
     onRemove: (Int) -> Unit,
     onInsertImage: (String) -> Unit = {},
+    onInsertSourceLink: (String) -> Unit = {},
     onAddImages: (List<android.net.Uri>) -> Unit = {},
     imagePickerLauncher: androidx.activity.result.ActivityResultLauncher<String>? = null
 ) {
@@ -698,7 +703,8 @@ fun UploadListDialog(
                             task = task,
                             onRetry = { onRetry(index) },
                             onRemove = { onRemove(index) },
-                            onClick = { task.imageUrl?.let { onInsertImage(it) } }
+                            onClick = { task.imageUrl?.let { onInsertImage(it) } },
+                            onInsertSourceLink = onInsertSourceLink
                         )
                     }
                 }
@@ -720,7 +726,8 @@ fun UploadTaskItem(
     task: ImageUploadTask,
     onRetry: () -> Unit,
     onRemove: () -> Unit,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    onInsertSourceLink: ((String) -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
@@ -838,10 +845,37 @@ fun UploadTaskItem(
                         maxLines = 2
                     )
                 }
+                
+                // 图片来源信息
+                if (task.sourceInfo != null && task.status == UploadStatus.SUCCESS) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "来源: ${task.sourceInfo.title}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.primary
+                    )
+                }
             }
 
             // 操作按钮
             Row {
+                // 来源链接按钮（仅在识别到来源且上传成功时显示）
+                if (task.sourceInfo != null && task.status == UploadStatus.SUCCESS && onInsertSourceLink != null) {
+                    IconButton(
+                        onClick = { 
+                            val link = "<p><a href=\"${task.sourceInfo.url}\" target=\"_blank\">${task.sourceInfo.title}</a></p>"
+                            onInsertSourceLink(link) 
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.Copyright,
+                            contentDescription = "插入来源链接",
+                            tint = colorScheme.primary
+                        )
+                    }
+                }
+                
                 if (task.status == UploadStatus.FAILED) {
                     IconButton(onClick = onRetry, modifier = Modifier.size(36.dp)) {
                         Icon(

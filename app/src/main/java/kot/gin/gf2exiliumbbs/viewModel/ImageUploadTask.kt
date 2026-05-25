@@ -1,6 +1,7 @@
 package kot.gin.gf2exiliumbbs.viewModel
 
 import kot.gin.gf2exiliumbbs.enums.UploadStatus
+import kot.gin.gf2exiliumbbs.utils.ImageSourceInfo
 import java.io.File
 
 /**
@@ -11,13 +12,15 @@ import java.io.File
  * @property imageUrl 上传成功后的图片URL
  * @property errorMessage 上传失败时的错误信息
  * @property isExistingImage 是否为已存在的图片（用于编辑时）
+ * @property sourceInfo 图片来源识别结果
  */
 data class ImageUploadTask(
     val file: File? = null,
     var status: UploadStatus = UploadStatus.QUEUED,
     var imageUrl: String? = null,
     var errorMessage: String? = null,
-    var isExistingImage: Boolean = false
+    var isExistingImage: Boolean = false,
+    val sourceInfo: ImageSourceInfo? = null
 ) {
     val fileSizeBytes: Long
         get() = if (isExistingImage) 0 else file?.length() ?: 0

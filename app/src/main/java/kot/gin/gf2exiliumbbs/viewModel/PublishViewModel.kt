@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import kot.gin.gf2exiliumbbs.utils.ImageSourceRecognizer
 import java.time.ZonedDateTime
 
 /**
@@ -437,7 +438,12 @@ class PublishViewModel : ViewModel() {
                 }
             }
             if (copiedFiles.isNotEmpty()) {
-                uploadTasks.update { list -> list + copiedFiles.map { file -> ImageUploadTask(file) } }
+                uploadTasks.update { list -> 
+                    list + copiedFiles.map { file -> 
+                        val sourceInfo = ImageSourceRecognizer.recognize(file.name)
+                        ImageUploadTask(file, sourceInfo = sourceInfo) 
+                    } 
+                }
                 dLog("已添加${copiedFiles.size}张图片到上传任务列表", tag)
             }
         } catch (e: Exception) {
