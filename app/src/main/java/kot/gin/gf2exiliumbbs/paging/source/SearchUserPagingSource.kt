@@ -37,7 +37,7 @@ class SearchUserPagingSource(
             }
 
             // 调用搜索API
-            val form = SearchParam.user(content = keyword, page = page, size = 20)
+            val form = SearchParam.User(content = keyword, page = page, size = 20)
             val result = Repo.get().searchApi.searchUser(form).awaitSuspend()
             val userList = result?.list ?: emptyList()
 

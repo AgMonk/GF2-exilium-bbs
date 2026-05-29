@@ -37,7 +37,7 @@ class SearchTopicPagingSource(
             }
 
             // 调用搜索API
-            val form = SearchParam.topic(content = keyword, page = page, size = 20)
+            val form = SearchParam.Topic(content = keyword, page = page, size = 20)
             val result = Repo.get().searchApi.searchTopic(form).awaitSuspend()
             val topicList = result?.list ?: emptyList()
 
