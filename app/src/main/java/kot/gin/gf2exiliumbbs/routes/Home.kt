@@ -154,7 +154,7 @@ fun HomeRoute(onNav: (Route) -> Unit) {
 private fun DrawerContent(onNav: (Route) -> Unit) {
     val accountViewModel: AccountViewModel = viewModel()
     fun routeUserCenter(userId: Int) = onNav(Route.UserCenter(userId))
-    fun routeLogin() = onNav(Route.Login(true))
+    fun routeLogin() = onNav(Route.LoginByBrowser(true))
     fun routeAccount() = onNav(Route.Account)
     // 当前账号
     val account by accountViewModel.account.observeAsState()

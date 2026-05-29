@@ -35,7 +35,7 @@ import kot.gin.gf2exiliumbbs.routes.GameDataRoute
 import kot.gin.gf2exiliumbbs.routes.HeroListRoute
 import kot.gin.gf2exiliumbbs.routes.HomeRoute
 import kot.gin.gf2exiliumbbs.routes.ImagePreview
-import kot.gin.gf2exiliumbbs.routes.LoginRoute
+import kot.gin.gf2exiliumbbs.routes.LoginByBrowserRoute
 import kot.gin.gf2exiliumbbs.routes.MessageRoute
 import kot.gin.gf2exiliumbbs.routes.PrivacySettingsRoute
 import kot.gin.gf2exiliumbbs.routes.ProfileRoute
@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
                         entry<Route.Search> { SearchRoute(onNav = onNav) }
                         entry<Route.UserCenter> { UserCenterRoute(it, onNav = onNav) }
                         entry<Route.Account> { AccountRoute(onNav = onNav) }
-                        entry<Route.Login> { LoginRoute(route = it, onBack = { onBack(it) }) }
+                        entry<Route.LoginByBrowser> { LoginByBrowserRoute(route = it, onBack = { onBack(it) }) }
                         entry<Route.Message> { MessageRoute(onNav = onNav) }
                         entry<Route.Topic> { TopicRoute(it, onNav = onNav) }
                         entry<Route.Comment> { CommentRoute(it, onNav = onNav) }

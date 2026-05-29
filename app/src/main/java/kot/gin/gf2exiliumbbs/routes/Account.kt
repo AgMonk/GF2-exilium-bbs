@@ -1,9 +1,9 @@
 package kot.gin.gf2exiliumbbs.routes
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,16 +11,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Password
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.TimerOff
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -39,176 +43,271 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
+import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.database.entity.GF2Account
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 import kot.gin.retrofit.response.login.AuthToken
-import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_PATTERN
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountRoute(onNav: (Route) -> Unit) {
     val accountViewModel: AccountViewModel = viewModel()
-
     val accounts by accountViewModel.accounts.observeAsState(listOf())
 
-    var dialogInfo by remember { mutableStateOf<GF2Account?>(null) }
+    var accountToDelete by remember { mutableStateOf<GF2Account?>(null) }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(), topBar = {
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(text = "账号管理") },
-                // 右侧操作按钮
                 actions = {
-                    IconButton(onClick = { onNav(Route.Login(false)) }) {
+                    IconButton(onClick = { onNav(Route.LoginByBrowser(false)) }) {
                         Icon(imageVector = Icons.Filled.Add, contentDescription = "添加新账号")
                     }
-                })
-        }
-
-    ) { innerPadding ->
-
-        LazyColumn(modifier = Modifier.padding(innerPadding)) {
-            accounts.forEach { account ->
-                item {
-                    AccountRow(account) { /* 点击账号打开详情弹窗 */ dialogInfo = account }
                 }
+            )
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(accounts, key = { it.uid }) { account ->
+                AccountCard(
+                    account = account,
+                    onSwitchAccount = { accountViewModel.setCurrentAccount(account.uid) },
+                    onRefreshToken = { accountViewModel.refreshToken(account) },
+                    onDeleteAccount = { accountToDelete = account }
+                )
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
-
-        // 账号列表
     }
 
-    //  账号详情弹窗
-    if (dialogInfo != null) {
-        val (uid, token, username, password, enable) = dialogInfo!!
-        val authToken = AuthToken.fromToken(token)
-        val expireDateTime =
-            authToken?.expireDateTime?.format(DateTimeFormatter.ofPattern(DEFAULT_DATE_TIME_PATTERN))
-        Dialog(onDismissRequest = { dialogInfo = null }) {
-            Card(modifier = Modifier.width(300.dp)) {
-                Column(Modifier.padding(10.dp)) {
-                    Text(text = "UID: $uid")
-                    Text(text = "用户名: $username")
-                    Text(text = "密码: ${if (password.isNotEmpty()) "******" else "无"}")
-                    if (expireDateTime != null) {
-                        Text(text = "令牌有效期: $expireDateTime")
-                    }
-                    Text("当前账号: ${if (enable) "是" else "否"}")
+    accountToDelete?.let { account ->
+        DeleteConfirmDialog(
+            account = account,
+            onConfirm = {
+                accountViewModel.removeAccount(account.uid)
+                App.toast("删除成功")
+                accountToDelete = null
+            },
+            onDismiss = { accountToDelete = null }
+        )
+    }
+}
 
-                    Spacer(modifier = Modifier.height(5.dp))
+@Composable
+private fun AccountCard(
+    account: GF2Account,
+    onSwitchAccount: () -> Unit,
+    onRefreshToken: () -> Unit,
+    onDeleteAccount: () -> Unit
+) {
+    val authToken = remember(account.token) { AuthToken.fromToken(account.token) }
+    val expireDays = remember(authToken) {
+        if (authToken != null && !authToken.isExpired) {
+            val days = ZonedDateTime.now().until(authToken.expireDateTime, ChronoUnit.DAYS)
+            if (days > 0) days else 0
+        } else {
+            0
+        }
+    }
+    val isRefreshable = account.password.isNotEmpty()
+    val sourceIcon = if (account.source == "phone") Icons.Filled.Phone else Icons.Filled.Email
+    val sourceText = if (account.source == "phone") "手机" else "邮箱"
 
-                    Text("Tips: 令牌有效期为3天, 重新登录可刷新时间, 使用密码登录可自动刷新")
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                enabled = !account.enable
+            ) { onSwitchAccount() },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (account.enable) Color(0xFFE3F2FD) else Color.White
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier.size(60.dp)
+                ) {
+                    Avatar(
+                        size = 60.dp,
+                        avatar = account.avatar,
+                        frame = account.avatarFrame
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (!enable) {
-                            Button(onClick = {
-                                accountViewModel.setCurrentAccount(uid)
-                                dialogInfo = null
-                            }) {
-                                Text("切号")
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = account.nickName.ifEmpty { "未设置昵称" },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                        if (account.enable) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = "当前账号",
+                                tint = Color(0xFF4CAF50),
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
-                        Button(onClick = {
-                            // 指定一个用户名重新登录
-                            onNav(Route.Login(false, username))
-                        }) { Text(text = "重新登录") }
-                        Spacer(modifier = Modifier.width(10.dp))
+                    }
 
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "UID: ${account.uid}",
+                        fontSize = 13.sp,
+                        color = Color.Gray
+                    )
+
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Icon(
-                            imageVector = Icons.Filled.Delete,
-                            tint = Color.Red,
-                            contentDescription = "删除账号",
-                            modifier = Modifier.combinedClickable(
-                                onClick = {
-                                    toast("长按删除账号")
-                                },
-                                onLongClick = {
-                                    accountViewModel.removeAccount(uid)
-                                    toast("删除成功")
-                                    dialogInfo = null
-                                }
-                            ))
+                            imageVector = sourceIcon,
+                            contentDescription = sourceText,
+                            modifier = Modifier.size(14.dp),
+                            tint = Color.Gray
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = sourceText,
+                            fontSize = 12.sp,
+                            color = Color.Gray
+                        )
                     }
                 }
 
+                Column(
+                    horizontalAlignment = Alignment.End
+                ) {
+                    TokenExpireBadge(
+                        expireDays = expireDays,
+                        isExpired = authToken?.isExpired == true
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row {
+                        if (isRefreshable) {
+                            IconButton(
+                                onClick = onRefreshToken,
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Refresh,
+                                    contentDescription = "刷新Token",
+                                    tint = Color(0xFF2196F3),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = onDeleteAccount,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = "删除账号",
+                                tint = Color.Red,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AccountRow(account: GF2Account, onClick: () -> Unit) {
-    // 信息脱敏，用户名如果是手机，将手机第3-7位替换成同等长度*, 如果是邮箱将@前的3位替换成同等长度*
-    val username = if (account.username.startsWith("1")) {
-        val phone = account.username
-        "${phone.substring(0, 3)}****${phone.substring(7, phone.length)}"
-    } else if (account.username.contains("@")) {
-        // 从@位置替换前面3位为*号，如果长度不足则全部替换
-        val email = account.username
-        val end = email.indexOf("@")
-        val start = 0.coerceAtLeast(end - 4)
-        val replacement = "*".repeat(end - start)
-        "${email.substring(0, start)}$replacement${email.substring(end, email.length)}"
-    } else {
-        account.username
+private fun TokenExpireBadge(expireDays: Long, isExpired: Boolean) {
+    val (backgroundColor, textColor, text) = when {
+        isExpired || expireDays <= 0 -> Triple(Color.Red.copy(alpha = 0.1f), Color.Red, "已过期")
+        expireDays <= 1 -> Triple(Color.Red.copy(alpha = 0.1f), Color.Red, "今日过期")
+        expireDays <= 3 -> Triple(Color(0xFFFFC107).copy(alpha = 0.1f), Color(0xFFF57C00), "${expireDays}天")
+        else -> Triple(Color(0xFF4CAF50).copy(alpha = 0.1f), Color(0xFF388E3C), "${expireDays}天")
     }
 
-    val hasPwd = account.password.isNotEmpty()
-    val isEnable = account.enable
-    val expireDateTime = AuthToken.fromToken(account.token)?.expireDateTime
-    // 有效期剩余小时数
-    val expireHours = if (expireDateTime != null) {
-        val hours = ZonedDateTime.now().until(expireDateTime, java.time.temporal.ChronoUnit.HOURS)
-        if (hours > 0) hours else 0
-    } else {
-        0
-    }
-
-    Card(
-        border = BorderStroke(2.dp, CardDefaults.cardColors().disabledContentColor),
-        shape = RoundedCornerShape(4.dp),
-        modifier = Modifier.padding(2.dp)
+    Box(
+        modifier = Modifier
+            .background(backgroundColor, RoundedCornerShape(4.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(40.dp)
-                .padding(horizontal = 4.dp)
-                .clickable(onClick = { onClick() })
-        ) {
-            Text("$username (uid: ${account.uid})")
-            // 图标
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isEnable) {
-                    Icon(imageVector = Icons.Filled.Check, contentDescription = "是否为当前账号")
-                    Spacer(Modifier.width(5.dp))
-                }
-                if (hasPwd) {
-                    Icon(imageVector = Icons.Filled.Password, contentDescription = "是否带密码")
-                    Spacer(Modifier.width(5.dp))
-                }
-                if (expireHours > 0) {
-                    Icon(imageVector = Icons.Filled.Timer, contentDescription = "有效期剩余小时数")
-                    Text(text = "${expireHours}H")
-                    Spacer(Modifier.width(5.dp))
-                } else {
-                    Icon(imageVector = Icons.Filled.TimerOff, contentDescription = "Token已过期")
-                }
+        Text(
+            text = text,
+            color = textColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun DeleteConfirmDialog(
+    account: GF2Account,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("确认删除账号") },
+        text = {
+            Column {
+                Text("确定要删除以下账号吗？")
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "昵称: ${account.nickName.ifEmpty { "未设置" }}",
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "UID: ${account.uid}",
+                    color = Color.Gray
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text("删除", color = Color.White)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
             }
         }
-    }
+    )
 }

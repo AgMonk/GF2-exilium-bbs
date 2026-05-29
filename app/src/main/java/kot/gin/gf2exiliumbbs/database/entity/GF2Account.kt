@@ -8,11 +8,9 @@ import androidx.room.PrimaryKey
  * @param uid 用户ID
  * @param username 用户名
  * @param password 密码（已加密）
+ * @param source 账号类型 (phone | mail)
  * @param token 令牌
  * @param enable 是否为当前账号
- * @param autoSignIn 自动开关：签到
- * @param autoDailyTask 自动开关： 日常任务
- * @param autoExchange 自动开关：道具兑换
  * @constructor
  */
 @Entity
@@ -22,8 +20,9 @@ data class GF2Account(
     val token: String,
     val username: String = "",
     val password: String = "",
+    val source: String = "",
+    val nickName: String = "",
+    val avatar: String = "",
+    val avatarFrame: String = "",
     val enable: Boolean = false,
-    val autoSignIn: Boolean = false,
-    val autoDailyTask: Boolean = false,
-    val autoExchange: Boolean = false,
 )

@@ -35,13 +35,14 @@ sealed interface Route : NavKey {
     @Serializable
     data object Account : Route
 
+
     /**
-     * 登录
+     * 通过浏览器登录
      * @property enable 登录成功后是否将其设置为当前账号
      * @property username 登录时使用的用户名
      */
     @Serializable
-    data class Login(val enable: Boolean = false, val username: String? = null) : Route
+    data class LoginByBrowser(val enable: Boolean = false, val username: String? = null) : Route
 
     /**
      * 提醒消息

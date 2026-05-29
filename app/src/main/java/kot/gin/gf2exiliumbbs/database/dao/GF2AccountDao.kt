@@ -32,4 +32,7 @@ interface GF2AccountDao {
 
     @Query("update GF2Account set `token`=:token where uid=:uid")
     fun updateTokenByUid(uid: Int, token: String)
+
+    @Query("UPDATE GF2Account SET nickName=:nickName, avatar=:avatar, avatarFrame=:avatarFrame WHERE uid=:uid")
+    fun updateAccountInfo(uid: Int, nickName: String, avatar: String, avatarFrame: String)
 }

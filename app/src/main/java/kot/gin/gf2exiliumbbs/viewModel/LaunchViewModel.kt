@@ -213,10 +213,11 @@ class LaunchViewModel : ViewModel() {
 
     /**
      * 检查账号Token有效期, 如果提供了密码且Token临期，自动更新Token
+     * 临期定义: 过期时间在当前时间33天内
      */
     private suspend fun tokenCheck() {
         val dao = App.INSTANCE.database.accountDao()
-        val api = Repo.Companion.get().loginApi
+        val api = Repo.get().loginApi
 
         // 从账号列表中过滤出：有密码的，且Token过期时间小于指定小时数的
         dao.list().filter { it.password.isNotEmpty() }.filter { acc ->
@@ -225,15 +226,16 @@ class LaunchViewModel : ViewModel() {
                 false
             } else {
                 dLog("uid: ${acc.uid}, token过期时间: ${authToken.expireDateTime.format(SIMPLE_DATE_TIME_FORMATTER)}", tag)
-                ZonedDateTime.now().plusHours(24).isAfter(authToken.expireDateTime)
+                ZonedDateTime.now().plusDays(3).isAfter(authToken.expireDateTime)
             }
         }.forEach { acc ->
             val uid = acc.uid
             try {
                 val res =
-                    api.loginPwd(LoginPwdForm(acc.username, acc.password, true)).awaitSuspend()?.account ?: throw GF2Exception(
-                        -1, "响应为空"
-                    )
+                    api.loginPwd(LoginPwdForm(acc.username, acc.password, acc.source)).awaitSuspend()?.account
+                        ?: throw GF2Exception(
+                            -1, "响应为空"
+                        )
                 dao.updateTokenByUid(uid, res.token)
                 addLog("Token已自动更新, uid: $uid", true)
             } catch (e: Exception) {

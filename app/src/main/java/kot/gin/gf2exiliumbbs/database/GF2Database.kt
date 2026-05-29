@@ -1,6 +1,5 @@
 package kot.gin.gf2exiliumbbs.database
 
-import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -35,15 +34,9 @@ import kot.gin.gf2exiliumbbs.database.entity.ReplyDraft
 import kot.gin.gf2exiliumbbs.database.entity.ThumbnailCache
 
 @Database(
-    version = 7,
+    version = 1,
     entities = [GF2Account::class, ThumbnailCache::class, EmojiItemE::class, EmojiGroupE::class, EmojiUsageHistory::class, FavoriteImage::class, GF2AppRelease::class, GF2TopicCategory::class, GF2PublishCategory::class, GF2Banner::class, GF2HotTheme::class, GF2TopicHistory::class, GF2StrategyGroup::class, ReplyDraft::class],
     autoMigrations = [
-        AutoMigration(from = 1, to = 2),
-        AutoMigration(from = 2, to = 3),
-        AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5),
-        AutoMigration(from = 5, to = 6),
-        AutoMigration(from = 6, to = 7),
     ]
 )
 @TypeConverters(MyTypeConverter::class)

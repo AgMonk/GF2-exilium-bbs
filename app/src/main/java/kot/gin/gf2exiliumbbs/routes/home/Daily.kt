@@ -82,7 +82,7 @@ fun Daily(onNav: (Route) -> Unit) {
             Text("点击下方按钮登录")
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(onClick = {
-                onNav(Route.Login())
+                onNav(Route.LoginByBrowser())
             }) {
                 Text("登录")
             }
