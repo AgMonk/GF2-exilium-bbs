@@ -77,6 +77,8 @@ class App : Application(), SingletonImageLoader.Factory {
             .logger(DebugLogger())
             .build()
 
+        // 删除旧数据库
+        //        this.deleteDatabase("GF2Database")
         // 初始化数据库
         this.database =
             Room.databaseBuilder(this, GF2Database::class.java, GF2Database::class.java.simpleName)

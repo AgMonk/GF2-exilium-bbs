@@ -74,9 +74,6 @@ sealed interface Route : NavKey {
     @Serializable
     data class GameData(val userId: Int? = null) : Route
 
-    @Serializable
-    data class StrategyTopic(val classifyId: Int, val title: String = "") : Route
-
     /**
      * 发布用路由
      * @property type 发布类型
@@ -120,6 +117,9 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object HeroList : Route
+
+    @Serializable
+    data class StrategyCollection(val id: Int) : Route
 
     companion object {
         /**

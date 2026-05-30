@@ -42,7 +42,7 @@ import kot.gin.gf2exiliumbbs.routes.ProfileRoute
 import kot.gin.gf2exiliumbbs.routes.PublishRoute
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.routes.SearchRoute
-import kot.gin.gf2exiliumbbs.routes.StrategyTopicRoute
+import kot.gin.gf2exiliumbbs.routes.StrategyCollectionRoute
 import kot.gin.gf2exiliumbbs.routes.ThemeCenterRoute
 import kot.gin.gf2exiliumbbs.routes.ThemeRoute
 import kot.gin.gf2exiliumbbs.routes.TopicHistoryRoute
@@ -122,9 +122,9 @@ class MainActivity : ComponentActivity() {
                         entry<Route.PrivacySettings> { PrivacySettingsRoute(onNav = onNav) }
                         entry<Route.Publish> { PublishRoute(it, onNav = onNav, onBack = { onBack(it) }) }
                         entry<Route.ImagePreview> { ImagePreview(it, onNav = onNav) }
-                        entry<Route.StrategyTopic> { StrategyTopicRoute(it, onNav = onNav) }
                         entry<Route.HeroList> { HeroListRoute(it, onNav = onNav) }
                         entry<Route.TopicHistory> { TopicHistoryRoute(it, onNav = onNav) }
+                        entry<Route.StrategyCollection> { StrategyCollectionRoute(it, onNav = onNav) }
                     },
                     // 前进动画：新页面从右侧滑入，当前页面向左侧滑出
                     transitionSpec = {

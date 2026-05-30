@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,19 +17,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -66,6 +66,7 @@ import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.routes.Route.Companion.toRoute
 import kot.gin.gf2exiliumbbs.viewModel.CategoryViewModel
 import kot.gin.gf2exiliumbbs.viewModel.home.CommunityViewModel
+import kot.gin.retrofit.enums.StrategyModuleType
 import kot.gin.retrofit.response.index.BannerInfo
 import kot.gin.retrofit.response.user.UserRecommend
 import kotlinx.coroutines.delay
@@ -77,8 +78,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun Community(onNav: (Route) -> Unit) {
     Column {
-        Banner(onNav = onNav)
-        // tabPager
+        Banner(onNav = onNav) // tabPager
         TabRowPager(
             tabList = listOf(
                 TabInfo("版面", R.drawable.ic_dashboard_24) { CategoryList(onNav = onNav) },
@@ -109,11 +109,9 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
     }
 
     val pagerState = rememberPagerState(pageCount = { banners.size })
-    var currentPageKey by remember { mutableIntStateOf(0) }
-    // 自动滚动
+    var currentPageKey by remember { mutableIntStateOf(0) } // 自动滚动
     if (duration > 0) {
-        val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
-        // 当用户未操作时，才执行自动滚动
+        val isDragged by pagerState.interactionSource.collectIsDraggedAsState() // 当用户未操作时，才执行自动滚动
         if (isDragged.not()) {
             with(pagerState) {
                 LaunchedEffect(key1 = currentPageKey) {
@@ -148,8 +146,7 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
                     })
         }
 
-        if (pagerState.pageCount > 1) {
-            // 页数指示器
+        if (pagerState.pageCount > 1) { // 页数指示器
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -222,8 +219,7 @@ fun HotTheme(onNav: (Route) -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(4.dp)
-                .weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             items(hotThemes.size) {
                 Text("#${hotThemes[it].name}", fontSize = 32.sp, modifier = Modifier.clickable {
@@ -258,8 +254,7 @@ fun UserRecommend(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
         ) {
             items(users.size) { index ->
                 UserRecommendCard(
-                    user = users[index],
-                    onNav = onNav
+                    user = users[index], onNav = onNav
                 )
             }
         }
@@ -279,18 +274,14 @@ private fun UserRecommendCard(user: UserRecommend, onNav: (Route) -> Unit) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // 头像 - 点击跳转到用户中心
+            modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally
+        ) { // 头像 - 点击跳转到用户中心
             Box(
                 modifier = Modifier.clickable {
                     onNav(Route.UserCenter(user.uid))
-                }
-            ) {
+                }) {
                 Avatar(
-                    size = 48.dp,
-                    avatar = user.avatar
+                    size = 48.dp, avatar = user.avatar
                 )
             }
 
@@ -298,12 +289,9 @@ private fun UserRecommendCard(user: UserRecommend, onNav: (Route) -> Unit) {
 
             // 昵称 - 点击跳转到用户中心
             Text(
-                text = user.nickName,
-                maxLines = 1,
-                modifier = Modifier.clickable {
+                text = user.nickName, maxLines = 1, modifier = Modifier.clickable {
                     onNav(Route.UserCenter(user.uid))
-                }
-            )
+                })
 
             Spacer(modifier = Modifier.height(4.dp))
 
@@ -326,15 +314,12 @@ private fun UserRecommendCard(user: UserRecommend, onNav: (Route) -> Unit) {
                             }
                         }
                     }
-                },
-                enabled = !loading,
-                colors = ButtonDefaults.buttonColors(
+                }, enabled = !loading, colors = ButtonDefaults.buttonColors(
                     containerColor = if (isFollowed) MaterialTheme.colorScheme.secondaryContainer
                     else MaterialTheme.colorScheme.primary,
                     contentColor = if (isFollowed) MaterialTheme.colorScheme.onSecondaryContainer
                     else MaterialTheme.colorScheme.onPrimary
-                ),
-                modifier = Modifier.fillMaxWidth()
+                ), modifier = Modifier.fillMaxWidth()
             ) {
                 if (loading) {
                     LoadingSop(size = 16.dp)
@@ -350,47 +335,41 @@ private fun UserRecommendCard(user: UserRecommend, onNav: (Route) -> Unit) {
 
 /**
  * 攻略分组
- * - 使用数据库缓存的攻略分组数据
- * - 创建卡片来显示攻略分组[GF2StrategyGroup]
- * - 卡片内显示分组名称和子组列表，点击分组名称切换子组列表的显示状态，
- * - 子组以列表显示其名称，点击子组名跳转到路由: 攻略主题列表
- * - 使用纵向瀑布流来显示攻略分组卡片, 每列2个
  */
 @Composable
 private fun StrategyGroups(modifier: Modifier = Modifier, onNav: (Route) -> Unit) {
     val viewModel: CommunityViewModel = viewModel()
     val groups by viewModel.strategyGroupList.observeAsState(listOf())
 
-    if (groups.isEmpty()) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            LoadingSop(64.dp)
-        }
-        return
-    }
-
-    LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(2),
+    val state = rememberScrollState()
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalItemSpacing = 6.dp
+            .verticalScroll(state)
+            .padding(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(groups.size) { index ->
+        groups.forEach { group ->
+
+            //        }
+
+            //        items(groups.size) { index ->
+            //            val group = groups[index]
             StrategyGroupCard(
-                group = groups[index],
-                onNav = onNav
+                group = group, onNav = onNav
             )
         }
     }
 }
 
-/**
- * 攻略分组卡片
- */
 @Composable
-private fun StrategyGroupCard(group: GF2StrategyGroup, onNav: (Route) -> Unit) {
-    var isExpanded by remember { mutableStateOf(false) }
+private fun StrategyGroupCard(
+    group: GF2StrategyGroup, onNav: (Route) -> Unit
+) {
+    val viewModel: CommunityViewModel = viewModel()
+    val modules by viewModel.strategyModuleList.observeAsState(listOf())
+    val list = modules.filter { it.groupId == group.id }
+    var selectedIndex by remember { mutableIntStateOf(0) }
+
 
     Card(
         modifier = Modifier.fillMaxWidth()
@@ -398,55 +377,88 @@ private fun StrategyGroupCard(group: GF2StrategyGroup, onNav: (Route) -> Unit) {
         Column(
             modifier = Modifier.padding(8.dp)
         ) {
-            // 分组名称 - 点击切换展开状态
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { isExpanded = !isExpanded }
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = group.name,
-                    fontSize = 20.sp
-                )
-                Icon(
-                    imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    contentDescription = if (isExpanded) "收起" else "展开",
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            Text(
+                group.title, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp)
+            )
 
-            // 子组列表 - 展开时显示
-            if (isExpanded && group.subStrategyCount > 0) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    for (index in 0 until group.subStrategyCount) {
-                        val subId = group.getSubStrategyId(index)
-                        val subName = group.getSubStrategyName(index)
-                        if (subId != null && subName != null) {
-                            Row(
+            if (list.isNotEmpty()) { // 标签行
+                if (list.size > 1) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        list.forEachIndexed { index, module ->
+                            val isSelected = index == selectedIndex
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        onNav(Route.StrategyTopic(subId, title = "${group.name} - $subName"))
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                                    .clip(MaterialTheme.shapes.small)
+                                    .background(
+                                        if (isSelected) MaterialTheme.colorScheme.error
+                                        else Color.Transparent
+                                    )
+                                    .clickable { selectedIndex = index }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)) {
                                 Text(
-                                    text = "• $subName",
-                                    fontSize = 18.sp
+                                    text = module.name, color = if (isSelected) MaterialTheme.colorScheme.onError
+                                    else MaterialTheme.colorScheme.onSurface, fontWeight = if (isSelected) FontWeight.Bold
+                                    else FontWeight.Normal
                                 )
                             }
                         }
                     }
                 }
+
+                if (list.size > 1) Spacer(modifier = Modifier.height(8.dp))
+
+                // 选中的标签内容
+                StrategyModuleContent(
+                    groupTitle = group.title,
+                    moduleId = list[selectedIndex].id, onNav = onNav
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StrategyModuleContent(
+    groupTitle: String, moduleId: Int, onNav: (Route) -> Unit
+) {
+    val viewModel: CommunityViewModel = viewModel()
+    val details by viewModel.strategyDetailList.observeAsState(listOf())
+    val context = LocalContext.current
+
+    if (details.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp), contentAlignment = Alignment.Center
+        ) {
+            Text("暂无数据")
+        }
+        return
+    }
+
+
+    val list = details.filter { it.moduleId == moduleId }
+
+    val width = if (groupTitle == "角色攻略") 64.dp else 110.dp
+
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        list.forEach {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
+                .width(width)
+                .clickable {
+                    if (it.contentType == StrategyModuleType.SINGLE) {
+                        val route = it.content.toRoute()
+                        if (route != null) {
+                            onNav(route)
+                        } else {
+                            App.openUrl(it.content, context)
+                        }
+                    } else {
+                        onNav(Route.StrategyCollection(it.id))
+                    }
+                }) {
+                AsyncImage(model = it.imgUrl, contentDescription = "主题封面")
+                Text(it.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

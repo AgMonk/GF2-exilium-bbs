@@ -12,6 +12,9 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.database.entity.GF2AppRelease
 import kot.gin.gf2exiliumbbs.database.entity.GF2Banner
+import kot.gin.gf2exiliumbbs.database.entity.GF2StrategyDetail
+import kot.gin.gf2exiliumbbs.database.entity.GF2StrategyGroup
+import kot.gin.gf2exiliumbbs.database.entity.GF2StrategyModule
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.utils.isWifiConnected
 import kot.gin.retrofit.exception.GF2Exception
@@ -433,16 +436,42 @@ class LaunchViewModel : ViewModel() {
         viewModelScope.launch {
             dLog("开始刷新攻略分组数据...")
             try {
-                val groups = Repo.Companion.get().strategyApi.strategyList().awaitSuspend()
+                val result = Repo.get().strategyApi.strategy().awaitSuspend()
+                val groups = result?.list
                 if (groups.isNullOrEmpty()) {
                     dLog("未获取到攻略分组数据...")
                     return@launch
                 }
-                val entities = groups.map { kot.gin.gf2exiliumbbs.database.entity.GF2StrategyGroup(it) }
-                val dao = App.INSTANCE.database.gf2StrategyGroupDao()
-                dao.clearAll()
-                dao.insertOrUpdateAll(entities)
-                dLog("已插入 ${entities.size} 个攻略分组到数据库")
+
+                val groupEntities = mutableListOf<GF2StrategyGroup>()
+                val moduleEntities = mutableListOf<GF2StrategyModule>()
+                val detailEntities = mutableListOf<GF2StrategyDetail>()
+
+                for ((index, group) in groups.withIndex()) {
+                    groupEntities.add(GF2StrategyGroup(index, group))
+
+                    for (module in group.modules) {
+                        moduleEntities.add(GF2StrategyModule(group.id, module))
+
+                        for (detail in module.details) {
+                            detailEntities.add(GF2StrategyDetail(module.id, detail))
+                        }
+                    }
+                }
+
+                val groupDao = App.INSTANCE.database.gf2StrategyGroupDao()
+                val moduleDao = App.INSTANCE.database.gf2StrategyModuleDao()
+                val detailDao = App.INSTANCE.database.gf2StrategyDetailDao()
+
+                groupDao.clearAll()
+                moduleDao.clearAll()
+                detailDao.clearAll()
+
+                groupDao.insertOrUpdateAll(groupEntities)
+                moduleDao.insertOrUpdateAll(moduleEntities)
+                detailDao.insertOrUpdateAll(detailEntities)
+
+                dLog("已插入 ${groupEntities.size} 个攻略分组, ${moduleEntities.size} 个模块, ${detailEntities.size} 个详情到数据库")
             } catch (e: Exception) {
                 dLog("攻略分组数据刷新失败: ${e.message}")
                 e.printStackTrace()
