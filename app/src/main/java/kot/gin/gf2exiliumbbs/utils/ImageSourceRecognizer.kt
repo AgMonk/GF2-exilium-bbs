@@ -1,7 +1,5 @@
 package kot.gin.gf2exiliumbbs.utils
 
-import kotlin.math.max
-
 /**
  * 图片来源识别结果
  * @property title 来源标题
@@ -25,7 +23,7 @@ object ImageSourceRecognizer {
     fun recognize(fileName: String): ImageSourceInfo? {
         // 移除文件扩展名
         val nameWithoutExtension = fileName.substringBeforeLast('.', fileName)
-        
+
         // 识别Pixiv图片：数字_p数字 或 数字_ugoira1920x1080
         val pixivMatch = "^(\\d+)_p\\d+|^(\\d+)_ugoira".toRegex().find(nameWithoutExtension)
         if (pixivMatch != null) {
@@ -37,9 +35,9 @@ object ImageSourceRecognizer {
                 )
             }
         }
-        
+
         // 识别X图片：英文或数字_18或19位数字
-        val xMatch = "[a-zA-Z0-9]+_(\\d{18,19})".toRegex().find(nameWithoutExtension)
+        val xMatch = "[a-zA-Z0-9]+[_-](\\d{18,19})".toRegex().find(nameWithoutExtension)
         if (xMatch != null) {
             val tweetId = xMatch.groupValues.getOrNull(1)
             if (!tweetId.isNullOrEmpty()) {
@@ -49,7 +47,7 @@ object ImageSourceRecognizer {
                 )
             }
         }
-        
+
         return null
     }
 }
