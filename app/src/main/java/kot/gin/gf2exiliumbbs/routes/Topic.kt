@@ -87,6 +87,7 @@ import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kot.gin.gf2exiliumbbs.viewModel.TopicViewModel
 import kot.gin.retrofit.enums.CommentSortType
 import kot.gin.retrofit.enums.ComplaintReason
+import kot.gin.retrofit.enums.ShowType
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.response.comment.CommentInfo
 import kot.gin.retrofit.response.topic.TopicDetail
@@ -147,7 +148,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
     val selfAuthor = account?.uid == topicDetail?.userId
     // 是否已收藏
     var isFavor by remember(topicDetail) { mutableStateOf(topicDetail?.isFavor ?: false) }
-    var favorNum by remember (topicDetail){ mutableIntStateOf(topicDetail?.favorNum ?:0) }
+    var favorNum by remember(topicDetail) { mutableIntStateOf(topicDetail?.favorNum ?: 0) }
 
     // 当主楼信息加载成功后，记录浏览历史
     LaunchedEffect(topicDetail) {
@@ -194,12 +195,13 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
             topicDetail?.let { viewModel.share(topicDetail.topicId) }
         },
         if (isFavor)
-        MenuItem("已收藏", leadingIcon = { Icon(imageVector = Icons.Filled.Star, contentDescription = "已收藏") }) {
+            MenuItem("已收藏", leadingIcon = { Icon(imageVector = Icons.Filled.Star, contentDescription = "已收藏") }) {
+                toggleFavor()
+            } else MenuItem(
+            "未收藏",
+            leadingIcon = { Icon(imageVector = Icons.Filled.StarBorder, contentDescription = "未收藏") }) {
             toggleFavor()
-        }else MenuItem("未收藏", leadingIcon = { Icon(imageVector = Icons.Filled.StarBorder, contentDescription = "未收藏") }) {
-            toggleFavor()
-        }
-        ,
+        },
         MenuItem(
             "主题历史", leadingIcon = { Icon(imageVector = Icons.Filled.AccessTimeFilled, contentDescription = "主题历史") }) {
             onNav(Route.TopicHistory)
@@ -241,13 +243,15 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
                 ZebraBox(
                     index,
                     modifier = Modifier.fillMaxWidth(),
-                    content = { DetailCard(
-                        info = detail,
-                        isFavor = isFavor,
-                        favorNum = favorNum,
-                        onNav = onNav,
-                        toggleFavor = toggleFavor
-                    ) })
+                    content = {
+                        DetailCard(
+                            info = detail,
+                            isFavor = isFavor,
+                            favorNum = favorNum,
+                            onNav = onNav,
+                            toggleFavor = toggleFavor
+                        )
+                    })
             }
             if (comment != null && !deletedComments.contains(comment)) {
                 ZebraBox(
@@ -291,13 +295,21 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit, isFavor: Boole
                 Text("Lv.${info.userLevel}", Modifier.padding(2.dp))
             }
             Column(modifier = Modifier.padding(4.dp)) { // 昵称
-                Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
-                    onNav(Route.UserCenter(info.userId))
-                }) // 创建时间
+                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
+                        onNav(Route.UserCenter(info.userId))
+                    })
+
+                    if (info.showType != ShowType.NORMAL) {
+                        Text("[${info.showType.description}]", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                // 创建时间
                 Text(info.createDate.toString()) // 修改时间
                 if (info.updateDate != null) {
                     Text("修改: ${info.updateDate.toString()}")
-                } //                Text(info.content)
+                }
+                //                Text(info.content)
                 HtmlText(info.content, onClickImage = { onNav(Route.ImagePreview(it)) }, onClickLink = { url ->
                     context.onClickLink(url, onNav)
                 })
