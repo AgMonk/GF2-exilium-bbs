@@ -70,6 +70,7 @@ import kot.gin.gf2exiliumbbs.viewModel.UserCenterViewModel
 import kot.gin.retrofit.enums.ComplaintUserReason
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.user.BlockUserForm
+import kot.gin.retrofit.parameter.user.UserDetailForm
 import kot.gin.retrofit.response.user.UserDetail
 import kot.gin.retrofit.response.user.UserFollowed
 import kotlinx.coroutines.launch
@@ -266,8 +267,57 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
     var loadingFollow by remember { mutableStateOf(false) }
     var isBlocked by remember { mutableStateOf(userDetail.isBlock) }
     var loadingBlock by remember { mutableStateOf(false) }
+    var isBlacked by remember { mutableStateOf(userDetail.blackStatus == kot.gin.retrofit.enums.BlackType.TRUE) }
+    var loadingBlack by remember { mutableStateOf(false) }
     var showNicknameMenu by remember { mutableStateOf(false) }
+    var showBlockDialog by remember { mutableStateOf(false) }
+    var showBlackDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    val toggleBlock = {
+        if (!loadingBlock) scope.launch {
+            loadingBlock = true
+            try {
+                Repo.get().userApi.block(BlockUserForm(userDetail.uid)).awaitSuspend()
+                isBlocked = !isBlocked
+                showBlockDialog = false
+                toast(if (isBlocked) "已屏蔽" else "已取消屏蔽")
+            } catch (e: Exception) {
+                if (e is GF2Exception) {
+                    toast("操作失败: ${e.code}, ${e.message}")
+                } else {
+                    dLog("屏蔽操作失败: ${e.message}")
+                    e.printStackTrace()
+                    toast("操作失败")
+                }
+            } finally {
+                loadingBlock = false
+            }
+        }
+    }
+
+    val toggleBlack = {
+        if (!loadingBlack) scope.launch {
+            loadingBlack = true
+            try {
+                Repo.get().userApi.black(UserDetailForm(userDetail.uid)).awaitSuspend()
+                isBlacked = !isBlacked
+                showBlackDialog = false
+                toast(if (isBlacked) "已拉黑" else "已取消拉黑")
+            } catch (e: Exception) {
+                if (e is GF2Exception) {
+                    toast("操作失败: ${e.code}, ${e.message}")
+                } else {
+                    dLog("拉黑操作失败: ${e.message}")
+                    e.printStackTrace()
+                    toast("操作失败")
+                }
+            } finally {
+                loadingBlack = false
+            }
+        }
+    }
+
 
     Column(
         modifier = Modifier
@@ -401,41 +451,64 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
 
                 // 屏蔽按钮
                 Button(
-                    onClick = {
-                        scope.launch {
-                            loadingBlock = true
-                            try {
-                                Repo.get().userApi.block(BlockUserForm(userDetail.uid)).awaitSuspend()
-                                isBlocked = !isBlocked
-                                toast(if (isBlocked) "已屏蔽,无法在社区首页各个版区看到对方发布的新帖" else "已取消屏蔽")
-                            } catch (e: Exception) {
-                                if (e is GF2Exception) {
-                                    toast("操作失败: ${e.code}, ${e.message}")
-                                } else {
-                                    dLog("屏蔽操作失败: ${e.message}")
-                                    e.printStackTrace()
-                                    toast("操作失败")
-                                }
-                            } finally {
-                                loadingBlock = false
-                            }
-                        }
-                    }, colors = ButtonDefaults.buttonColors(
+                    onClick = { if (isBlocked) toggleBlock() else showBlockDialog = true }, colors = ButtonDefaults.buttonColors(
                         containerColor = if (isBlocked) MaterialTheme.colorScheme.errorContainer
                         else MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = if (isBlocked) MaterialTheme.colorScheme.onErrorContainer
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 ) {
-                    if (loadingBlock) {
-                        LoadingSop()
-                    } else Text(if (isBlocked) "已屏蔽" else "屏蔽")
+                    if (loadingBlock) LoadingSop() else Text(if (isBlocked) "已屏蔽" else "屏蔽")
                 }
 
+                // 拉黑按钮
+                Button(
+                    onClick = { if (isBlacked) toggleBlack() else showBlackDialog = true }, colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isBlacked) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = if (isBlacked) MaterialTheme.colorScheme.onError
+                        else MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                ) {
+                    if (loadingBlack) LoadingSop() else Text(if (isBlacked) "已拉黑" else "拉黑")
+                }
             }
         }
 
 
+        // 屏蔽确认对话框
+        if (showBlockDialog) {
+            Dialog(onDismissRequest = { showBlockDialog = false }) {
+                Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("确认屏蔽", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("屏蔽后无法在社区首页各个版区看到对方发布的新帖，确认要屏蔽此用户吗？")
+                        Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                            Button(onClick = { showBlockDialog = false }) { Text("取消") }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(enabled = !loadingBlock, onClick = { toggleBlock() }) { Text("确认") }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 拉黑确认对话框
+        if (showBlackDialog) {
+            Dialog(onDismissRequest = { showBlackDialog = false }) {
+                Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("确认拉黑", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("拉黑后将解除双方的关注关系，对方无法关注你以及再跟你进行任何互动，之后你无法再看到对方发布的内容以及对方也无法看到你的发布内容。")
+                        Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                            Button(onClick = { showBlackDialog = false }) { Text("取消") }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(enabled = !loadingBlack, onClick = { toggleBlack() }) { Text("确认") }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
