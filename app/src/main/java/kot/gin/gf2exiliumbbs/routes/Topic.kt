@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,6 +77,7 @@ import kot.gin.gf2exiliumbbs.composable.DropdownMenuButton
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
+import kot.gin.gf2exiliumbbs.composable.ThemeRow
 import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.utils.HtmlText
@@ -315,16 +315,9 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit, isFavor: Boole
                 })
             }
         } // 参与的话题
-        if (info.themeInfo.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                info.themeInfo.forEach {
-                    Text(
-                        "#${it.name}",
-                        color = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.clickable { onNav(Route.Theme(it.id)) })
-                }
-            }
-        } // 创作声明
+        ThemeRow(info.themeInfo, onNav)
+
+        // 创作声明
         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             Text(info.declare.description, modifier = Modifier.graphicsLayer { alpha = 0.4f })
         }

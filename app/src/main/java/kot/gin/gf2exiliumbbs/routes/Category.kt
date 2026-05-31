@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +53,7 @@ import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.SimpleDateTime
+import kot.gin.gf2exiliumbbs.composable.ThemeRow
 import kot.gin.gf2exiliumbbs.composable.ThumbnailImage
 import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.enums.PublishType
@@ -201,11 +201,7 @@ fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
         }
 
         // 参与的话题
-        if (info.themeInfo.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                info.themeInfo.forEach { Text("#${it.name}", color = MaterialTheme.colorScheme.tertiary) }
-            }
-        }
+        ThemeRow(info.themeInfo) {}
 
         // 底部信息
         Row(
