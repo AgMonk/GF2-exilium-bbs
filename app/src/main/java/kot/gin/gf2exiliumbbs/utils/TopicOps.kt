@@ -4,6 +4,7 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.retrofit.enums.ComplaintReason
 import kot.gin.retrofit.parameter.complaint.ComplaintForm
+import kot.gin.retrofit.parameter.vote.VoteForm
 
 /**
  * 对贴操作
@@ -18,5 +19,7 @@ class TopicOps {
             api().complaint(ComplaintForm(topicId, reason)).awaitSuspend()
 
         suspend fun favor(topicId: Int) = api().favor(topicId).awaitSuspend()
+        suspend fun voteSubmit(topicId: Int, voteId: Int, optionIds: List<Int>) =
+            api().voteSubmit(VoteForm(topicId, voteId, optionIds)).awaitSuspend()
     }
 }

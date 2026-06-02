@@ -35,10 +35,12 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -249,10 +251,12 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
                             isFavor = isFavor,
                             favorNum = favorNum,
                             onNav = onNav,
-                            toggleFavor = toggleFavor
+                            toggleFavor = toggleFavor,
+                            onRefresh = { pagingItems?.refresh() }
                         )
                     })
             }
+
             if (comment != null && !deletedComments.contains(comment)) {
                 ZebraBox(
                     index, modifier = Modifier.fillMaxWidth(), content = {
@@ -273,7 +277,14 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
 }
 
 @Composable
-private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit, isFavor: Boolean, toggleFavor: () -> Job, favorNum: Int) {
+private fun DetailCard(
+    info: TopicDetail,
+    onNav: (Route) -> Unit,
+    isFavor: Boolean,
+    toggleFavor: () -> Job,
+    favorNum: Int,
+    onRefresh: () -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isLike by remember { mutableStateOf(info.isLike) }
@@ -284,6 +295,9 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit, isFavor: Boole
     val account by accountViewModel.account.observeAsState()
     var dialogDeleteVisible by remember { mutableStateOf(false) }
     var dialogComplaintVisible by remember { mutableStateOf(false) }
+    var showVoteDialog by remember { mutableStateOf(false) }
+    var selectedVoteId by remember { mutableStateOf<Int?>(null) }
+    var selectedVoteOptions by remember { mutableStateOf<Map<Int, List<Int>>>(emptyMap()) }
 
     Column {
         Row { // 头像，IP，等级
@@ -426,6 +440,146 @@ private fun DetailCard(info: TopicDetail, onNav: (Route) -> Unit, isFavor: Boole
                     Text(dislikeNum.toString())
                 }
 
+            }
+        }
+
+        // 投票信息
+        if (info.voteInfo.isNotEmpty()) {
+            Column(modifier = Modifier.padding(8.dp)) {
+                Text("投票", fontSize = 18.sp)
+                info.voteInfo.forEach { vote ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .clickable {
+                                selectedVoteId = vote.voteId
+                                showVoteDialog = true
+                            }) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(vote.title, fontSize = 16.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Text(
+                                    "截止: ${vote.expireAt}",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "总票: ${vote.totalVotes}",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 投票弹窗
+    if (showVoteDialog && selectedVoteId != null) {
+        val vote = info.voteInfo.find { it.voteId == selectedVoteId }
+        if (vote != null) {
+            Dialog(onDismissRequest = { showVoteDialog = false }) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(vote.title, fontSize = 18.sp)
+                        Text(
+                            "最多可选 ${vote.maxSelect} 项",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        vote.options.forEach { option ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                                    .fillMaxWidth()
+                                    .background(if (option.isChecked) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerHighest),
+
+                                ) {
+                                Row(modifier = Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (!vote.hasVoted) {
+                                        if (vote.maxSelect == 1) {
+                                            RadioButton(
+                                                selected = selectedVoteOptions[vote.voteId]?.contains(option.id) ?: false,
+                                                onClick = {
+                                                    selectedVoteOptions = selectedVoteOptions.toMutableMap().apply {
+                                                        put(vote.voteId, listOf(option.id))
+                                                    }
+                                                },
+                                                enabled = vote.maxSelect > 0
+                                            )
+                                        } else {
+                                            Checkbox(
+                                                checked = selectedVoteOptions[vote.voteId]?.contains(option.id) ?: false,
+                                                onCheckedChange = { isChecked ->
+                                                    val currentSelected =
+                                                        selectedVoteOptions[vote.voteId].orEmpty().toMutableList()
+                                                    if (isChecked) {
+                                                        if (currentSelected.size < vote.maxSelect) {
+                                                            currentSelected.add(option.id)
+                                                        }
+                                                    } else {
+                                                        currentSelected.remove(option.id)
+                                                    }
+                                                    selectedVoteOptions = selectedVoteOptions.toMutableMap().apply {
+                                                        put(vote.voteId, currentSelected)
+                                                    }
+                                                },
+                                                enabled = vote.maxSelect > 0
+                                            )
+                                        }
+                                    }
+                                    Text(option.name, modifier = Modifier.weight(1f))
+                                    if (vote.hasVoted) {
+                                        Text("${option.count}票 (${option.percent}%)", fontSize = 14.sp)
+                                    }
+                                }
+                            }
+                        }
+
+                        if (!vote.hasVoted) {
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        try {
+                                            val selected = selectedVoteOptions[vote.voteId].orEmpty()
+                                            if (selected.isEmpty()) {
+                                                toast("请选择至少一个选项")
+                                                return@launch
+                                            }
+                                            TopicOps.voteSubmit(info.topicId, vote.voteId, selected)
+                                            toast("投票成功")
+                                            showVoteDialog = false
+                                            onRefresh()
+                                        } catch (e: Exception) {
+                                            if (e is kot.gin.retrofit.exception.GF2Exception) {
+                                                toast("投票失败: ${e.code}, ${e.message}")
+                                            } else {
+                                                kot.gin.gf2exiliumbbs.app.App.Companion.dLog("投票失败: ${e.message}")
+                                                e.printStackTrace()
+                                                toast("投票失败")
+                                            }
+                                        }
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp),
+                                enabled = selectedVoteOptions[vote.voteId].orEmpty().isNotEmpty()
+                            ) {
+                                Text("确认投票")
+                            }
+                        }
+                    }
+                }
             }
         }
     }
