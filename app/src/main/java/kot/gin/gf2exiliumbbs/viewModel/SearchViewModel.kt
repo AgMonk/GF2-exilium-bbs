@@ -11,6 +11,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
+import kot.gin.gf2exiliumbbs.paging.source.SearchThemePagingSource
 import kot.gin.gf2exiliumbbs.paging.source.SearchTopicPagingSource
 import kot.gin.gf2exiliumbbs.paging.source.SearchUserPagingSource
 import kot.gin.retrofit.enums.TopicSortType
@@ -20,7 +21,6 @@ import kot.gin.retrofit.enums.TopicSortType
  * 负责管理搜索主题和搜索用户的功能
  */
 class SearchViewModel : ViewModel() {
-    private val TAG = SearchViewModel::class.simpleName
 
     private val config = PagingConfig(pageSize = 20, enablePlaceholders = false)
 
@@ -73,8 +73,15 @@ class SearchViewModel : ViewModel() {
         ).flow.cachedIn(viewModelScope)
     }
 
+    val searchThemeFlow = keyword.map {
+        Pager(
+            config = config,
+            pagingSourceFactory = { SearchThemePagingSource(it) }
+        ).flow.cachedIn(viewModelScope)
+    }
+
     init {
-        dLog("SearchViewModel 初始化", TAG)
+        dLog("SearchViewModel 初始化")
     }
 
     private data class TopicSearchConfig(

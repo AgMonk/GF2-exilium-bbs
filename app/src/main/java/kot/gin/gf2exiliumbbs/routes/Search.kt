@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
+import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
@@ -67,6 +69,7 @@ import kot.gin.gf2exiliumbbs.viewModel.SearchViewModel
 import kot.gin.retrofit.enums.TopicSortType
 import kot.gin.retrofit.response.search.TopicSearch
 import kot.gin.retrofit.response.search.UserInfoSearch
+import kot.gin.retrofit.response.theme.ThemeSearch
 
 /**
  * 搜索页面
@@ -104,7 +107,7 @@ fun SearchRoute(onNav: (Route) -> Unit) {
                     OutlinedTextField(
                         value = searchText,
                         onValueChange = { searchText = it },
-                        placeholder = { Text("搜索主题或用户") },
+                        placeholder = { Text("搜索主题、用户或话题") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search
@@ -227,6 +230,8 @@ fun SearchRoute(onNav: (Route) -> Unit) {
                 SearchTopicContent(keyword = searchKeyword, onNav = onNav)
             }, TabInfo(text = "用户") {
                 SearchUserContent(keyword = searchKeyword, onNav = onNav)
+            }, TabInfo(text = "话题") {
+                SearchThemeContent(keyword = searchKeyword, onNav = onNav)
             }))
         }
     }
@@ -373,6 +378,105 @@ private fun SearchUserCard(user: UserInfoSearch, onClick: () -> Unit) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "管理员", fontSize = 12.sp, color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 搜索话题内容
+ */
+@Composable
+private fun SearchThemeContent(keyword: String, onNav: (Route) -> Unit) {
+    val viewModel: SearchViewModel = viewModel()
+    val flow by viewModel.searchThemeFlow.observeAsState()
+    val themeFlow = flow?.collectAsLazyPagingItems()
+
+    if (keyword.isBlank()) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("请输入搜索关键词", style = MaterialTheme.typography.bodyLarge)
+        }
+    } else {
+        LoadingLazyColumn(lazyPagingItems = themeFlow) { theme, index ->
+            SearchThemeCard(theme = theme)
+        }
+    }
+}
+
+/**
+ * 搜索话题卡片
+ * 显示：活动标识、封面图、名称、讨论数、浏览数
+ */
+@Composable
+private fun SearchThemeCard(theme: ThemeSearch) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Row(modifier = Modifier.padding(8.dp)) {
+            // 方形封面图，放在左侧
+            SubcomposeAsyncImage(
+                model = theme.coverImg,
+                contentDescription = theme.name,
+                loading = { LoadingSop(80.dp) },
+                modifier = Modifier.size(100.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            // 右侧信息
+            Column(modifier = Modifier.weight(1f)) {
+                // 活动标识 + 名称
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (theme.active) {
+                        Text(
+                            text = "活动",
+                            color = MaterialTheme.colorScheme.onError,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .background(
+                                    MaterialTheme.colorScheme.error,
+                                    RoundedCornerShape(4.dp)
+                                )
+                                .padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(
+                        text = theme.name,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (theme.desc.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = theme.desc,
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.graphicsLayer { alpha = 0.6f }
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                // 讨论数 + 浏览数
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "讨论: ${theme.discussNum}",
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { alpha = 0.7f }
+                    )
+                    Text(
+                        text = "浏览: ${theme.viewNum}",
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { alpha = 0.7f }
                     )
                 }
             }
