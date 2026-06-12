@@ -1,7 +1,9 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,12 +14,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.composable.Avatar
 import kot.gin.gf2exiliumbbs.composable.LoadingLazyColumn
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
@@ -53,8 +61,10 @@ import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.composable.ThumbnailImage
 import kot.gin.gf2exiliumbbs.composable.ZebraBox
+import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.viewModel.SearchViewModel
+import kot.gin.retrofit.enums.TopicSortType
 import kot.gin.retrofit.response.search.TopicSearch
 import kot.gin.retrofit.response.search.UserInfoSearch
 
@@ -69,6 +79,16 @@ fun SearchRoute(onNav: (Route) -> Unit) {
     val searchKeyword by viewModel.keyword.observeAsState("")
     var searchText by remember { mutableStateOf(searchKeyword) }
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    // 版面列表（仅非虚拟版面）
+    val allCategories by App.INSTANCE.database.gf2TopicCategoryDao().listLiveData().observeAsState(emptyList())
+    val nonVirtualCategories = remember(allCategories) { allCategories.filter { !it.isUnreal } }
+
+    val currentCategoryId by viewModel.categoryId.observeAsState(0)
+    val currentSortType by viewModel.sortType.observeAsState(TopicSortType.DEFAULT)
+
+    var categoryExpanded by remember { mutableStateOf(false) }
+    var sortExpanded by remember { mutableStateOf(false) }
 
     fun executeSearch() {
         if (searchText.isNotBlank()) {
@@ -111,6 +131,98 @@ fun SearchRoute(onNav: (Route) -> Unit) {
                 })
         }) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
+            // 筛选栏：版面 + 排序
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // 版面选择
+                val currentCategoryName = if (currentCategoryId == 0) "综合"
+                else nonVirtualCategories.firstOrNull { it.id == currentCategoryId }?.name ?: "综合"
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                            .clickable { categoryExpanded = true }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(currentCategoryName, style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.width(2.dp))
+                        Icon(
+                            Icons.Filled.KeyboardArrowDown, contentDescription = "选择版面",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("综合") },
+                            trailingIcon = {
+                                if (currentCategoryId == 0) Icon(
+                                    Icons.Filled.Check, contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            onClick = {
+                                viewModel.setCategoryId(0)
+                                categoryExpanded = false
+                            }
+                        )
+                        nonVirtualCategories.forEach { category ->
+                            DropdownMenuItem(
+                                text = { Text(category.name) },
+                                trailingIcon = {
+                                    if (currentCategoryId == category.id) Icon(
+                                        Icons.Filled.Check, contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                onClick = {
+                                    viewModel.setCategoryId(category.id)
+                                    categoryExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                // 排序选择
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                            .clickable { sortExpanded = true }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(currentSortType.description, style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.width(2.dp))
+                        Icon(
+                            Icons.Filled.KeyboardArrowDown, contentDescription = "排序方式",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    DropdownMenu(expanded = sortExpanded, onDismissRequest = { sortExpanded = false }) {
+                        TopicSortType.entries.forEach { type ->
+                            DropdownMenuItem(
+                                text = { Text(type.description) },
+                                trailingIcon = {
+                                    if (currentSortType == type) Icon(
+                                        Icons.Filled.Check, contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                onClick = {
+                                    viewModel.setSortType(type)
+                                    sortExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
             TabRowPager(tabList = listOf(TabInfo(text = "主题") {
                 SearchTopicContent(keyword = searchKeyword, onNav = onNav)
             }, TabInfo(text = "用户") {
