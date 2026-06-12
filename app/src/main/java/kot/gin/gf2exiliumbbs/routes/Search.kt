@@ -83,16 +83,6 @@ fun SearchRoute(onNav: (Route) -> Unit) {
     var searchText by remember { mutableStateOf(searchKeyword) }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    // 版面列表（仅非虚拟版面）
-    val allCategories by App.INSTANCE.database.gf2TopicCategoryDao().listLiveData().observeAsState(emptyList())
-    val nonVirtualCategories = remember(allCategories) { allCategories.filter { !it.isUnreal } }
-
-    val currentCategoryId by viewModel.categoryId.observeAsState(0)
-    val currentSortType by viewModel.sortType.observeAsState(TopicSortType.DEFAULT)
-
-    var categoryExpanded by remember { mutableStateOf(false) }
-    var sortExpanded by remember { mutableStateOf(false) }
-
     fun executeSearch() {
         if (searchText.isNotBlank()) {
             viewModel.keyword.postValue(searchText)
@@ -109,123 +99,37 @@ fun SearchRoute(onNav: (Route) -> Unit) {
                         onValueChange = { searchText = it },
                         placeholder = { Text("搜索主题、用户或话题") },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onSearch = { executeSearch() }),
+                        leadingIcon = {
+                            Icon(
+                                Icons.Filled.Search,
+                                contentDescription = "搜索",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
                         trailingIcon = {
-                            Row { // 搜索按钮
-                                IconButton(onClick = { executeSearch() }) {
-                                    Icon(Icons.Filled.Search, contentDescription = "搜索")
-                                } // 清空按钮
-                                if (searchText.isNotEmpty()) {
-                                    IconButton(onClick = {
-                                        searchText = ""
-                                        viewModel.keyword.postValue("")
-                                    }) {
-                                        Icon(Icons.Filled.Clear, contentDescription = "清空")
-                                    }
+                            if (searchText.isNotEmpty()) {
+                                IconButton(onClick = {
+                                    searchText = ""
+                                    viewModel.keyword.postValue("")
+                                }) {
+                                    Icon(Icons.Filled.Clear, contentDescription = "清空")
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                            imeAction = ImeAction.Search
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onSearch = { executeSearch() }
+                        ),
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(end=10.dp)
                     )
                 })
         }) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
-            // 筛选栏：版面 + 排序
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // 版面选择
-                val currentCategoryName = if (currentCategoryId == 0) "综合"
-                else nonVirtualCategories.firstOrNull { it.id == currentCategoryId }?.name ?: "综合"
-                Box {
-                    Row(
-                        modifier = Modifier
-                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
-                            .clickable { categoryExpanded = true }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(currentCategoryName, style = MaterialTheme.typography.bodySmall)
-                        Spacer(Modifier.width(2.dp))
-                        Icon(
-                            Icons.Filled.KeyboardArrowDown, contentDescription = "选择版面",
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                        DropdownMenuItem(
-                            text = { Text("综合") },
-                            trailingIcon = {
-                                if (currentCategoryId == 0) Icon(
-                                    Icons.Filled.Check, contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            onClick = {
-                                viewModel.setCategoryId(0)
-                                categoryExpanded = false
-                            }
-                        )
-                        nonVirtualCategories.forEach { category ->
-                            DropdownMenuItem(
-                                text = { Text(category.name) },
-                                trailingIcon = {
-                                    if (currentCategoryId == category.id) Icon(
-                                        Icons.Filled.Check, contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                onClick = {
-                                    viewModel.setCategoryId(category.id)
-                                    categoryExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-                // 排序选择
-                Box {
-                    Row(
-                        modifier = Modifier
-                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
-                            .clickable { sortExpanded = true }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(currentSortType.description, style = MaterialTheme.typography.bodySmall)
-                        Spacer(Modifier.width(2.dp))
-                        Icon(
-                            Icons.Filled.KeyboardArrowDown, contentDescription = "排序方式",
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    DropdownMenu(expanded = sortExpanded, onDismissRequest = { sortExpanded = false }) {
-                        TopicSortType.entries.forEach { type ->
-                            DropdownMenuItem(
-                                text = { Text(type.description) },
-                                trailingIcon = {
-                                    if (currentSortType == type) Icon(
-                                        Icons.Filled.Check, contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                onClick = {
-                                    viewModel.setSortType(type)
-                                    sortExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-            }
             TabRowPager(tabList = listOf(TabInfo(text = "主题") {
                 SearchTopicContent(keyword = searchKeyword, onNav = onNav)
             }, TabInfo(text = "用户") {
@@ -243,27 +147,128 @@ fun SearchRoute(onNav: (Route) -> Unit) {
 @Composable
 private fun SearchTopicContent(keyword: String, onNav: (Route) -> Unit) {
     val viewModel: SearchViewModel = viewModel()
+    // 版面列表（仅非虚拟版面）
+    val allCategories by App.INSTANCE.database.gf2TopicCategoryDao().listLiveData().observeAsState(emptyList())
+    val nonVirtualCategories = remember(allCategories) { allCategories.filter { !it.isUnreal } }
+    val currentCategoryId by viewModel.categoryId.observeAsState(0)
+    val currentSortType by viewModel.sortType.observeAsState(TopicSortType.DEFAULT)
+    var categoryExpanded by remember { mutableStateOf(false) }
+    var sortExpanded by remember { mutableStateOf(false) }
     val flow by viewModel.searchTopicFlow.observeAsState()
     val topicFlow = flow?.collectAsLazyPagingItems()
 
-    if (keyword.isBlank()) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+    Column(modifier = Modifier.fillMaxSize()) {
+        // 筛选栏：版面 + 排序
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("请输入搜索关键词", style = MaterialTheme.typography.bodyLarge)
+            // 版面选择
+            val currentCategoryName = if (currentCategoryId == 0) "综合"
+            else nonVirtualCategories.firstOrNull { it.id == currentCategoryId }?.name ?: "综合"
+            Box {
+                Row(
+                    modifier = Modifier
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                        .clickable { categoryExpanded = true }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(currentCategoryName, style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.width(2.dp))
+                    Icon(
+                        Icons.Filled.KeyboardArrowDown, contentDescription = "选择版面",
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text("综合") },
+                        trailingIcon = {
+                            if (currentCategoryId == 0) Icon(
+                                Icons.Filled.Check, contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            viewModel.setCategoryId(0)
+                            categoryExpanded = false
+                        }
+                    )
+                    nonVirtualCategories.forEach { category ->
+                        DropdownMenuItem(
+                            text = { Text(category.name) },
+                            trailingIcon = {
+                                if (currentCategoryId == category.id) Icon(
+                                    Icons.Filled.Check, contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            onClick = {
+                                viewModel.setCategoryId(category.id)
+                                categoryExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            // 排序选择
+            Box {
+                Row(
+                    modifier = Modifier
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                        .clickable { sortExpanded = true }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(currentSortType.description, style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.width(2.dp))
+                    Icon(
+                        Icons.Filled.KeyboardArrowDown, contentDescription = "排序方式",
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                DropdownMenu(expanded = sortExpanded, onDismissRequest = { sortExpanded = false }) {
+                    TopicSortType.entries.forEach { type ->
+                        DropdownMenuItem(
+                            text = { Text(type.description) },
+                            trailingIcon = {
+                                if (currentSortType == type) Icon(
+                                    Icons.Filled.Check, contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            onClick = {
+                                viewModel.setSortType(type)
+                                sortExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
         }
-    } else {
-        LoadingLazyColumn(lazyPagingItems = topicFlow) { topic, index ->
-            ZebraBox(
-                index, modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onNav(Route.Topic(topic.topicId))
-                    }, content = {
-                    SearchTopicCard(topic = topic, onClickImage = { onNav(Route.ImagePreview(it)) })
-                })
+
+        if (keyword.isBlank()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("请输入搜索关键词", style = MaterialTheme.typography.bodyLarge)
+            }
+        } else {
+            LoadingLazyColumn(lazyPagingItems = topicFlow) { topic, index ->
+                ZebraBox(
+                    index, modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onNav(Route.Topic(topic.topicId))
+                        }, content = {
+                        SearchTopicCard(topic = topic, onClickImage = { onNav(Route.ImagePreview(it)) })
+                    })
+            }
         }
     }
 }
@@ -297,7 +302,7 @@ private fun SearchUserContent(keyword: String, onNav: (Route) -> Unit) {
  */
 @Composable
 private fun SearchTopicCard(topic: TopicSearch, onClickImage: (String) -> Unit) {
-    val pictures = topic.picList
+    val pictures = topic.picList ?:listOf()
 
     Column(Modifier.padding(4.dp)) { // 标题，赞回数
         Row {

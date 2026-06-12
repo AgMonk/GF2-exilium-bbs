@@ -452,8 +452,7 @@ class LaunchViewModel : ViewModel() {
 
                     for (module in group.modules) {
                         moduleEntities.add(GF2StrategyModule(group.id, module))
-
-                        for (detail in module.details) {
+                        module.details?.forEach { detail ->
                             detailEntities.add(GF2StrategyDetail(module.id, detail))
                         }
                     }
