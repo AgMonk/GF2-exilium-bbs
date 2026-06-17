@@ -45,6 +45,13 @@ sealed interface Route : NavKey {
     data class LoginByBrowser(val enable: Boolean = false, val username: String? = null) : Route
 
     /**
+     * 验证码登录（原生页面）
+     * @property enable 登录成功后是否将其设置为当前账号
+     */
+    @Serializable
+    data class LoginByCode(val enable: Boolean = false) : Route
+
+    /**
      * 提醒消息
      */
     @Serializable

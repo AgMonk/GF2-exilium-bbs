@@ -49,7 +49,7 @@ class CategoryViewModel(val categoryId: Int = 0) : ViewModel() {
      */
     companion object {
         suspend fun fetchCategories(): List<TopicCategory>? {
-            return Repo.Companion.get().indexApi.categoryList().awaitSuspend()?.list
+            return Repo.get().indexApi.categoryList().awaitSuspend()?.list
         }
 
         /**

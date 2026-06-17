@@ -122,15 +122,13 @@ fun NodeRender(node: Node, textStyle: TextStyle = TextStyle(), onClickImage: (St
         }
 
         "br" -> FlowRow { Text(" ", modifier = Modifier.weight(1f)) }
-        "b" -> FlowRow(itemVerticalAlignment = Alignment.Bottom) {
-            Box(Modifier.padding(2.dp)) {
-                NodesRender(
-                    node.childNodes(),
-                    textStyle.copy(fontWeight = FontWeight.Bold),
-                    onClickImage = onClickImage,
-                    onClickLink = onClickLink
-                )
-            }
+        "b" -> FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = Modifier.padding(2.dp, 0.dp)) {
+            NodesRender(
+                node.childNodes(),
+                textStyle.copy(fontWeight = FontWeight.Bold),
+                onClickImage = onClickImage,
+                onClickLink = onClickLink
+            )
         }
 
         "th" -> FlowRow(itemVerticalAlignment = Alignment.Bottom, modifier = Modifier.border(1.dp, color = Color.Black)) {

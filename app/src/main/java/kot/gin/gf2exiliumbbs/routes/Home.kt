@@ -47,8 +47,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.R
@@ -154,8 +156,9 @@ fun HomeRoute(onNav: (Route) -> Unit) {
 private fun DrawerContent(onNav: (Route) -> Unit) {
     val accountViewModel: AccountViewModel = viewModel()
     fun routeUserCenter(userId: Int) = onNav(Route.UserCenter(userId))
-    fun routeLogin() = onNav(Route.LoginByBrowser(true))
-    fun routeAccount() = onNav(Route.Account)
+        fun routeLogin() = onNav(Route.LoginByBrowser(true))
+        fun routeLoginByCode() = onNav(Route.LoginByCode(true))
+        fun routeAccount() = onNav(Route.Account)
     // 当前账号
     val account by accountViewModel.account.observeAsState()
     // 当前用户详情
@@ -181,13 +184,19 @@ private fun DrawerContent(onNav: (Route) -> Unit) {
                         Text(user!!.nickName, modifier = Modifier.padding(16.dp))
                     }
                 } else {
-                    // 无用户信息 显示占位头像 点击打开对话框登录
+                    // 无用户信息 显示占位头像 点击验证码登录，并提供账号密码登录入口
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { routeLogin() }) {
+                            .clickable { routeLoginByCode() }) {
                         Icon(imageVector = Icons.Filled.Person, contentDescription = "占位头像", modifier = Modifier.size(120.dp))
                         Text("点击登录", modifier = Modifier.padding(16.dp))
+                        Text(
+                            text = "使用账号密码登录",
+                            fontSize = 12.sp,
+                            color = Color.Gray,
+                            modifier = Modifier.clickable { routeLogin() }
+                        )
                     }
                 }
             }

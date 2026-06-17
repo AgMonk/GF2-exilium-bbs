@@ -5,6 +5,7 @@ import androidx.paging.PagingState
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.retrofit.enums.TopicSortType
 import kot.gin.retrofit.parameter.search.SearchParam
 import kot.gin.retrofit.response.search.TopicSearch
 
@@ -12,7 +13,9 @@ import kot.gin.retrofit.response.search.TopicSearch
  * 搜索主题分页数据源
  */
 class SearchTopicPagingSource(
-    private val keyword: String
+    private val keyword: String,
+    private val categoryId: Int = 0,
+    private val sortType: TopicSortType = TopicSortType.DEFAULT,
 ) : PagingSource<Int, TopicSearch>() {
 
     override fun getRefreshKey(state: PagingState<Int, TopicSearch>): Int? {
@@ -26,7 +29,7 @@ class SearchTopicPagingSource(
         val page = params.key ?: 1
 
         try {
-            dLog("搜索主题, 关键词: $keyword, 页码: $page")
+            dLog("搜索主题, 关键词: $keyword, 分类: $categoryId, 排序: $sortType, 页码: $page")
 
             if (keyword.isBlank()) {
                 return LoadResult.Page(
@@ -37,7 +40,13 @@ class SearchTopicPagingSource(
             }
 
             // 调用搜索API
-            val form = SearchParam.Topic(content = keyword, page = page, size = 20)
+            val form = SearchParam.Topic(
+                content = keyword,
+                categoryId = categoryId,
+                sortType = sortType,
+                page = page,
+                size = 20
+            )
             val result = Repo.get().searchApi.searchTopic(form).awaitSuspend()
             val topicList = result?.list ?: emptyList()
 
