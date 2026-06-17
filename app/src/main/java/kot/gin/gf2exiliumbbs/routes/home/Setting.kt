@@ -1,5 +1,7 @@
 package kot.gin.gf2exiliumbbs.routes.home
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,23 +9,39 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.RoomPreferences
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +51,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,17 +69,21 @@ import kot.gin.gf2exiliumbbs.composable.MenuItem
 import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.composable.ZebraBox
+import kot.gin.gf2exiliumbbs.database.entity.CustomEmojiGroupE
 import kot.gin.gf2exiliumbbs.database.entity.EmojiGroupE
 import kot.gin.gf2exiliumbbs.database.entity.GF2AppRelease
 import kot.gin.gf2exiliumbbs.enums.ImageStrategy
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.routes.Route
+import kot.gin.gf2exiliumbbs.utils.copyText
 import kot.gin.gf2exiliumbbs.utils.downloadManager
 import kot.gin.gf2exiliumbbs.utils.enqueue
+import kot.gin.gf2exiliumbbs.viewModel.CustomEmojiViewModel
 import kot.gin.gf2exiliumbbs.viewModel.EmojiViewModel
 import kot.gin.gf2exiliumbbs.viewModel.ReleaseViewModel
 import kot.gin.retrofit.enums.CommentSortType
 import kot.gin.retrofit.enums.TopicSortType
+import kotlinx.coroutines.launch
 
 /**
  * TabPage-设置
@@ -72,6 +95,7 @@ fun Setting(onNav: (Route) -> Unit) { // tabPager
             TabInfo("偏好", iconVector = Icons.Filled.RoomPreferences) { Preference(onNav = onNav) },
             TabInfo("更新", iconVector = Icons.Filled.SystemUpdate) { Release(onNav = onNav) },
             TabInfo("表情包", iconVector = Icons.Filled.EmojiEmotions) { Emoji(onNav = onNav) },
+            TabInfo("自定义", iconVector = Icons.Filled.Add) { CustomEmoji(onNav = onNav) },
         ),
     )
 }
@@ -293,18 +317,20 @@ private fun Preference(onNav: (Route) -> Unit) {
             HorizontalDivider(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(4.dp))) {
-                    Text("图片缓存: ${MMKVPreference.imageCacheSizeMB}MB", modifier = Modifier
-                        .padding(4.dp)
-                        .clickable {
-                            imageCacheDialogVisible = true
-                        })
+                    Text(
+                        "图片缓存: ${MMKVPreference.imageCacheSizeMB}MB", modifier = Modifier
+                            .padding(4.dp)
+                            .clickable {
+                                imageCacheDialogVisible = true
+                            })
                 }
                 Box(Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(4.dp))) {
-                    Text("表情包缓存: ${MMKVPreference.emojiCacheSizeMB}MB", modifier = Modifier
-                        .padding(4.dp)
-                        .clickable {
-                            emojiCacheDialogVisible = true
-                        })
+                    Text(
+                        "表情包缓存: ${MMKVPreference.emojiCacheSizeMB}MB", modifier = Modifier
+                            .padding(4.dp)
+                            .clickable {
+                                emojiCacheDialogVisible = true
+                            })
                 }
             }
 
@@ -434,5 +460,480 @@ private fun Release(onNav: (Route) -> Unit) {
 
             }
         }
+    }
+}
+
+// ========== 自定义表情包分组管理 ==========
+
+@Composable
+private fun CustomEmoji(onNav: (Route) -> Unit) {
+    val viewModel: CustomEmojiViewModel = viewModel()
+    val groups by viewModel.groupList.observeAsState(listOf())
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var manageGroupId by remember { mutableStateOf<Long?>(null) }
+    var deleteGroupId by remember { mutableStateOf<Long?>(null) }
+    val scope = rememberCoroutineScope()
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            FilledTonalButton(
+                onClick = { showCreateDialog = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = "新建")
+                Spacer(Modifier.width(4.dp))
+                Text("新建分组")
+            }
+        }
+
+        items(groups) { group ->
+            CustomEmojiGroupItem(
+                group = group,
+                onToggleEnable = { viewModel.toggleEnable(group.id, it) },
+                onManage = { manageGroupId = group.id },
+                onDelete = { deleteGroupId = group.id },
+                onShare = {
+                    scope.launch {
+                        if (group.subscribeUrl != null) {
+                            App.INSTANCE.copyText(
+                                group.subscribeUrl,
+                                toast = "订阅地址已复制到剪贴板"
+                            )
+                        } else {
+                            val json = viewModel.exportGroupToJson(group.id)
+                            if (json != null) {
+                                App.INSTANCE.copyText(json, toast = "分组信息已复制到剪贴板")
+                            } else {
+                                App.toast("导出分组信息失败")
+                            }
+                        }
+                    }
+                }
+            )
+        }
+    }
+
+    if (showCreateDialog) {
+        CreateCustomEmojiGroupDialog(
+            onDismiss = { showCreateDialog = false },
+            onConfirm = { name, prefix, url, isSubscribed ->
+                viewModel.createGroup(name, prefix, url, isSubscribed)
+                showCreateDialog = false
+            }
+        )
+    }
+
+    if (manageGroupId != null) {
+        val manageGroup = groups.find { it.id == manageGroupId }
+        if (manageGroup != null) {
+            ManageCustomEmojiGroupDialog(
+                group = manageGroup,
+                onDismiss = { manageGroupId = null }
+            )
+        } else {
+            manageGroupId = null
+        }
+    }
+
+    if (deleteGroupId != null) {
+        AlertDialog(
+            onDismissRequest = { deleteGroupId = null },
+            title = { Text("删除分组") },
+            text = { Text("确定要删除这个分组吗？分组内的所有表情包也会一并删除，不可恢复。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteGroup(deleteGroupId!!)
+                        deleteGroupId = null
+                    }
+                ) {
+                    Text("删除", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteGroupId = null }) { Text("取消") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun CustomEmojiGroupItem(
+    group: CustomEmojiGroupE,
+    onToggleEnable: (Boolean) -> Unit,
+    onManage: () -> Unit,
+    onDelete: () -> Unit,
+    onShare: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(group.name, fontSize = 18.sp)
+                    Text("前缀: ${group.prefix}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (group.isSubscribed && group.subscribeUrl != null) {
+                        Text(
+                            "订阅: ${group.subscribeUrl.take(50)}...",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (group.lastSubscribeUpdateTime != null) {
+                        Text(
+                            "更新: ${
+                                SIMPLE_DATE_TIME_FORMATTER.format(
+                                    java.time.ZonedDateTime.ofInstant(
+                                        java.time.Instant.ofEpochMilli(
+                                            group.lastSubscribeUpdateTime!!
+                                        ), java.time.ZoneId.systemDefault()
+                                    )
+                                )
+                            }",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
+                    onToggleEnable(!group.enable)
+                }) {
+                    Checkbox(checked = group.enable, onCheckedChange = { onToggleEnable(it) })
+                    Text("启用", fontSize = 12.sp)
+                }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = onManage) {
+                    Icon(if (group.isSubscribed) Icons.Filled.Visibility else Icons.Filled.Edit, contentDescription = "管理")
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (group.isSubscribed) "查看" else "管理")
+                }
+                Spacer(Modifier.width(8.dp))
+                IconButton(onClick = onShare) {
+                    Icon(Icons.Filled.Share, contentDescription = "分享")
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Filled.Delete, contentDescription = "删除分组", tint = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CreateCustomEmojiGroupDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, prefix: String, subscribeUrl: String?, isSubscribed: Boolean) -> Unit
+) {
+    var isSubscribeMode by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var prefix by remember { mutableStateOf("") }
+    var subscribeUrl by remember { mutableStateOf("") }
+    var prefixError by remember { mutableStateOf<String?>(null) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("新建分组", fontSize = 20.sp)
+                Spacer(Modifier.height(12.dp))
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = !isSubscribeMode, onClick = { isSubscribeMode = false })
+                    Text("手动创建", modifier = Modifier.clickable { isSubscribeMode = false })
+                    Spacer(Modifier.width(16.dp))
+                    RadioButton(selected = isSubscribeMode, onClick = { isSubscribeMode = true })
+                    Text("订阅地址创建", modifier = Modifier.clickable { isSubscribeMode = true })
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                if (isSubscribeMode) {
+                    OutlinedTextField(
+                        value = subscribeUrl,
+                        onValueChange = { subscribeUrl = it },
+                        label = { Text("订阅地址") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("分组名") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = prefix,
+                        onValueChange = {
+                            if (it.matches(Regex("^[a-zA-Z][a-zA-Z0-9_]*$")) || it.isEmpty()) {
+                                prefix = it
+                                prefixError = null
+                            } else {
+                                prefixError = "仅允许英文、数字和下划线，且以字母开头"
+                            }
+                        },
+                        label = { Text("分组文件名前缀（纯英文）") },
+                        isError = prefixError != null,
+                        supportingText = prefixError?.let { { Text(it) } },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text("取消") }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            if (isSubscribeMode) {
+                                if (subscribeUrl.isBlank()) {
+                                    App.toast("请输入订阅地址")
+                                    return@Button
+                                }
+                                onConfirm("", "", subscribeUrl, true)
+                            } else {
+                                if (name.isBlank() || prefix.isBlank()) {
+                                    App.toast("请填写完整信息")
+                                    return@Button
+                                }
+                                onConfirm(name, prefix, null, false)
+                            }
+                        }
+                    ) { Text("确认") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManageCustomEmojiGroupDialog(
+    group: CustomEmojiGroupE,
+    onDismiss: () -> Unit
+) {
+    val viewModel: CustomEmojiViewModel = viewModel()
+    val emojis by viewModel.getEmojisByGroupId(group.id).observeAsState(listOf())
+    val loading by viewModel.uploadLoading.observeAsState(false)
+    var editItemId by remember { mutableStateOf<Long?>(null) }
+    var editName by remember { mutableStateOf("") }
+    var deleteConfirmItemId by remember { mutableStateOf<Long?>(null) }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetMultipleContents()
+    ) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        uris.forEachIndexed { index, uri ->
+            val name = "表情${System.currentTimeMillis()}_$index"
+            viewModel.uploadAndAddEmoji(group.id, name, uri, group.prefix)
+        }
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(modifier = Modifier.fillMaxWidth(0.95f)) {
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("分组管理", fontSize = 20.sp)
+                    if (group.isSubscribed != true) {
+                        FilledTonalButton(
+                            onClick = { imagePickerLauncher.launch("image/*") },
+                            enabled = !loading
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = "添加")
+                            Spacer(Modifier.width(4.dp))
+                            Text("添加表情")
+                        }
+                    }
+                }
+
+                if (loading) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("正在上传...", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+                }
+
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
+
+                if (emojis.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("暂无表情", fontSize = 16.sp)
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.height(300.dp)
+                    ) {
+                        items(emojis) { emoji ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.padding(4.dp)
+                            ) {
+                                // 图片区域，含删除按钮叠加
+                                Box(modifier = Modifier.size(80.dp)) {
+                                    SubcomposeAsyncImage(
+                                        imageLoader = App.INSTANCE.emojiImageLoader,
+                                        model = emoji.imageUrl,
+                                        contentDescription = emoji.name,
+                                        loading = { LoadingSop(40.dp) },
+                                        modifier = Modifier
+                                            .size(80.dp)
+                                            .align(Alignment.Center)
+                                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                                    )
+                                    if (!group.isSubscribed) {
+                                        // 红X删除按钮 ↖ 右上角
+                                        IconButton(
+                                            onClick = { deleteConfirmItemId = emoji.id },
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .size(24.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Filled.Close,
+                                                contentDescription = "删除",
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                // 名称居中显示在图片下方，点击触发改名
+                                Text(
+                                    emoji.name,
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .clickable(enabled = !group.isSubscribed) {
+                                            editItemId = emoji.id
+                                            editName = emoji.name
+                                        }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    // 订阅分组显示更新时间
+                    if (group.isSubscribed) {
+                        Text(
+                            "上次更新: ${
+                                group.lastSubscribeUpdateTime?.let {
+                                    SIMPLE_DATE_TIME_FORMATTER.format(
+                                        java.time.ZonedDateTime.ofInstant(
+                                            java.time.Instant.ofEpochMilli(it),
+                                            java.time.ZoneId.systemDefault()
+                                        )
+                                    )
+                                } ?: "从未更新"
+                            }",
+                            fontSize = 12.sp,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = {
+                            group.subscribeUrl?.let { url ->
+                                viewModel.subscribeUpdate(group.id, url)
+                            }
+                        }) {
+                            Text("立即更新")
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    TextButton(onClick = onDismiss) { Text("关闭") }
+                }
+            }
+        }
+    }
+
+    // 重命名对话框
+    if (editItemId != null) {
+        Dialog(onDismissRequest = { editItemId = null }) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("重命名表情", fontSize = 20.sp)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = editName,
+                        onValueChange = { editName = it },
+                        label = { Text("名称") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { editItemId = null }) { Text("取消") }
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = {
+                            viewModel.updateEmojiName(editItemId!!, editName)
+                            editItemId = null
+                        }) { Text("确认") }
+                    }
+                }
+            }
+        }
+    }
+
+    // 删除确认对话框
+    if (deleteConfirmItemId != null) {
+        AlertDialog(
+            onDismissRequest = { deleteConfirmItemId = null },
+            title = { Text("删除表情") },
+            text = { Text("确定要删除这个表情吗？删除后不可恢复。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteEmojiItem(deleteConfirmItemId!!)
+                        deleteConfirmItemId = null
+                    }
+                ) {
+                    Text("删除", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteConfirmItemId = null }) { Text("取消") }
+            }
+        )
     }
 }

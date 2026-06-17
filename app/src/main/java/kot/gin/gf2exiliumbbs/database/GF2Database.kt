@@ -1,9 +1,12 @@
 package kot.gin.gf2exiliumbbs.database
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import kot.gin.gf2exiliumbbs.database.converter.MyTypeConverter
+import kot.gin.gf2exiliumbbs.database.dao.CustomEmojiGroupEDao
+import kot.gin.gf2exiliumbbs.database.dao.CustomEmojiItemEDao
 import kot.gin.gf2exiliumbbs.database.dao.EmojiGroupEDao
 import kot.gin.gf2exiliumbbs.database.dao.EmojiItemEDao
 import kot.gin.gf2exiliumbbs.database.dao.EmojiUsageHistoryDao
@@ -20,6 +23,8 @@ import kot.gin.gf2exiliumbbs.database.dao.GF2TopicCategoryDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2TopicHistoryDao
 import kot.gin.gf2exiliumbbs.database.dao.ReplyDraftDao
 import kot.gin.gf2exiliumbbs.database.dao.ThumbnailCacheDao
+import kot.gin.gf2exiliumbbs.database.entity.CustomEmojiGroupE
+import kot.gin.gf2exiliumbbs.database.entity.CustomEmojiItemE
 import kot.gin.gf2exiliumbbs.database.entity.EmojiGroupE
 import kot.gin.gf2exiliumbbs.database.entity.EmojiItemE
 import kot.gin.gf2exiliumbbs.database.entity.EmojiUsageHistory
@@ -38,12 +43,14 @@ import kot.gin.gf2exiliumbbs.database.entity.ReplyDraft
 import kot.gin.gf2exiliumbbs.database.entity.ThumbnailCache
 
 @Database(
-    version = 1,
+    version = 2,
     entities = [GF2Account::class, ThumbnailCache::class, EmojiItemE::class, EmojiGroupE::class,
+        CustomEmojiGroupE::class, CustomEmojiItemE::class,
         EmojiUsageHistory::class, FavoriteImage::class, GF2AppRelease::class, GF2TopicCategory::class,
         GF2PublishCategory::class, GF2Banner::class, GF2HotTheme::class, GF2TopicHistory::class,
         GF2StrategyGroup::class, ReplyDraft::class, GF2StrategyModule::class, GF2StrategyDetail::class],
     autoMigrations = [
+        AutoMigration(1, 2)
     ]
 )
 @TypeConverters(MyTypeConverter::class)
@@ -64,6 +71,8 @@ abstract class GF2Database : RoomDatabase() {
     abstract fun gf2StrategyModuleDao(): GF2StrategyModuleDao
     abstract fun gf2StrategyDetailDao(): GF2StrategyDetailDao
     abstract fun replyDraftDao(): ReplyDraftDao
+    abstract fun customEmojiGroupEDao(): CustomEmojiGroupEDao
+    abstract fun customEmojiItemEDao(): CustomEmojiItemEDao
 
     companion object {
         private val TAG = GF2Database::class.java.simpleName

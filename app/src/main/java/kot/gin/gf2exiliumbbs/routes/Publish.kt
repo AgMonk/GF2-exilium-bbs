@@ -505,9 +505,9 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     if (emojiPickerVisible) {
         EmojiPickerDialog(
             onDismiss = { emojiPickerVisible = false },
-            onEmojiSelected = { emojiUrl ->
+            onEmojiSelected = { emojiHtml ->
                 // 在光标当前位置插入表情HTML标签
-                contentValue = contentValue.insert("<img class='emoji' src='$emojiUrl' />")
+                contentValue = contentValue.insert(emojiHtml)
             }
         )
     }

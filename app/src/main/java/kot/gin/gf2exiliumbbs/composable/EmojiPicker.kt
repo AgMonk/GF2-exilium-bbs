@@ -29,23 +29,27 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.SubcomposeAsyncImage
 import kot.gin.gf2exiliumbbs.app.App
+import kot.gin.gf2exiliumbbs.database.entity.CustomEmojiItemE
 import kot.gin.gf2exiliumbbs.database.entity.EmojiItemE
+import kot.gin.gf2exiliumbbs.viewModel.CustomEmojiViewModel
 import kot.gin.gf2exiliumbbs.viewModel.EmojiViewModel
 
 /**
  * 表情包选择器弹窗
  * @param onDismiss 关闭回调
- * @param onEmojiSelected 选择表情回调，返回表情URL
+ * @param onEmojiSelected 选择表情回调，返回完整的img HTML标签
  */
 @Composable
 fun EmojiPickerDialog(
     onDismiss: () -> Unit,
     onEmojiSelected: (String) -> Unit
 ) {
-    val viewModel: EmojiViewModel = viewModel()
-    val topByUsage by viewModel.topEmojisByUsage.observeAsState(listOf())
-    val topByTime by viewModel.topEmojisByTime.observeAsState(listOf())
-    val allEnabledEmojis by viewModel.allEnabledEmojis.observeAsState(listOf())
+    val emojiViewModel: EmojiViewModel = viewModel()
+    val customEmojiViewModel: CustomEmojiViewModel = viewModel()
+    val topByUsage by emojiViewModel.topEmojisByUsage.observeAsState(listOf())
+    val topByTime by emojiViewModel.topEmojisByTime.observeAsState(listOf())
+    val allEnabledEmojis by emojiViewModel.allEnabledEmojis.observeAsState(listOf())
+    val customEmojis by customEmojiViewModel.allEnabledEmojis.observeAsState(listOf())
 
     Dialog(onDismissRequest = onDismiss) {
         Card(modifier = Modifier.fillMaxWidth(0.95f)) {
@@ -65,8 +69,8 @@ fun EmojiPickerDialog(
                             EmojiGrid(
                                 emojis = topByUsage.map { EmojiItemE(-1, it.imageUrl, "", -1) },
                                 onEmojiClick = { emoji ->
-                                    viewModel.recordEmojiUsage(emoji.url)
-                                    onEmojiSelected(emoji.url)
+                                    emojiViewModel.recordEmojiUsage(emoji.url)
+                                    onEmojiSelected("<img class='emoji' src='${emoji.url}' />")
                                     onDismiss()
                                 }
                             )
@@ -75,8 +79,8 @@ fun EmojiPickerDialog(
                             EmojiGrid(
                                 emojis = topByTime.map { EmojiItemE(-1, it.imageUrl, "", -1) },
                                 onEmojiClick = { emoji ->
-                                    viewModel.recordEmojiUsage(emoji.url)
-                                    onEmojiSelected(emoji.url)
+                                    emojiViewModel.recordEmojiUsage(emoji.url)
+                                    onEmojiSelected("<img class='emoji' src='${emoji.url}' />")
                                     onDismiss()
                                 }
                             )
@@ -85,8 +89,18 @@ fun EmojiPickerDialog(
                             EmojiGrid(
                                 emojis = allEnabledEmojis,
                                 onEmojiClick = { emoji ->
-                                    viewModel.recordEmojiUsage(emoji.url)
-                                    onEmojiSelected(emoji.url)
+                                    emojiViewModel.recordEmojiUsage(emoji.url)
+                                    onEmojiSelected("<img class='emoji' src='${emoji.url}' />")
+                                    onDismiss()
+                                }
+                            )
+                        },
+                        TabInfo(text = "自定义") {
+                            CustomEmojiGrid(
+                                emojis = customEmojis,
+                                onEmojiClick = { emoji ->
+                                    emojiViewModel.recordEmojiUsage(emoji.imageUrl)
+                                    onEmojiSelected("<img class='showImg' src='${emoji.imageUrl}' />")
                                     onDismiss()
                                 }
                             )
@@ -126,6 +140,51 @@ private fun EmojiGrid(
                     imageLoader = App.INSTANCE.emojiImageLoader,
                     model = emoji.url,
                     contentDescription = emoji.description,
+                    loading = { LoadingSop(40.dp) },
+                    modifier = Modifier
+                        .size(60.dp)
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                            shape = RoundedCornerShape(4.dp)
+                        )
+                        .clickable {
+                            onEmojiClick(emoji)
+                        }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 自定义表情网格
+ */
+@Composable
+private fun CustomEmojiGrid(
+    emojis: List<CustomEmojiItemE>,
+    onEmojiClick: (CustomEmojiItemE) -> Unit
+) {
+    if (emojis.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(200.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("暂无自定义表情", fontSize = 16.sp)
+        }
+    } else {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(5),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(emojis) { emoji ->
+                SubcomposeAsyncImage(
+                    imageLoader = App.INSTANCE.emojiImageLoader,
+                    model = emoji.imageUrl,
+                    contentDescription = emoji.name,
                     loading = { LoadingSop(40.dp) },
                     modifier = Modifier
                         .size(60.dp)
