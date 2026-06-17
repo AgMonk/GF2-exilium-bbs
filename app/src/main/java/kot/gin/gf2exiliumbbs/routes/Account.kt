@@ -28,6 +28,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,6 +65,7 @@ fun AccountRoute(onNav: (Route) -> Unit) {
     val accounts by accountViewModel.accounts.observeAsState(listOf())
 
     var accountToDelete by remember { mutableStateOf<GF2Account?>(null) }
+    var showAddMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -70,8 +73,30 @@ fun AccountRoute(onNav: (Route) -> Unit) {
             CenterAlignedTopAppBar(
                 title = { Text(text = "账号管理") },
                 actions = {
-                    IconButton(onClick = { onNav(Route.LoginByBrowser(false)) }) {
-                        Icon(imageVector = Icons.Filled.Add, contentDescription = "添加新账号")
+                    Box {
+                        IconButton(onClick = { showAddMenu = true }) {
+                            Icon(imageVector = Icons.Filled.Add, contentDescription = "添加新账号")
+                        }
+                        DropdownMenu(
+                            expanded = showAddMenu,
+                            onDismissRequest = { showAddMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("验证码登录") },
+                                onClick = {
+                                    showAddMenu = false
+                                    // 首个账号登录后设为当前账号
+                                    onNav(Route.LoginByCode(enable = accounts.isEmpty()))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("账号密码登录") },
+                                onClick = {
+                                    showAddMenu = false
+                                    onNav(Route.LoginByBrowser(accounts.isEmpty()))
+                                }
+                            )
+                        }
                     }
                 }
             )
@@ -89,6 +114,7 @@ fun AccountRoute(onNav: (Route) -> Unit) {
                     account = account,
                     onSwitchAccount = { accountViewModel.setCurrentAccount(account.uid) },
                     onRefreshToken = { accountViewModel.refreshToken(account) },
+                    onRefreshByCode = { onNav(Route.LoginByCode(enable = false)) },
                     onDeleteAccount = { accountToDelete = account }
                 )
             }
@@ -117,6 +143,7 @@ private fun AccountCard(
     account: GF2Account,
     onSwitchAccount: () -> Unit,
     onRefreshToken: () -> Unit,
+    onRefreshByCode: () -> Unit,
     onDeleteAccount: () -> Unit
 ) {
     val authToken = remember(account.token) { AuthToken.fromToken(account.token) }
@@ -229,6 +256,19 @@ private fun AccountCard(
                                 Icon(
                                     imageVector = Icons.Filled.Refresh,
                                     contentDescription = "刷新Token",
+                                    tint = Color(0xFF2196F3),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        } else {
+                            // 无密码账号（验证码登录）：跳转验证码登录页重新登录以更新 Token
+                            IconButton(
+                                onClick = onRefreshByCode,
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Refresh,
+                                    contentDescription = "验证码重新登录",
                                     tint = Color(0xFF2196F3),
                                     modifier = Modifier.size(20.dp)
                                 )
