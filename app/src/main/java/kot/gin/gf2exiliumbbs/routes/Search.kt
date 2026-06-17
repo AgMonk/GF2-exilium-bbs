@@ -63,7 +63,6 @@ import kot.gin.gf2exiliumbbs.composable.TabInfo
 import kot.gin.gf2exiliumbbs.composable.TabRowPager
 import kot.gin.gf2exiliumbbs.composable.ThumbnailImage
 import kot.gin.gf2exiliumbbs.composable.ZebraBox
-import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 import kot.gin.gf2exiliumbbs.viewModel.SearchViewModel
 import kot.gin.retrofit.enums.TopicSortType
@@ -125,7 +124,9 @@ fun SearchRoute(onNav: (Route) -> Unit) {
                             onSearch = { executeSearch() }
                         ),
                         shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier.fillMaxWidth().padding(end=10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 10.dp)
                     )
                 })
         }) { innerPadding ->
@@ -302,7 +303,7 @@ private fun SearchUserContent(keyword: String, onNav: (Route) -> Unit) {
  */
 @Composable
 private fun SearchTopicCard(topic: TopicSearch, onClickImage: (String) -> Unit) {
-    val pictures = topic.picList ?:listOf()
+    val pictures = topic.picList ?: listOf()
 
     Column(Modifier.padding(4.dp)) { // 标题，赞回数
         Row {
@@ -409,7 +410,7 @@ private fun SearchThemeContent(keyword: String, onNav: (Route) -> Unit) {
         }
     } else {
         LoadingLazyColumn(lazyPagingItems = themeFlow) { theme, index ->
-            SearchThemeCard(theme = theme)
+            SearchThemeCard(theme = theme, onNav = onNav)
         }
     }
 }
@@ -419,7 +420,7 @@ private fun SearchThemeContent(keyword: String, onNav: (Route) -> Unit) {
  * 显示：活动标识、封面图、名称、讨论数、浏览数
  */
 @Composable
-private fun SearchThemeCard(theme: ThemeSearch) {
+private fun SearchThemeCard(theme: ThemeSearch, onNav: (Route.Theme) -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -435,7 +436,9 @@ private fun SearchThemeCard(theme: ThemeSearch) {
             )
             Spacer(Modifier.width(12.dp))
             // 右侧信息
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier
+                .weight(1f)
+                .clickable { onNav(Route.Theme(theme.id)) }) {
                 // 活动标识 + 名称
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (theme.active) {
