@@ -13,6 +13,9 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.database.entity.CustomEmojiGroupE
 import kot.gin.gf2exiliumbbs.database.entity.CustomEmojiItemE
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.gf2exiliumbbs.network.response.CustomEmojiGroupJson
+import kot.gin.gf2exiliumbbs.utils.getClipText
+import kot.gin.retrofit.common.jackson.utils.JacksonUtils
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.response.publish.UploadSignature
 import kotlinx.coroutines.Dispatchers
@@ -22,17 +25,28 @@ import java.io.File
 
 class CustomEmojiViewModel : ViewModel() {
     val tag = "CustomEmojiViewModel"
+    private val mapper = JacksonUtils.defaultMapper()
     val loading = MutableLiveData(false)
     val uploadLoading = MutableLiveData(false)
+    val updateLoading = MutableLiveData(false)
+    val presetList = MutableLiveData<List<PresetUrl>>(emptyList())
 
-    val groupList: LiveData<List<CustomEmojiGroupE>> =
-        App.INSTANCE.database.customEmojiGroupEDao().listLiveData()
+    val groupList: LiveData<List<CustomEmojiGroupE>> = App.INSTANCE.database.customEmojiGroupEDao().listLiveData()
 
-    val allEnabledEmojis: LiveData<List<CustomEmojiItemE>> =
-        App.INSTANCE.database.customEmojiItemEDao().listAllEnable()
+    val allEnabledEmojis: LiveData<List<CustomEmojiItemE>> = App.INSTANCE.database.customEmojiItemEDao().listAllEnable()
 
     fun getEmojisByGroupId(groupId: Long): LiveData<List<CustomEmojiItemE>> =
         App.INSTANCE.database.customEmojiItemEDao().listByGroupIdLiveData(groupId)
+
+    /**
+     * 预设订阅地址
+     */
+    class PresetUrl(var url: String = "", var name: String = "")
+
+    companion object {
+        /** 预设订阅分组地址列表 */
+        const val PRESET_URL = "https://gitee.com/AgMonk/GF2-exilium-bbs/raw/master/emojiGroups/custom-emoji-group-urls.json"
+    }
 
     // ========== 分组管理 ==========
 
@@ -41,13 +55,13 @@ class CustomEmojiViewModel : ViewModel() {
             try {
                 loading.postValue(true)
                 val group = CustomEmojiGroupE(
-                    name = name,
-                    prefix = prefix,
-                    subscribeUrl = subscribeUrl,
-                    isSubscribed = isSubscribed
+                    name = name, prefix = prefix, subscribeUrl = subscribeUrl, isSubscribed = isSubscribed
                 )
-                App.INSTANCE.database.customEmojiGroupEDao().insert(group)
-                dLog("创建自定义表情分组成功: $name", tag)
+                val groupId = App.INSTANCE.database.customEmojiGroupEDao().insert(group)
+                dLog("创建自定义表情分组成功: $name, id: $groupId", tag) // 订阅模式下直接触发一次更新（拉取 name 与表情列表）
+                if (isSubscribed && !subscribeUrl.isNullOrBlank()) {
+                    subscribeUpdate(groupId, subscribeUrl)
+                }
             } catch (e: Exception) {
                 dLog("创建自定义表情分组失败: ${e.message}", tag)
                 toast("创建分组失败: ${e.message}", tag)
@@ -60,8 +74,7 @@ class CustomEmojiViewModel : ViewModel() {
     fun deleteGroup(groupId: Long) {
         viewModelScope.launch {
             try {
-                App.INSTANCE.database.customEmojiGroupEDao().deleteById(groupId)
-                // 外键 CASCADE 会自动删除关联的 emoji items
+                App.INSTANCE.database.customEmojiGroupEDao().deleteById(groupId) // 外键 CASCADE 会自动删除关联的 emoji items
                 dLog("删除自定义表情分组: $groupId", tag)
             } catch (e: Exception) {
                 dLog("删除自定义表情分组失败: ${e.message}", tag)
@@ -82,9 +95,7 @@ class CustomEmojiViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val item = CustomEmojiItemE(
-                    imageUrl = imageUrl,
-                    name = name,
-                    groupId = groupId
+                    imageUrl = imageUrl, name = name, groupId = groupId
                 )
                 App.INSTANCE.database.customEmojiItemEDao().insert(item)
                 dLog("添加自定义表情成功: $name", tag)
@@ -195,8 +206,7 @@ class CustomEmojiViewModel : ViewModel() {
         if (signature != null) {
             return signature
         }
-        val newSignature = (Repo.get().publishApi.uploadSignature().awaitSuspend()
-            ?: throw GF2Exception(-1, "获取上传签名失败"))
+        val newSignature = (Repo.get().publishApi.uploadSignature().awaitSuspend() ?: throw GF2Exception(-1, "获取上传签名失败"))
         uploadSignature = newSignature
         return newSignature
     }
@@ -206,21 +216,45 @@ class CustomEmojiViewModel : ViewModel() {
     // ========== 订阅更新 ==========
 
     /**
+     * 加载预设订阅分组地址列表
+     */
+    fun loadPresetList() {
+        viewModelScope.launch {
+            try {
+                val body = withContext(Dispatchers.IO) {
+                    java.net.URL(PRESET_URL).readText()
+                }
+                val type = mapper.typeFactory.constructCollectionType(List::class.java, PresetUrl::class.java)
+                val list: List<PresetUrl> = mapper.readValue(body, type)
+                presetList.postValue(list)
+                dLog("加载预设订阅列表成功, 共 ${list.size} 项", tag)
+            } catch (e: Exception) {
+                dLog("加载预设订阅列表失败: ${e.message}", tag)
+            }
+        }
+    }
+
+    /**
      * 订阅更新指定分组
      * 最小间隔4小时
      */
-    fun subscribeUpdate(groupId: Long, url: String) {
+    fun subscribeUpdate(groupId: Long, url: String, force: Boolean = false) {
         viewModelScope.launch {
             try {
+                updateLoading.postValue(true)
                 val groupDao = App.INSTANCE.database.customEmojiGroupEDao()
                 val group = groupDao.getById(groupId) ?: return@launch
 
-                val now = System.currentTimeMillis()
-                val lastUpdate = group.lastSubscribeUpdateTime ?: 0L
-                if (now - lastUpdate < 4 * 60 * 60 * 1000) {
-                    toast("更新间隔必须在4小时以上，请稍后再试", tag)
-                    return@launch
+                if (!force) {
+                    val lastUpdate = group.lastSubscribeUpdateTime ?: 0L
+                    val now = System.currentTimeMillis()
+                    if (now - lastUpdate < 4 * 60 * 60 * 1000) {
+                        toast("更新间隔必须在4小时以上，请稍后再试", tag)
+                        return@launch
+                    }
                 }
+
+                val now = System.currentTimeMillis()
 
                 // 获取订阅数据
                 val body = withContext(Dispatchers.IO) {
@@ -228,21 +262,18 @@ class CustomEmojiViewModel : ViewModel() {
                 }
 
                 // 解析JSON
-                val jsonObject = org.json.JSONObject(body)
-                val jsonEmojis = jsonObject.optJSONArray("emojis") ?: org.json.JSONArray()
-                val items = mutableListOf<CustomEmojiItemE>()
-                for (i in 0 until jsonEmojis.length()) {
-                    val item = jsonEmojis.getJSONObject(i)
-                    items.add(
-                        CustomEmojiItemE(
-                            imageUrl = item.getString("imageUrl"),
-                            name = item.getString("name"),
-                            groupId = groupId
-                        )
-                    )
+                val groupJson = mapper.readValue(body, CustomEmojiGroupJson::class.java)
+                // 订阅分组名称：读取顶层 name 字段并更新分组名
+                if (groupJson.name.isNotBlank()) {
+                    groupDao.updateName(groupId, groupJson.name)
+                }
+                val items = groupJson.emojis.map {
+                    CustomEmojiItemE(imageUrl = it.imageUrl, name = it.name, groupId = groupId)
                 }
                 if (items.isNotEmpty()) {
-                    App.INSTANCE.database.customEmojiItemEDao().insertAll(items)
+                    val itemDao = App.INSTANCE.database.customEmojiItemEDao()
+                    itemDao.deleteByGroupId(groupId)
+                    itemDao.insertAll(items)
                 }
 
                 // 更新订阅时间
@@ -252,6 +283,8 @@ class CustomEmojiViewModel : ViewModel() {
             } catch (e: Exception) {
                 dLog("订阅更新失败: ${e.message}", tag)
                 toast("订阅更新失败: ${e.message}", tag)
+            } finally {
+                updateLoading.postValue(false)
             }
         }
     }
@@ -265,23 +298,57 @@ class CustomEmojiViewModel : ViewModel() {
         try {
             val group = App.INSTANCE.database.customEmojiGroupEDao().getById(groupId) ?: return null
             val items = App.INSTANCE.database.customEmojiItemEDao().listByGroupId(groupId)
-
-            val sb = StringBuilder()
-            sb.append("{\n")
-            sb.append("  \"name\": \"${group.name}\",\n")
-            sb.append("  \"prefix\": \"${group.prefix}\",\n")
-            sb.append("  \"emojis\": [\n")
-            items.forEachIndexed { index, item ->
-                sb.append("    {\"name\": \"${item.name}\", \"imageUrl\": \"${item.imageUrl}\"}")
-                if (index < items.size - 1) sb.append(",")
-                sb.append("\n")
+            val groupJson = CustomEmojiGroupJson().apply {
+                name = group.name
+                prefix = group.prefix
+                emojis = items.map {
+                    kot.gin.gf2exiliumbbs.network.response.Emoji().apply {
+                        name = it.name
+                        imageUrl = it.imageUrl
+                    }
+                }
             }
-            sb.append("  ]\n")
-            sb.append("}")
-            return sb.toString()
+            return mapper.writeValueAsString(groupJson)
         } catch (e: Exception) {
             dLog("导出分组JSON失败: ${e.message}", tag)
             return null
+        }
+    }
+
+    /**
+     * 从剪贴板导入分组
+     */
+    fun importGroupFromClipboard() {
+        viewModelScope.launch {
+            try {
+                loading.postValue(true)
+                val json = withContext(Dispatchers.Main) {
+                    App.INSTANCE.getClipText()
+                } ?: run {
+                    toast("剪贴板为空", tag)
+                    return@launch
+                }
+                val groupJson = mapper.readValue(json as String, CustomEmojiGroupJson::class.java)
+                if (groupJson.name.isBlank() || groupJson.prefix.isBlank()) {
+                    toast("JSON格式不正确：缺少 name 或 prefix", tag)
+                    return@launch
+                }
+                val group = CustomEmojiGroupE(name = groupJson.name, prefix = groupJson.prefix)
+                val groupId = App.INSTANCE.database.customEmojiGroupEDao().insert(group)
+
+                val items = groupJson.emojis.map {
+                    CustomEmojiItemE(imageUrl = it.imageUrl, name = it.name, groupId = groupId)
+                }
+                if (items.isNotEmpty()) {
+                    App.INSTANCE.database.customEmojiItemEDao().insertAll(items)
+                }
+                toast("导入成功：${groupJson.name}（${items.size} 个表情）", tag)
+            } catch (e: Exception) {
+                dLog("导入分组失败: ${e.message}", tag)
+                toast("导入失败：${e.message}", tag)
+            } finally {
+                loading.postValue(false)
+            }
         }
     }
 }

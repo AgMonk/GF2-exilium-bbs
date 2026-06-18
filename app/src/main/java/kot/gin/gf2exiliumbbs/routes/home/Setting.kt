@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,9 +33,11 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,6 +49,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableFloatStateOf
@@ -55,6 +59,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -95,7 +100,7 @@ fun Setting(onNav: (Route) -> Unit) { // tabPager
             TabInfo("偏好", iconVector = Icons.Filled.RoomPreferences) { Preference(onNav = onNav) },
             TabInfo("更新", iconVector = Icons.Filled.SystemUpdate) { Release(onNav = onNav) },
             TabInfo("表情包", iconVector = Icons.Filled.EmojiEmotions) { Emoji(onNav = onNav) },
-            TabInfo("自定义", iconVector = Icons.Filled.Add) { CustomEmoji(onNav = onNav) },
+            TabInfo("自定义", iconVector = Icons.Filled.EmojiEmotions) { CustomEmoji(onNav = onNav) },
         ),
     )
 }
@@ -477,17 +482,28 @@ private fun CustomEmoji(onNav: (Route) -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            FilledTonalButton(
-                onClick = { showCreateDialog = true },
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Filled.Add, contentDescription = "新建")
-                Spacer(Modifier.width(4.dp))
-                Text("新建分组")
+                FilledTonalButton(
+                    onClick = { showCreateDialog = true }, modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = "新建")
+                    Spacer(Modifier.width(4.dp))
+                    Text("新建分组")
+                }
+                FilledTonalButton(
+                    onClick = { viewModel.importGroupFromClipboard() },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.Share, contentDescription = "导入")
+                    Spacer(Modifier.width(4.dp))
+                    Text("导入")
+                }
             }
         }
 
@@ -501,8 +517,7 @@ private fun CustomEmoji(onNav: (Route) -> Unit) {
                     scope.launch {
                         if (group.subscribeUrl != null) {
                             App.INSTANCE.copyText(
-                                group.subscribeUrl,
-                                toast = "订阅地址已复制到剪贴板"
+                                group.subscribeUrl, toast = "订阅地址已复制到剪贴板"
                             )
                         } else {
                             val json = viewModel.exportGroupToJson(group.id)
@@ -513,28 +528,25 @@ private fun CustomEmoji(onNav: (Route) -> Unit) {
                             }
                         }
                     }
-                }
-            )
+                })
         }
     }
 
     if (showCreateDialog) {
         CreateCustomEmojiGroupDialog(
+            viewModel = viewModel,
             onDismiss = { showCreateDialog = false },
             onConfirm = { name, prefix, url, isSubscribed ->
                 viewModel.createGroup(name, prefix, url, isSubscribed)
                 showCreateDialog = false
-            }
-        )
+            })
     }
 
     if (manageGroupId != null) {
         val manageGroup = groups.find { it.id == manageGroupId }
         if (manageGroup != null) {
             ManageCustomEmojiGroupDialog(
-                group = manageGroup,
-                onDismiss = { manageGroupId = null }
-            )
+                group = manageGroup, onDismiss = { manageGroupId = null })
         } else {
             manageGroupId = null
         }
@@ -550,25 +562,19 @@ private fun CustomEmoji(onNav: (Route) -> Unit) {
                     onClick = {
                         viewModel.deleteGroup(deleteGroupId!!)
                         deleteGroupId = null
-                    }
-                ) {
+                    }) {
                     Text("删除", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteGroupId = null }) { Text("取消") }
-            }
-        )
+            })
     }
 }
 
 @Composable
 private fun CustomEmojiGroupItem(
-    group: CustomEmojiGroupE,
-    onToggleEnable: (Boolean) -> Unit,
-    onManage: () -> Unit,
-    onDelete: () -> Unit,
-    onShare: () -> Unit
+    group: CustomEmojiGroupE, onToggleEnable: (Boolean) -> Unit, onManage: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -578,8 +584,10 @@ private fun CustomEmojiGroupItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(group.name, fontSize = 18.sp)
-                    Text("前缀: ${group.prefix}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(group.name.ifEmpty { "订阅分组" }, fontSize = 18.sp)
+                    if (!group.isSubscribed) {
+                        Text("前缀: ${group.prefix}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (group.isSubscribed && group.subscribeUrl != null) {
                         Text(
                             "订阅: ${group.subscribeUrl.take(50)}...",
@@ -597,9 +605,7 @@ private fun CustomEmojiGroupItem(
                                         ), java.time.ZoneId.systemDefault()
                                     )
                                 )
-                            }",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            }", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -640,6 +646,7 @@ private fun CustomEmojiGroupItem(
 
 @Composable
 private fun CreateCustomEmojiGroupDialog(
+    viewModel: CustomEmojiViewModel,
     onDismiss: () -> Unit,
     onConfirm: (name: String, prefix: String, subscribeUrl: String?, isSubscribed: Boolean) -> Unit
 ) {
@@ -648,6 +655,11 @@ private fun CreateCustomEmojiGroupDialog(
     var prefix by remember { mutableStateOf("") }
     var subscribeUrl by remember { mutableStateOf("") }
     var prefixError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        viewModel.loadPresetList()
+    }
+    val presetList by viewModel.presetList.observeAsState(emptyList())
 
     Dialog(onDismissRequest = onDismiss) {
         Card(modifier = Modifier.fillMaxWidth()) {
@@ -666,6 +678,18 @@ private fun CreateCustomEmojiGroupDialog(
                 Spacer(Modifier.height(12.dp))
 
                 if (isSubscribeMode) {
+                    if (presetList.isNotEmpty()) {
+                        Text("预设分组", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(6.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            presetList.forEach { preset ->
+                                AssistChip(onClick = { subscribeUrl = preset.url }, label = { Text(preset.name) })
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
                     OutlinedTextField(
                         value = subscribeUrl,
                         onValueChange = { subscribeUrl = it },
@@ -719,8 +743,7 @@ private fun CreateCustomEmojiGroupDialog(
                                 }
                                 onConfirm(name, prefix, null, false)
                             }
-                        }
-                    ) { Text("确认") }
+                        }) { Text("确认") }
                 }
             }
         }
@@ -729,12 +752,12 @@ private fun CreateCustomEmojiGroupDialog(
 
 @Composable
 private fun ManageCustomEmojiGroupDialog(
-    group: CustomEmojiGroupE,
-    onDismiss: () -> Unit
+    group: CustomEmojiGroupE, onDismiss: () -> Unit
 ) {
     val viewModel: CustomEmojiViewModel = viewModel()
     val emojis by viewModel.getEmojisByGroupId(group.id).observeAsState(listOf())
     val loading by viewModel.uploadLoading.observeAsState(false)
+    val updateLoading by viewModel.updateLoading.observeAsState(false)
     var editItemId by remember { mutableStateOf<Long?>(null) }
     var editName by remember { mutableStateOf("") }
     var deleteConfirmItemId by remember { mutableStateOf<Long?>(null) }
@@ -764,8 +787,7 @@ private fun ManageCustomEmojiGroupDialog(
                     Text("分组管理", fontSize = 20.sp)
                     if (group.isSubscribed != true) {
                         FilledTonalButton(
-                            onClick = { imagePickerLauncher.launch("image/*") },
-                            enabled = !loading
+                            onClick = { imagePickerLauncher.launch("image/*") }, enabled = !loading
                         ) {
                             Icon(Icons.Filled.Add, contentDescription = "添加")
                             Spacer(Modifier.width(4.dp))
@@ -787,8 +809,7 @@ private fun ManageCustomEmojiGroupDialog(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(200.dp),
-                        contentAlignment = Alignment.Center
+                            .height(200.dp), contentAlignment = Alignment.Center
                     ) {
                         Text("暂无表情", fontSize = 16.sp)
                     }
@@ -801,10 +822,8 @@ private fun ManageCustomEmojiGroupDialog(
                     ) {
                         items(emojis) { emoji ->
                             Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(4.dp)
-                            ) {
-                                // 图片区域，含删除按钮叠加
+                                horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(4.dp)
+                            ) { // 图片区域，含删除按钮叠加
                                 Box(modifier = Modifier.size(80.dp)) {
                                     SubcomposeAsyncImage(
                                         imageLoader = App.INSTANCE.emojiImageLoader,
@@ -816,8 +835,7 @@ private fun ManageCustomEmojiGroupDialog(
                                             .align(Alignment.Center)
                                             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
                                     )
-                                    if (!group.isSubscribed) {
-                                        // 红X删除按钮 ↖ 右上角
+                                    if (!group.isSubscribed) { // 红X删除按钮 ↖ 右上角
                                         IconButton(
                                             onClick = { deleteConfirmItemId = emoji.id },
                                             modifier = Modifier
@@ -832,8 +850,7 @@ private fun ManageCustomEmojiGroupDialog(
                                             )
                                         }
                                     }
-                                }
-                                // 名称居中显示在图片下方，点击触发改名
+                                } // 名称居中显示在图片下方，点击触发改名
                                 Text(
                                     emoji.name,
                                     fontSize = 10.sp,
@@ -843,8 +860,7 @@ private fun ManageCustomEmojiGroupDialog(
                                         .clickable(enabled = !group.isSubscribed) {
                                             editItemId = emoji.id
                                             editName = emoji.name
-                                        }
-                                )
+                                        })
                             }
                         }
                     }
@@ -854,34 +870,40 @@ private fun ManageCustomEmojiGroupDialog(
                 HorizontalDivider()
                 Spacer(Modifier.height(8.dp))
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    // 订阅分组显示更新时间
-                    if (group.isSubscribed) {
+                if (group.isSubscribed) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { // 订阅分组显示更新时间
                         Text(
                             "上次更新: ${
                                 group.lastSubscribeUpdateTime?.let {
                                     SIMPLE_DATE_TIME_FORMATTER.format(
                                         java.time.ZonedDateTime.ofInstant(
-                                            java.time.Instant.ofEpochMilli(it),
-                                            java.time.ZoneId.systemDefault()
+                                            java.time.Instant.ofEpochMilli(it), java.time.ZoneId.systemDefault()
                                         )
                                     )
                                 } ?: "从未更新"
-                            }",
-                            fontSize = 12.sp,
-                            modifier = Modifier.align(Alignment.CenterVertically)
-                        )
+                            }", fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically))
                         Spacer(Modifier.width(8.dp))
-                        Button(onClick = {
-                            group.subscribeUrl?.let { url ->
-                                viewModel.subscribeUpdate(group.id, url)
+
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        Button(
+                            onClick = {
+                                group.subscribeUrl?.let { url ->
+                                    viewModel.subscribeUpdate(group.id, url, force = true)
+                                }
+                            }, enabled = !updateLoading
+                        ) {
+                            if (updateLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp
+                                )
+                            } else {
+                                Text("立即更新")
                             }
-                        }) {
-                            Text("立即更新")
                         }
                         Spacer(Modifier.width(8.dp))
+                        TextButton(onClick = onDismiss) { Text("关闭") }
                     }
-                    TextButton(onClick = onDismiss) { Text("关闭") }
                 }
             }
         }
@@ -926,14 +948,12 @@ private fun ManageCustomEmojiGroupDialog(
                     onClick = {
                         viewModel.deleteEmojiItem(deleteConfirmItemId!!)
                         deleteConfirmItemId = null
-                    }
-                ) {
+                    }) {
                     Text("删除", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteConfirmItemId = null }) { Text("取消") }
-            }
-        )
+            })
     }
 }
