@@ -1,0 +1,47 @@
+{
+  "emojis" : [ {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131823.png",
+    "name" : "iws斜眼笑"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131768.png",
+    "name" : "iws惊讶"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131807.png",
+    "name" : "iws似了"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131833.png",
+    "name" : "iws摸头"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131726.png",
+    "name" : "iws×"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131736.png",
+    "name" : "iws赞"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131799.png",
+    "name" : "iws怕"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131702.png",
+    "name" : "iws✓"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131815.png",
+    "name" : "iws礼貌"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131777.png",
+    "name" : "iws惨"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131750.png",
+    "name" : "iws问号"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131671.png",
+    "name" : "iws睡拉"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131789.png",
+    "name" : "iws可爱"
+  }, {
+    "imageUrl" : "https://community-cdn.exiliumgf.com/prod/madcoreiws__1781848131758.png",
+    "name" : "iws生气"
+  } ],
+  "name" : "玛德阔",
+  "prefix" : "madcoreiws"
+}
