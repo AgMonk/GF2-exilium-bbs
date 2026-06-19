@@ -72,7 +72,12 @@ class MessageViewModel : ViewModel() {
 
     fun getPagingFlow(type: MessageType): Flow<PagingData<MessageInfo>> {
         return pagingMap.getOrPut(type) {
-            Pager(pagingConfig) { MessageListPagingSource(type) }.flow.cachedIn(viewModelScope)
+            Pager(pagingConfig) {
+                MessageListPagingSource(
+                    type = type,
+                    onAutoRead = { zeroUnreadCount(type) }
+                )
+            }.flow.cachedIn(viewModelScope)
         }
     }
 
@@ -103,6 +108,26 @@ class MessageViewModel : ViewModel() {
         }
         // 同时更新总未读数
         totalUnreadNum.postValue(maxOf(0, (totalUnreadNum.value ?: 0) - 1))
+    }
+
+    /**
+     * 将对应类型的未读数置0（自动已读使用）
+     */
+    private fun zeroUnreadCount(type: MessageType) {
+        val oldValue = when (type) {
+            MessageType.COMMENT -> commentUnreadNum.value ?: 0
+            MessageType.LIKE -> likeUnreadNum.value ?: 0
+            MessageType.FOLLOW -> followUnreadNum.value ?: 0
+            MessageType.NOTICE -> noticeUnreadNum.value ?: 0
+        }
+        when (type) {
+            MessageType.COMMENT -> commentUnreadNum.postValue(0)
+            MessageType.LIKE -> likeUnreadNum.postValue(0)
+            MessageType.FOLLOW -> followUnreadNum.postValue(0)
+            MessageType.NOTICE -> noticeUnreadNum.postValue(0)
+        }
+        // 从总未读数中减去旧值
+        totalUnreadNum.postValue(maxOf(0, (totalUnreadNum.value ?: 0) - oldValue))
     }
 
     /**
