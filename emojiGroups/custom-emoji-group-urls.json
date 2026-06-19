@@ -2,5 +2,9 @@
   {
     "url": "https://gitee.com/AgMonk/GF2-exilium-bbs/raw/master/emojiGroups/madcore_iws.json",
     "name": "MadCore_IWS"
+  },
+  {
+    "url": "https://gitee.com/AgMonk/GF2-exilium-bbs/raw/master/emojiGroups/sr3mp.json",
+    "name": "sr3mp旋风"
   }
 ]
