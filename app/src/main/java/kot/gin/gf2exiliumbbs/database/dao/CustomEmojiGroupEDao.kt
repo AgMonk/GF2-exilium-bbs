@@ -32,4 +32,7 @@ interface CustomEmojiGroupEDao {
 
     @Query("update CustomEmojiGroupE set name = :name where id = :id")
     fun updateName(id: Long, name: String)
+
+    @Query("select * from CustomEmojiGroupE where isSubscribed = 1")
+    fun listSubscribed(): List<CustomEmojiGroupE>
 }

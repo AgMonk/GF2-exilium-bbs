@@ -24,6 +24,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.ZonedDateTime
 
@@ -70,6 +71,7 @@ class LaunchViewModel : ViewModel() {
             tokenCheck()
             emojiUpdate()
             releaseCheck()
+            customEmojiSubscribeUpdate()
 
             addLog("APP启动完成...")
             completed.postValue(true)
@@ -117,6 +119,66 @@ class LaunchViewModel : ViewModel() {
             }
         }
     }
+
+    /**
+     * 检查自定义表情包订阅更新
+     */
+    private suspend fun customEmojiSubscribeUpdate() {
+        try {
+            addLog("检查自定义表情包订阅更新...")
+            val subscribedGroups = App.INSTANCE.database.customEmojiGroupEDao().listSubscribed()
+            if (subscribedGroups.isEmpty()) {
+                addLog("无自定义订阅分组, 跳过...")
+                return
+            }
+            val now = System.currentTimeMillis()
+            var updateCount = 0
+            for (group in subscribedGroups) {
+                val url = group.subscribeUrl ?: continue
+                val lastUpdate = group.lastSubscribeUpdateTime ?: 0L
+                if (now - lastUpdate < 4 * 60 * 60 * 1000) {
+                    addLog("分组 ${group.name} 距上次更新不足4小时, 跳过...")
+                    continue
+                }
+                try {
+                    addLog("正在更新订阅分组: ${group.name}...")
+                    val body = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        java.net.URL(url).readText()
+                    }
+                    val jsonObject = org.json.JSONObject(body)
+                    val jsonEmojis = jsonObject.optJSONArray("emojis") ?: org.json.JSONArray()
+                    // 使用CustomEmojiItemE
+                    val emojiItems = mutableListOf<kot.gin.gf2exiliumbbs.database.entity.CustomEmojiItemE>()
+                    for (i in 0 until jsonEmojis.length()) {
+                        val item = jsonEmojis.getJSONObject(i)
+                        emojiItems.add(
+                            kot.gin.gf2exiliumbbs.database.entity.CustomEmojiItemE(
+                                imageUrl = item.getString("imageUrl"),
+                                name = item.getString("name"),
+                                groupId = group.id
+                            )
+                        )
+                    }
+                    App.INSTANCE.database.customEmojiItemEDao().deleteByGroupId(group.id)
+                    if (emojiItems.isNotEmpty()) {
+                        App.INSTANCE.database.customEmojiItemEDao().insertAll(emojiItems)
+                    }
+                    App.INSTANCE.database.customEmojiGroupEDao().updateSubscribeTime(group.id, now)
+                    updateCount++
+                    addLog("订阅分组 ${group.name} 更新完成")
+                } catch (e: Exception) {
+                    addLog("订阅分组 ${group.name} 更新失败: ${e.message}")
+                }
+            }
+            if (updateCount > 0) {
+                addLog("自定义表情包订阅更新完成, 更新了 $updateCount 个分组")
+            }
+        } catch (e: Exception) {
+            addLog("自定义表情包订阅更新异常: ${e.message}")
+            e.printStackTrace()
+        }
+    }
+
 
     /**
      * 检查版本更新
