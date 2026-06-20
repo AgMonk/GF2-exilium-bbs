@@ -352,7 +352,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                                     info.name = it.name
                                                     info
                                                 },
-                                                voteInfo = voteConfig
+                                                vote = voteConfig
                                             )
                                         )
                                         // 发布成功后清除当前草稿ID

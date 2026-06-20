@@ -530,7 +530,7 @@ class PublishViewModel : ViewModel() {
                     pictureList = pictureList,
                     themeInfo = themeInfo,
                     declare = declare,
-                    voteInfo = voteInfo
+                    vote = voteInfo
                 )
             ).awaitSuspend()
 
