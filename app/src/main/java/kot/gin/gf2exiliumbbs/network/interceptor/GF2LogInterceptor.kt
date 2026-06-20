@@ -11,6 +11,7 @@ class GF2LogInterceptor : AbstractLogInterceptor() {
     val tag = "GF2-Request-Log"
     override fun onBefore(method: Method?, url: HttpUrl, request: Request) {
         dLog("执行请求: $url", tag)
+        dLog("请求参数: ${findRequestBodyString(request)}", tag)
     }
 
     override fun onAfter(

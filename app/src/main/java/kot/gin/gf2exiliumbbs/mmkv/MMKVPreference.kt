@@ -81,4 +81,7 @@ object MMKVPreference {
      * 表情包缓存大小（MB）
      */
     var emojiCacheSizeMB: Int by MMKVDelegate("EmojiCacheSizeMB", 100)
+
+    /** 提醒消息：自动已读 */
+    var autoReadMessage: Boolean by MMKVDelegate("AutoReadMessage", false)
 }

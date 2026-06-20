@@ -229,6 +229,7 @@ private fun EmojiPreviewDialog(
 private fun Preference(onNav: (Route) -> Unit) {
     var imageCacheDialogVisible by remember { mutableStateOf(false) }
     var emojiCacheDialogVisible by remember { mutableStateOf(false) }
+    var autoReadMessage by remember { mutableStateOf(MMKVPreference.autoReadMessage) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
 
@@ -339,6 +340,35 @@ private fun Preference(onNav: (Route) -> Unit) {
                 }
             }
 
+            Spacer(Modifier.height(12.dp))
+
+            Text("提醒消息", fontSize = 22.sp)
+            HorizontalDivider(Modifier.height(4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        autoReadMessage = !autoReadMessage
+                        MMKVPreference.autoReadMessage = autoReadMessage
+                    }
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("自动已读", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "开启后加载消息列表时将自动标记为已读",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Checkbox(
+                    checked = autoReadMessage,
+                    onCheckedChange = {
+                        autoReadMessage = it
+                        MMKVPreference.autoReadMessage = it
+                    }
+                )
+            }
         }
     }
 
