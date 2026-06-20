@@ -19,11 +19,13 @@ import kot.gin.gf2exiliumbbs.database.entity.GF2PublishCategory
 import kot.gin.gf2exiliumbbs.database.entity.ReplyDraft
 import kot.gin.gf2exiliumbbs.enums.UploadStatus
 import kot.gin.gf2exiliumbbs.network.Repo
+import kot.gin.gf2exiliumbbs.utils.ImageSourceRecognizer
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.publish.CommentForm
 import kot.gin.retrofit.parameter.publish.DraftForm
 import kot.gin.retrofit.parameter.publish.DraftIdForm
 import kot.gin.retrofit.parameter.publish.TopicPublishForm
+import kot.gin.retrofit.parameter.vote.VoteAdd
 import kot.gin.retrofit.response.draft.DraftDetail
 import kot.gin.retrofit.response.draft.DraftInfo
 import kot.gin.retrofit.response.publish.UploadSignature
@@ -33,7 +35,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
-import kot.gin.gf2exiliumbbs.utils.ImageSourceRecognizer
 import java.time.ZonedDateTime
 
 /**
@@ -438,11 +439,11 @@ class PublishViewModel : ViewModel() {
                 }
             }
             if (copiedFiles.isNotEmpty()) {
-                uploadTasks.update { list -> 
-                    list + copiedFiles.map { file -> 
+                uploadTasks.update { list ->
+                    list + copiedFiles.map { file ->
                         val sourceInfo = ImageSourceRecognizer.recognize(file.name)
-                        ImageUploadTask(file, sourceInfo = sourceInfo) 
-                    } 
+                        ImageUploadTask(file, sourceInfo = sourceInfo)
+                    }
                 }
                 dLog("已添加${copiedFiles.size}张图片到上传任务列表", tag)
             }
@@ -514,7 +515,8 @@ class PublishViewModel : ViewModel() {
         content: String,
         pictureList: List<String> = emptyList(),
         themeInfo: List<kot.gin.retrofit.response.theme.ThemeInfo> = emptyList(),
-        declare: kot.gin.retrofit.enums.TopicDeclare = kot.gin.retrofit.enums.TopicDeclare.FORBIDDEN
+        declare: kot.gin.retrofit.enums.TopicDeclare = kot.gin.retrofit.enums.TopicDeclare.FORBIDDEN,
+        voteInfo: List<VoteAdd>? = null
     ): Int? {
         draftLoading.postValue(true)
         return try {
@@ -527,7 +529,8 @@ class PublishViewModel : ViewModel() {
                     content = content,
                     pictureList = pictureList,
                     themeInfo = themeInfo,
-                    declare = declare
+                    declare = declare,
+                    voteInfo = voteInfo
                 )
             ).awaitSuspend()
 

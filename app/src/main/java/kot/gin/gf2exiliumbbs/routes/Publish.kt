@@ -25,19 +25,24 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Copyright
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditCalendar
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
@@ -45,15 +50,21 @@ import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,6 +85,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.MainActivity
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.composable.EmojiPickerDialog
@@ -88,6 +100,7 @@ import kot.gin.gf2exiliumbbs.viewModel.PublishViewModel
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kot.gin.retrofit.enums.TopicDeclare
 import kot.gin.retrofit.parameter.publish.TopicPublishForm
+import kot.gin.retrofit.parameter.vote.VoteAdd
 import kot.gin.retrofit.response.draft.DraftInfo
 import kot.gin.retrofit.response.theme.ThemeInfo
 import kotlinx.coroutines.launch
@@ -155,6 +168,10 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     // 弹窗状态:话题选择
     var themePickerVisible by remember { mutableStateOf(false) }
 
+    // 投票配置状态
+    var voteConfig by remember { mutableStateOf<List<VoteAdd>?>(null) }
+    var voteConfigVisible by remember { mutableStateOf(false) }
+
     // 草稿相关状态
     var draftListVisible by remember { mutableStateOf(false) }
     val draftList by viewModel.draftList.observeAsState(emptyList())
@@ -203,7 +220,9 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                     contentValue = TextFieldValue(draft.content)
                     declare = draft.declare
                     // 加载话题信息（如果有）
-                    themeInfo = draft.themeInfo.map { GF2HotTheme(it) }
+                    themeInfo = draft.themeInfo?.map { GF2HotTheme(it) } ?: emptyList()
+                    // 加载投票配置（如果有）
+                    voteConfig = draft.voteInfo
                 }
             }
         }
@@ -227,240 +246,249 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
             .fillMaxSize()
             .imePadding(),
         topBar = {
-        TopAppBar(
-            title = {
-                when (route.type) {
-                    PublishType.TOPIC_NEW -> Text(
-                        if (currentDraftId != null) "编辑草稿: ${publishCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: ""}"
-                        else "发布主题: ${publishCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: ""}"
-                    )
+            TopAppBar(
+                title = {
+                    when (route.type) {
+                        PublishType.TOPIC_NEW -> Text(
+                            if (currentDraftId != null) "编辑草稿: ${publishCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: ""}"
+                            else "发布主题: ${publishCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: ""}"
+                        )
 
-                    PublishType.TOPIC_UPDATE -> Text("修改主题: ${publishCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: ""}")
-                    PublishType.COMMENT_NEW -> Text("发布回复")
-                    PublishType.COMMENT_SUB -> Text("回复楼中楼")
-                }
-            },
-            //  右侧菜单按钮
-            actions = {
-                // 仅在发布新主题时显示保存草稿按钮
-                if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
-                    IconButton(onClick = {
-                        scope.launch {
-                            if (selectedCategoryId == null) {
-                                toast("请先选择版面")
-                                return@launch
+                        PublishType.TOPIC_UPDATE -> Text("修改主题: ${publishCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: ""}")
+                        PublishType.COMMENT_NEW -> Text("发布回复")
+                        PublishType.COMMENT_SUB -> Text("回复楼中楼")
+                    }
+                },
+                //  右侧菜单按钮
+                actions = {
+                    // 仅在发布新主题时显示保存草稿按钮
+                    if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
+                        IconButton(onClick = {
+                            scope.launch {
+                                if (selectedCategoryId == null) {
+                                    toast("请先选择版面")
+                                    return@launch
+                                }
+                                // 保存草稿
+                                viewModel.saveDraft(
+                                    categoryId = selectedCategoryId!!,
+                                    title = titleValue.text,
+                                    content = contentValue.text,
+                                    pictureList = uploadTasks.mapNotNull { it.imageUrl },
+                                    themeInfo = themeInfo.map {
+                                        val info = ThemeInfo()
+                                        info.id = it.id
+                                        info.name = it.name
+                                        info
+                                    },
+                                    declare = declare,
+                                    voteInfo = voteConfig
+                                )
                             }
-                            // 保存草稿
-                            viewModel.saveDraft(
-                                categoryId = selectedCategoryId!!,
-                                title = titleValue.text,
-                                content = contentValue.text,
-                                pictureList = uploadTasks.mapNotNull { it.imageUrl },
-                                themeInfo = themeInfo.map {
-                                    val info = ThemeInfo()
-                                    info.id = it.id
-                                    info.name = it.name
-                                    info
-                                },
-                                declare = declare
-                            )
+                        }) {
+                            Icon(Icons.Filled.Save, contentDescription = "保存草稿")
                         }
-                    }) {
-                        Icon(Icons.Filled.Save, contentDescription = "保存草稿")
                     }
-                }
 
-                // 仅在发布新主题时显示草稿列表按钮
-                if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
-                    IconButton(onClick = {
-                        draftListVisible = true
-                        scope.launch {
-                            viewModel.loadDraftList()
+                    // 仅在发布新主题时显示草稿列表按钮
+                    if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
+                        IconButton(onClick = {
+                            draftListVisible = true
+                            scope.launch {
+                                viewModel.loadDraftList()
+                            }
+                        }) {
+                            Icon(Icons.Filled.Description, contentDescription = "草稿列表")
                         }
-                    }) {
-                        Icon(Icons.Filled.Description, contentDescription = "草稿列表")
                     }
-                }
 
-                // 仅在回复类型时显示暂存按钮
-                if (route.type == PublishType.COMMENT_NEW || route.type == PublishType.COMMENT_SUB) {
+                    // 仅在回复类型时显示暂存按钮
+                    if (route.type == PublishType.COMMENT_NEW || route.type == PublishType.COMMENT_SUB) {
+                        IconButton(onClick = {
+                            scope.launch {
+                                if (contentValue.text.isEmpty()) {
+                                    toast("请输入正文")
+                                    return@launch
+                                }
+                                viewModel.saveReplyDraft(
+                                    topicId = route.topicId!!,
+                                    commentId = route.commentId ?: 0,
+                                    commentSubId = route.commentSubId ?: 0,
+                                    content = contentValue.text
+                                )
+                            }
+                        }) {
+                            Icon(Icons.Filled.Save, contentDescription = "暂存草稿")
+                        }
+                    }
+
                     IconButton(onClick = {
                         scope.launch {
                             if (contentValue.text.isEmpty()) {
                                 toast("请输入正文")
                                 return@launch
                             }
-                            viewModel.saveReplyDraft(
-                                topicId = route.topicId!!,
-                                commentId = route.commentId ?: 0,
-                                commentSubId = route.commentSubId ?: 0,
-                                content = contentValue.text
-                            )
+                            try {
+                                when (route.type) {
+                                    PublishType.TOPIC_NEW -> {
+                                        // 参数校验
+                                        if (titleValue.text.isEmpty()) {
+                                            toast("请输入标题")
+                                            return@launch
+                                        }
+
+
+                                        viewModel.topicPublish(
+                                            TopicPublishForm(
+                                                categoryId = selectedCategoryId!!,
+                                                title = titleValue.text,
+                                                content = contentValue.text,
+                                                // 已上传图片列表
+                                                pictures = uploadTasks.mapNotNull { it.imageUrl },
+                                                declare = declare,
+                                                themeInfo = themeInfo.map {
+                                                    val info = ThemeInfo()
+                                                    info.id = it.id
+                                                    info.name = it.name
+                                                    info
+                                                },
+                                                voteInfo = voteConfig
+                                            )
+                                        )
+                                        // 发布成功后清除当前草稿ID
+                                        viewModel.clearCurrentDraft()
+                                        // 发布成功后，获取新主题ID并导航
+                                        val topicList = viewModel.getUserTopics(0)
+                                        val newTopicId = topicList.firstOrNull()?.topicId
+                                        refreshViewModel.triggerRefresh(route.type)
+                                        onBack()
+                                        if (newTopicId != null) {
+                                            onNav(Route.Topic(newTopicId))
+                                        }
+                                    }
+
+                                    PublishType.TOPIC_UPDATE -> {
+                                        // 参数校验
+                                        if (titleValue.text.isEmpty()) {
+                                            toast("请输入标题")
+                                            return@launch
+                                        }
+
+                                        // 获取所有图片：原本列表 + 本次上传成功的图片
+                                        val newPictures = uploadTasks
+                                            .filter { it.status == UploadStatus.SUCCESS && it.imageUrl != null && !it.isExistingImage }
+                                            .mapNotNull { it.imageUrl }
+                                        val originalPictures = uploadTasks
+                                            .filter { it.isExistingImage }
+                                            .mapNotNull { it.imageUrl }
+                                        val allPictures = originalPictures + newPictures
+
+                                        // 调用更新主题API
+                                        viewModel.topicUpdate(
+                                            TopicPublishForm(
+                                                categoryId = selectedCategoryId!!,
+                                                topicId = route.topicId!!,
+                                                title = titleValue.text,
+                                                content = contentValue.text,
+                                                pictures = allPictures,
+                                                declare = declare,
+                                                themeInfo = themeInfo.map {
+                                                    val info = ThemeInfo()
+                                                    info.id = it.id
+                                                    info.name = it.name
+                                                    info
+                                                },
+                                            )
+                                        )
+                                        refreshViewModel.triggerRefresh(route.type)
+                                        onBack()
+                                    }
+
+                                    PublishType.COMMENT_NEW -> {
+                                        viewModel.commentReply(contentValue.text, route.topicId!!)
+                                        // 发布成功后删除回复草稿
+                                        viewModel.deleteReplyDraft(route.topicId, 0, 0)
+                                        refreshViewModel.triggerRefresh(route.type)
+                                        onBack()
+                                    }
+
+                                    PublishType.COMMENT_SUB -> {
+                                        viewModel.commentReply(
+                                            contentValue.text,
+                                            route.topicId!!,
+                                            route.commentId!!,
+                                            route.commentSubId ?: 0
+                                        )
+                                        // 发布成功后删除回复草稿
+                                        viewModel.deleteReplyDraft(route.topicId!!, route.commentId!!, route.commentSubId ?: 0)
+                                        refreshViewModel.triggerRefresh(route.type)
+                                        onBack()
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                dLog(e.message ?: "")
+                            }
+
                         }
                     }) {
-                        Icon(Icons.Filled.Save, contentDescription = "暂存草稿")
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "提交按钮")
                     }
-                }
-
-                IconButton(onClick = {
-                    scope.launch {
-                        if (contentValue.text.isEmpty()) {
-                            toast("请输入正文")
-                            return@launch
-                        }
-                        try {
-                            when (route.type) {
-                                PublishType.TOPIC_NEW -> {
-                                    // 参数校验
-                                    if (titleValue.text.isEmpty()) {
-                                        toast("请输入标题")
-                                        return@launch
-                                    }
-
-
-                                    viewModel.topicPublish(
-                                        TopicPublishForm(
-                                            categoryId = selectedCategoryId!!,
-                                            title = titleValue.text,
-                                            content = contentValue.text,
-                                            // 已上传图片列表
-                                            pictures = uploadTasks.mapNotNull { it.imageUrl },
-                                            declare = declare,
-                                            themeInfo = themeInfo.map {
-                                                val info = ThemeInfo()
-                                                info.id = it.id
-                                                info.name = it.name
-                                                info
-                                            },
-                                        )
-                                    )
-                                    // 发布成功后清除当前草稿ID
-                                    viewModel.clearCurrentDraft()
-                                    // 发布成功后，获取新主题ID并导航
-                                    val topicList = viewModel.getUserTopics(0)
-                                    val newTopicId = topicList.firstOrNull()?.topicId
-                                    refreshViewModel.triggerRefresh(route.type)
-                                    onBack()
-                                    if (newTopicId != null) {
-                                        onNav(Route.Topic(newTopicId))
-                                    }
-                                }
-
-                                PublishType.TOPIC_UPDATE -> {
-                                    // 参数校验
-                                    if (titleValue.text.isEmpty()) {
-                                        toast("请输入标题")
-                                        return@launch
-                                    }
-
-                                    // 获取所有图片：原本列表 + 本次上传成功的图片
-                                    val newPictures = uploadTasks
-                                        .filter { it.status == UploadStatus.SUCCESS && it.imageUrl != null && !it.isExistingImage }
-                                        .mapNotNull { it.imageUrl }
-                                    val originalPictures = uploadTasks
-                                        .filter { it.isExistingImage }
-                                        .mapNotNull { it.imageUrl }
-                                    val allPictures = originalPictures + newPictures
-
-                                    // 调用更新主题API
-                                    viewModel.topicUpdate(
-                                        TopicPublishForm(
-                                            categoryId = selectedCategoryId!!,
-                                            topicId = route.topicId!!,
-                                            title = titleValue.text,
-                                            content = contentValue.text,
-                                            pictures = allPictures,
-                                            declare = declare,
-                                            themeInfo = themeInfo.map {
-                                                val info = ThemeInfo()
-                                                info.id = it.id
-                                                info.name = it.name
-                                                info
-                                            },
-                                        )
-                                    )
-                                    refreshViewModel.triggerRefresh(route.type)
-                                    onBack()
-                                }
-
-                                PublishType.COMMENT_NEW -> {
-                                    viewModel.commentReply(contentValue.text, route.topicId!!)
-                                    // 发布成功后删除回复草稿
-                                    viewModel.deleteReplyDraft(route.topicId!!, 0, 0)
-                                    refreshViewModel.triggerRefresh(route.type)
-                                    onBack()
-                                }
-
-                                PublishType.COMMENT_SUB -> {
-                                    viewModel.commentReply(
-                                        contentValue.text,
-                                        route.topicId!!,
-                                        route.commentId!!,
-                                        route.commentSubId ?: 0
-                                    )
-                                    // 发布成功后删除回复草稿
-                                    viewModel.deleteReplyDraft(route.topicId!!, route.commentId!!, route.commentSubId ?: 0)
-                                    refreshViewModel.triggerRefresh(route.type)
-                                    onBack()
-                                }
-                            }
-                        } catch (e: Exception) {
-                            dLog(e.message ?: "")
-                        }
-
-                    }
-                }) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "提交按钮")
-                }
-            })
-    },
+                })
+        },
         bottomBar = {
             BottomAppBar(
                 modifier = Modifier.imePadding()
             ) {
-            // 上传列表按钮（包含添加图片功能）
-            IconButton(onClick = { uploadListVisible = true }) {
-                Icon(Icons.Filled.Image, contentDescription = "上传列表")
-            }
-
-            // 版面选择按钮（仅发布主题和编辑主题时显示）
-            if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
-                IconButton(onClick = { categoryPickerVisible = true }) {
-                    Icon(Icons.Filled.Category, contentDescription = "选择版面")
+                // 上传列表按钮（包含添加图片功能）
+                IconButton(onClick = { uploadListVisible = true }) {
+                    Icon(Icons.Filled.Image, contentDescription = "上传列表")
                 }
-            }
 
-            // 表情包按钮
-            IconButton(onClick = { emojiPickerVisible = true }) {
-                Icon(Icons.Filled.EmojiEmotions, contentDescription = "表情")
-            }
-
-            // 收藏图片按钮
-            IconButton(onClick = { favoriteImagesVisible = true }) {
-                Icon(Icons.Filled.Favorite, contentDescription = "收藏图片")
-            }
-
-            // 插入B站视频按钮
-            IconButton(onClick = { bilibiliVideoVisible = true }) {
-                Icon(Icons.Filled.VideoLibrary, contentDescription = "插入B站视频")
-            }
-
-            // 创作声明按钮（仅发布主题时显示）
-            if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
-                IconButton(onClick = { declarePickerVisible = true }) {
-                    Icon(Icons.Filled.Copyright, contentDescription = "创作声明")
+                // 版面选择按钮（仅发布主题和编辑主题时显示）
+                if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
+                    IconButton(onClick = { categoryPickerVisible = true }) {
+                        Icon(Icons.Filled.Category, contentDescription = "选择版面")
+                    }
                 }
-            }
 
-            // 话题选择按钮（仅发布主题时显示）
-            if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
-                IconButton(onClick = { themePickerVisible = true }) {
-                    Icon(Icons.Filled.Grid3x3, contentDescription = "话题")
+                // 表情包按钮
+                IconButton(onClick = { emojiPickerVisible = true }) {
+                    Icon(Icons.Filled.EmojiEmotions, contentDescription = "表情")
                 }
-            }
 
-        }
-    }) { innerPadding ->
+                // 收藏图片按钮
+                IconButton(onClick = { favoriteImagesVisible = true }) {
+                    Icon(Icons.Filled.Favorite, contentDescription = "收藏图片")
+                }
+
+                // 插入B站视频按钮
+                IconButton(onClick = { bilibiliVideoVisible = true }) {
+                    Icon(Icons.Filled.VideoLibrary, contentDescription = "插入B站视频")
+                }
+
+                // 创作声明按钮（仅发布主题时显示）
+                if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
+                    IconButton(onClick = { declarePickerVisible = true }) {
+                        Icon(Icons.Filled.Copyright, contentDescription = "创作声明")
+                    }
+                }
+
+                // 话题选择按钮（仅发布主题时显示）
+                if (route.type == PublishType.TOPIC_NEW || route.type == PublishType.TOPIC_UPDATE) {
+                    IconButton(onClick = { themePickerVisible = true }) {
+                        Icon(Icons.Filled.Grid3x3, contentDescription = "话题")
+                    }
+                }
+
+                // 投票配置按钮（仅发布新主题时显示）
+                if (route.type == PublishType.TOPIC_NEW) {
+                    IconButton(onClick = { voteConfigVisible = true }) {
+                        Icon(Icons.Filled.BarChart, contentDescription = "投票")
+                    }
+                }
+
+            }
+        }) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
@@ -612,6 +640,18 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
         )
     }
 
+    // 投票配置弹窗
+    if (voteConfigVisible) {
+        VoteConfigDialog(
+            currentConfig = voteConfig,
+            onDismiss = { voteConfigVisible = false },
+            onConfirm = { config ->
+                voteConfig = config
+                voteConfigVisible = false
+            }
+        )
+    }
+
     // ========== 草稿列表弹窗 ==========
     if (draftListVisible) {
         DraftListDialog(
@@ -624,7 +664,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                         titleValue = TextFieldValue(draft.title)
                         contentValue = TextFieldValue(draft.content.replace("<br/*>".toRegex(), "\n"))
                         declare = draft.declare
-                        themeInfo = draft.themeInfo.map { GF2HotTheme(it) }
+                        themeInfo = draft.themeInfo?.map { GF2HotTheme(it) } ?: emptyList()
+                        voteConfig = draft.voteInfo
                     }
                     draftListVisible = false
                 }
@@ -845,7 +886,7 @@ fun UploadTaskItem(
                         maxLines = 2
                     )
                 }
-                
+
                 // 图片来源信息
                 if (task.sourceInfo != null && task.status == UploadStatus.SUCCESS) {
                     Spacer(modifier = Modifier.height(4.dp))
@@ -862,9 +903,9 @@ fun UploadTaskItem(
                 // 来源链接按钮（仅在识别到来源且上传成功时显示）
                 if (task.sourceInfo != null && task.status == UploadStatus.SUCCESS && onInsertSourceLink != null) {
                     IconButton(
-                        onClick = { 
+                        onClick = {
                             val link = "<p><a href=\"${task.sourceInfo.url}\" target=\"_blank\">${task.sourceInfo.title}</a></p>"
-                            onInsertSourceLink(link) 
+                            onInsertSourceLink(link)
                         },
                         modifier = Modifier.size(36.dp)
                     ) {
@@ -875,7 +916,7 @@ fun UploadTaskItem(
                         )
                     }
                 }
-                
+
                 if (task.status == UploadStatus.FAILED) {
                     IconButton(onClick = onRetry, modifier = Modifier.size(36.dp)) {
                         Icon(
@@ -1216,6 +1257,428 @@ fun DeclarePickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(selected) }) {
+                Text("确定")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
+            }
+        }
+    )
+}
+
+// ========== 投票配置弹窗 ==========
+/**
+ * 投票配置弹窗（多组投票）
+ * 列表视图展示所有投票，支持增删改
+ */
+@Composable
+fun VoteConfigDialog(
+    currentConfig: List<VoteAdd>?,
+    onDismiss: () -> Unit,
+    onConfirm: (List<VoteAdd>) -> Unit
+) {
+    // 投票列表（使用 mutableStateListOf 以支持响应式增删）
+    var voteList by remember { mutableStateOf(currentConfig ?: mutableListOf()) }
+    // 正在编辑的投票索引（null 表示未编辑）
+    var editingIndex by remember { mutableStateOf<Int?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = if (voteList.isEmpty()) "投票配置" else "投票配置（共 ${voteList.size} 个）"
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (voteList.isEmpty()) {
+                    // 空状态
+                    Text(
+                        "暂未添加投票",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 24.dp)
+                    )
+                } else {
+                    // 投票卡片列表
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(300.dp)
+                    ) {
+                        itemsIndexed(voteList) { index, vote ->
+                            VoteCard(
+                                vote = vote,
+                                onEdit = { editingIndex = index },
+                                onDelete = {
+                                    voteList = voteList.toMutableList().also { it.removeAt(index) }
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // 添加投票按钮
+                TextButton(
+                    onClick = {
+                        val newVote = VoteAdd()
+                        newVote.title = ""
+                        newVote.maxSelect = 1
+                        newVote.expireAt = java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Shanghai")).plusDays(7)
+                        newVote.options = listOf("", "")
+                        voteList = voteList.toMutableList().also { it.add(newVote) }
+                        editingIndex = voteList.size - 1
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("添加投票")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (voteList.isEmpty()) {
+                        App.toast("请至少添加一个投票")
+                        return@TextButton
+                    }
+                    // 验证所有投票
+                    for ((i, vote) in voteList.withIndex()) {
+                        if (vote.title.isBlank()) {
+                            App.toast("第 ${i + 1} 个投票标题不能为空")
+                            return@TextButton
+                        }
+                        if (vote.options.count { it.isNotBlank() } < 2) {
+                            App.toast("第 ${i + 1} 个投票至少需要2个选项")
+                            return@TextButton
+                        }
+                    }
+                    onConfirm(voteList.toList())
+                }
+            ) {
+                Text("确定")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
+            }
+        }
+    )
+
+    // 编辑投票子弹窗
+    editingIndex?.let { index ->
+        val vote = voteList[index]
+        VoteEditDialog(
+            initialVote = vote,
+            onDismiss = { editingIndex = null },
+            onConfirm = { editedVote ->
+                voteList = voteList.toMutableList().also { it[index] = editedVote }
+                editingIndex = null
+            }
+        )
+    }
+}
+
+// ========== 投票卡片 ==========
+/**
+ * 投票卡片组件
+ * 展示投票概要信息，提供编辑和删除按钮
+ */
+@Composable
+fun VoteCard(
+    vote: VoteAdd,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(12.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = vote.title.ifEmpty { "未命名投票" },
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = "选项: ${vote.options.size}个 · 最大可选: ${vote.maxSelect} · 过期: ${
+                        vote.expireAt.format(
+                            java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm")
+                        ) ?: "未设置"
+                    }",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Row {
+                IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Filled.Edit, contentDescription = "编辑")
+                }
+                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = "删除",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ========== 编辑单组投票弹窗 ==========
+/**
+ * 编辑单组投票弹窗
+ * 支持编辑投票标题、最大可选数、过期时间、选项列表
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VoteEditDialog(
+    initialVote: VoteAdd,
+    onDismiss: () -> Unit,
+    onConfirm: (VoteAdd) -> Unit
+) {
+    var voteTitle by remember { mutableStateOf(initialVote.title) }
+    var maxSelect by remember { mutableStateOf(initialVote.maxSelect) }
+    var expireDateTime by remember { mutableStateOf(initialVote.expireAt) }
+    var options by remember { mutableStateOf(initialVote.options.toMutableList()) }
+
+    // 日期/时间选择器可见性
+    var datePickerVisible by remember { mutableStateOf(false) }
+    var timePickerVisible by remember { mutableStateOf(false) }
+
+    // DatePickerDialog
+    if (datePickerVisible) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = expireDateTime?.toInstant()?.toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { datePickerVisible = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        val selectedDate = java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneId.of("Asia/Shanghai"))
+                            .toLocalDate()
+                        val existingTime = expireDateTime?.toLocalTime() ?: java.time.LocalTime.now()
+                        expireDateTime =
+                            java.time.ZonedDateTime.of(selectedDate, existingTime, java.time.ZoneId.of("Asia/Shanghai"))
+                    }
+                    datePickerVisible = false
+                    timePickerVisible = true
+                }) { Text("确定") }
+            },
+            dismissButton = {
+                TextButton(onClick = { datePickerVisible = false }) { Text("取消") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    // TimeInput 弹窗
+    if (timePickerVisible) {
+        val initialHour = expireDateTime?.hour ?: java.time.LocalTime.now().hour
+        val initialMinute = expireDateTime?.minute ?: java.time.LocalTime.now().minute
+        val timePickerState = rememberTimePickerState(
+            initialHour = initialHour,
+            initialMinute = initialMinute,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { timePickerVisible = false },
+            title = { Text("选择时间") },
+            text = { TimeInput(state = timePickerState) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val date = expireDateTime?.toLocalDate() ?: java.time.LocalDate.now()
+                    expireDateTime = java.time.ZonedDateTime.of(
+                        date,
+                        java.time.LocalTime.of(timePickerState.hour, timePickerState.minute),
+                        java.time.ZoneId.of("Asia/Shanghai")
+                    )
+                    timePickerVisible = false
+                }) { Text("确定") }
+            },
+            dismissButton = {
+                TextButton(onClick = { timePickerVisible = false }) { Text("取消") }
+            }
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("编辑投票") },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // 投票标题
+                TextField(
+                    value = voteTitle,
+                    onValueChange = { voteTitle = it },
+                    label = { Text("投票标题") },
+                    placeholder = { Text("例如：你最喜欢哪个角色？") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // 最大可选数
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("最大可选数: ", style = MaterialTheme.typography.bodyMedium)
+                    IconButton(
+                        onClick = { if (maxSelect > 1) maxSelect-- },
+                        enabled = maxSelect > 1
+                    ) {
+                        Icon(Icons.Filled.Remove, contentDescription = "减少")
+                    }
+                    Text(
+                        text = "$maxSelect",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    IconButton(
+                        onClick = { if (maxSelect < options.size) maxSelect++ },
+                        enabled = maxSelect < options.size
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = "增加")
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // 过期时间（可点击选择）
+                OutlinedCard(
+                    onClick = { datePickerVisible = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("过期时间", style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                text = expireDateTime?.format(
+                                    java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                                ) ?: "请选择过期时间",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                        Icon(Icons.Filled.EditCalendar, contentDescription = "选择时间")
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // 选项列表
+                Text("投票选项:", style = MaterialTheme.typography.bodyMedium)
+                Spacer(modifier = Modifier.height(4.dp))
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp)
+                ) {
+                    itemsIndexed(options) { index, option ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "${index + 1}.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(end = 8.dp)
+                            )
+                            TextField(
+                                value = option,
+                                onValueChange = { newValue ->
+                                    options = options.toMutableList().also { it[index] = newValue }
+                                },
+                                placeholder = { Text("选项 ${index + 1}") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                textStyle = MaterialTheme.typography.bodyMedium
+                            )
+                            if (options.size > 2) {
+                                IconButton(
+                                    onClick = {
+                                        options = options.toMutableList().also { it.removeAt(index) }
+                                    },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = "删除选项",
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            } else {
+                                Spacer(modifier = Modifier.size(36.dp))
+                            }
+                        }
+                    }
+                }
+
+                // 添加选项按钮
+                TextButton(
+                    onClick = {
+                        options = options.toMutableList().also { it.add("") }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("添加选项")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val validOptions = options.filter { it.isNotBlank() }
+                    if (voteTitle.isBlank()) {
+                        App.toast("请输入投票标题")
+                        return@TextButton
+                    }
+                    if (validOptions.size < 2) {
+                        App.toast("至少需要2个选项")
+                        return@TextButton
+                    }
+                    if (expireDateTime == null) {
+                        App.toast("请选择过期时间")
+                        return@TextButton
+                    }
+
+                    val result = VoteAdd()
+                    result.title = voteTitle
+                    result.maxSelect = maxSelect
+                    result.expireAt = expireDateTime
+                    result.options = validOptions
+                    onConfirm(result)
+                }
+            ) {
                 Text("确定")
             }
         },
