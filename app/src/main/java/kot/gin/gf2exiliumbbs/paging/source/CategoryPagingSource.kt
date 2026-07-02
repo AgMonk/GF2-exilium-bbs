@@ -15,10 +15,12 @@ import kot.gin.retrofit.response.topic.TopicTopped
  * 版面主题分页查询数据源
  * @property categoryId 版面ID
  * @property sortType 排序类型
+ * @property categorySubId 子分类ID (categoryId=5官方版面专用: 1=活动,2=新闻,3=公告)
  */
 class CategoryPagingSource(
     val categoryId: Int,
-    val sortType: TopicSortType
+    val sortType: TopicSortType,
+    val categorySubId: Int? = null
 ) : PagingSource<CategoryPagingSource.Key, CategoryPagingSource.Wrapper>() {
     override fun getRefreshKey(state: PagingState<Key, Wrapper>) = null
 
@@ -51,7 +53,7 @@ class CategoryPagingSource(
                     ),
                 )
             } else {
-                dLog("查询版面主题, 版面: $categoryId")
+                dLog("查询版面主题, 版面: $categoryId, 子分类: $categorySubId")
                 // 查询其他版面主题
                 val res = api.listByCategory(
                     categoryId = categoryId,
@@ -60,6 +62,7 @@ class CategoryPagingSource(
                     pubTime = key.pubTime,
                     replyTime = key.replyTime,
                     hotValue = key.hotValue,
+                    categorySubId = categorySubId,
                 ).awaitSuspend() ?: throw GF2Exception(-1, "查询版面主题失败: 响应为空($categoryId)")
                 res.list.forEach { result.add(Wrapper(it)) }
 

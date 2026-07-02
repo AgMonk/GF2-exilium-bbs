@@ -1,12 +1,13 @@
 package kot.gin.gf2exiliumbbs.viewModel
 
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.map
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
+import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
@@ -19,6 +20,7 @@ import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.paging.source.CategoryPagingSource
 import kot.gin.retrofit.enums.TopicSortType
 import kot.gin.retrofit.response.index.TopicCategory
+import kotlinx.coroutines.flow.Flow
 
 class CategoryViewModel(val categoryId: Int = 0) : ViewModel() {
     // 版面分类列表数据（用于显示所有版面分类）
@@ -34,14 +36,22 @@ class CategoryViewModel(val categoryId: Int = 0) : ViewModel() {
         initialLoadSize = 10 // 首次加载数量
     )
     val sortType = MutableLiveData<TopicSortType>()
+    val categorySubId = MutableLiveData<Int?>(null)
 
     init {
         dLog("ViewModel 初始化")
         sortType.postValue(MMKVPreference.topicSortType)
     }
 
-    val categoryFlow = sortType.map { type ->
-        Pager(pagingConfig) { CategoryPagingSource(categoryId, type) }.flow.cachedIn(viewModelScope)
+    val categoryFlow = MediatorLiveData<Flow<PagingData<CategoryPagingSource.Wrapper>>>().apply {
+        fun rebuild() {
+            val type = sortType.value ?: MMKVPreference.topicSortType
+            val subId = categorySubId.value
+            dLog("重建Pager: categoryId=$categoryId, sortType=$type, categorySubId=$subId")
+            value = Pager(pagingConfig) { CategoryPagingSource(categoryId, type, subId) }.flow.cachedIn(viewModelScope)
+        }
+        addSource(sortType) { rebuild() }
+        addSource(categorySubId) { rebuild() }
     }
 
     /**

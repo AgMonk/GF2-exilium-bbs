@@ -27,13 +27,18 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,6 +69,7 @@ import kot.gin.retrofit.enums.TopicSortType
 import kot.gin.retrofit.response.topic.TopicInfo
 import kot.gin.retrofit.response.topic.TopicTopped
 import kotlinx.coroutines.launch
+import java.time.ZonedDateTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,6 +85,12 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
     val state = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val coroutineScope = rememberCoroutineScope()
     val isFollow = route.categoryId == 100
+    val isOfficial = route.categoryId == 5
+
+    // 子分类 Tab 状态
+    var subCategoryIndex by remember { mutableIntStateOf(0) }
+    val subCategoryTabs = listOf("全部", "活动", "新闻", "公告")
+    val subCategoryIds = listOf<Int?>(null, 1, 2, 3)
 
 
     // 当前排序方式、排序菜单
@@ -133,27 +145,47 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
         },
     ) { innerPadding ->
 
-        LoadingLazyColumn(
-            modifier = Modifier.padding(innerPadding), lazyPagingItems = pagingItems, state = state
-        ) { info, index ->
-            val (topic, topped) = info
-            if (topic != null) {
-                ZebraBox(
-                    index, modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            openTopic(topic.topicId)
-                        }, content = { TopicCard(topic, onClickImage = { onNav(Route.ImagePreview(it)) }) }
-                )
+        Column(modifier = Modifier.padding(innerPadding)) {
+            // 官方版面显示子分类 Tab 切换
+            if (isOfficial) {
+                SecondaryTabRow(selectedTabIndex = subCategoryIndex) {
+                    subCategoryTabs.forEachIndexed { index, label ->
+                        Tab(
+                            selected = subCategoryIndex == index,
+                            onClick = {
+                                subCategoryIndex = index
+                                viewModel.categorySubId.postValue(subCategoryIds[index])
+                                coroutineScope.launch { state.scrollToItem(0) }
+                                pagingItems?.refresh()
+                            },
+                            text = { Text(label) }
+                        )
+                    }
+                }
             }
-            if (topped != null) {
-                ZebraBox(
-                    index, modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            openTopic(topped.topicId)
-                        }, content = { ToppedCard(topped) }
-                )
+
+            LoadingLazyColumn(
+                modifier = Modifier.fillMaxSize(), lazyPagingItems = pagingItems, state = state
+            ) { info, index ->
+                val (topic, topped) = info
+                if (topic != null) {
+                    ZebraBox(
+                        index, modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                openTopic(topic.topicId)
+                            }, content = { TopicCard(topic, onClickImage = { onNav(Route.ImagePreview(it)) }) }
+                    )
+                }
+                if (topped != null) {
+                    ZebraBox(
+                        index, modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                openTopic(topped.topicId)
+                            }, content = { ToppedCard(topped) }
+                    )
+                }
             }
         }
     }
@@ -214,6 +246,38 @@ fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
                 Text("${info.userNickName} Lv${info.userLevel}")
             }
             SimpleDateTime(info.createDateTime)
+        }
+
+        // 活动时间展示
+        if (info.beginTime != null && info.endTime != null) {
+            val begin = info.beginDateTime
+            val end = info.endDateTime
+            if (begin != null && end != null) {
+                val now = ZonedDateTime.now()
+                val isActive = !now.isBefore(begin) && !now.isAfter(end)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                ) {
+                    Text(
+                        text = "活动时间：${begin.monthValue.toString().padStart(2, '0')}-${
+                            begin.dayOfMonth.toString().padStart(2, '0')
+                        } ~ ${end.monthValue.toString().padStart(2, '0')}-${end.dayOfMonth.toString().padStart(2, '0')}",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (isActive) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "进行中",
+                            fontSize = 12.sp,
+                            color = Color(0xFF4CAF50) // 绿色
+                        )
+                    }
+                }
+            }
         }
     }
 }
