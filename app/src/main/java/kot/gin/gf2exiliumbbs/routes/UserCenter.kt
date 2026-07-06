@@ -389,6 +389,21 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
                         }
                     }
 
+                    // 迭代回廊勋章
+                    if (userDetail.endlessFloor > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ic_recommend_24), contentDescription = "迭代回廊")
+                            Text(text = "迭代回廊 ${userDetail.endlessFloor}层", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (userDetail.endlessRank > 0) {
+                                Text(
+                                    text = " (前${userDetail.endlessRank}%)",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+
                     // 签名 - 点击跳转到个人资料（仅自己的用户中心）
                     userDetail.signature.takeIf { it.isNotEmpty() }?.let {
                         Text(

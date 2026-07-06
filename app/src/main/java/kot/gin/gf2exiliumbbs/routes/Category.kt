@@ -252,6 +252,13 @@ fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
                         fontSize = 12.sp
                     )
                 }
+                if (info.endlessFloor > 0) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        "🏛️${info.endlessFloor}",
+                        fontSize = 12.sp
+                    )
+                }
             }
             info.createDateTime?.also { SimpleDateTime(it) }
         }

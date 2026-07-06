@@ -321,6 +321,14 @@ private fun DetailCard(
                             fontSize = 12.sp
                         )
                     }
+                    // 迭代回廊勋章
+                    if (info.endlessFloor > 0) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "🏛️${info.endlessFloor}",
+                            fontSize = 12.sp
+                        )
+                    }
 
                     if (info.showType != ShowType.NORMAL) {
                         Text("[${info.showType.description}]", color = MaterialTheme.colorScheme.error)
