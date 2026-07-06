@@ -185,7 +185,7 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                                                 // 标题加粗
                                                 Text(comment.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                                 Spacer(Modifier.width(8.dp))
-                                                SimpleDateTime(comment.createDateTime)
+                                                comment.createDateTime?.also { SimpleDateTime(it) }
                                             }
                                         }
                                     }

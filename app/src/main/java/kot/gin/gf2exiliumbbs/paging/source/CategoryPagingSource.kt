@@ -54,16 +54,29 @@ class CategoryPagingSource(
                 )
             } else {
                 dLog("查询版面主题, 版面: $categoryId, 子分类: $categorySubId")
+
+                val call = when (categoryId) {
+                    5 -> api.listByOfficial(
+                        sortType = sortType,
+                        lastTid = key.lastTid,
+                        pubTime = key.pubTime,
+                        replyTime = key.replyTime,
+                        hotValue = key.hotValue,
+                        categorySubId = categorySubId,
+                    )
+
+                    else -> api.listByCategory(
+                        categoryId = categoryId,
+                        sortType = sortType,
+                        lastTid = key.lastTid,
+                        pubTime = key.pubTime,
+                        replyTime = key.replyTime,
+                        hotValue = key.hotValue,
+                    )
+                }
+
                 // 查询其他版面主题
-                val res = api.listByCategory(
-                    categoryId = categoryId,
-                    sortType = sortType,
-                    lastTid = key.lastTid,
-                    pubTime = key.pubTime,
-                    replyTime = key.replyTime,
-                    hotValue = key.hotValue,
-                    categorySubId = categorySubId,
-                ).awaitSuspend() ?: throw GF2Exception(-1, "查询版面主题失败: 响应为空($categoryId)")
+                val res = call.awaitSuspend() ?: throw GF2Exception(-1, "查询版面主题失败: 响应为空($categoryId)")
                 res.list.forEach { result.add(Wrapper(it)) }
 
                 return LoadResult.Page(

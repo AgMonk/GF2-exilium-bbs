@@ -89,8 +89,8 @@ fun CategoryRoute(route: Route.Category, onNav: (Route) -> Unit) {
 
     // 子分类 Tab 状态
     var subCategoryIndex by remember { mutableIntStateOf(0) }
-    val subCategoryTabs = listOf("全部", "活动", "新闻", "公告")
-    val subCategoryIds = listOf<Int?>(null, 1, 2, 3)
+    val subCategoryTabs = listOf("活动", "新闻", "公告")
+    val subCategoryIds = listOf<Int?>(1, 2, 3)
 
 
     // 当前排序方式、排序菜单
@@ -245,11 +245,11 @@ fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
                 Avatar(avatar = info.userAvatar, frame = info.avatarFrame)
                 Text("${info.userNickName} Lv${info.userLevel}")
             }
-            SimpleDateTime(info.createDateTime)
+            info.createDateTime?.also { SimpleDateTime(it) }
         }
 
         // 活动时间展示
-        if (info.beginTime != null && info.endTime != null) {
+        if (info.beginDateTime != null && info.endDateTime != null) {
             val begin = info.beginDateTime
             val end = info.endDateTime
             if (begin != null && end != null) {

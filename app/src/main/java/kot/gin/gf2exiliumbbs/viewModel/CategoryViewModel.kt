@@ -22,7 +22,10 @@ import kot.gin.retrofit.enums.TopicSortType
 import kot.gin.retrofit.response.index.TopicCategory
 import kotlinx.coroutines.flow.Flow
 
-class CategoryViewModel(val categoryId: Int = 0) : ViewModel() {
+class CategoryViewModel(
+    val categoryId: Int = 0,
+
+    ) : ViewModel() {
     // 版面分类列表数据（用于显示所有版面分类）
     val categoryList: LiveData<List<GF2TopicCategory>> = App.INSTANCE.database.gf2TopicCategoryDao().listLiveData()
 
@@ -36,7 +39,7 @@ class CategoryViewModel(val categoryId: Int = 0) : ViewModel() {
         initialLoadSize = 10 // 首次加载数量
     )
     val sortType = MutableLiveData<TopicSortType>()
-    val categorySubId = MutableLiveData<Int?>(null)
+    val categorySubId = MutableLiveData(1)
 
     init {
         dLog("ViewModel 初始化")
