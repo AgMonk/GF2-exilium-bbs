@@ -244,6 +244,14 @@ fun TopicCard(info: TopicInfo, onClickImage: (String) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(avatar = info.userAvatar, frame = info.avatarFrame)
                 Text("${info.userNickName} Lv${info.userLevel}")
+                if (info.userTitle.isNotEmpty()) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        "[${info.userTitle}]",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp
+                    )
+                }
             }
             info.createDateTime?.also { SimpleDateTime(it) }
         }

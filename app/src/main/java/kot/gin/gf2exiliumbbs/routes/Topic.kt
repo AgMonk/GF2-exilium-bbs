@@ -313,6 +313,14 @@ private fun DetailCard(
                     Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
                         onNav(Route.UserCenter(info.userId))
                     })
+                    if (info.userTitle.isNotEmpty()) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "[${info.userTitle}]",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 12.sp
+                        )
+                    }
 
                     if (info.showType != ShowType.NORMAL) {
                         Text("[${info.showType.description}]", color = MaterialTheme.colorScheme.error)
