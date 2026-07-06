@@ -335,6 +335,17 @@ private fun DetailCard(
         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             Text(info.declare.description, modifier = Modifier.graphicsLayer { alpha = 0.4f })
         }
+        // AI生成内容标签
+        if (info.hasAi) {
+            Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    "🤖 包含AI生成内容",
+                    color = MaterialTheme.colorScheme.tertiary,
+                    fontSize = 12.sp,
+                    modifier = Modifier.graphicsLayer { alpha = 0.7f }
+                )
+            }
+        }
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) { // 所属版面
             Text(info.categoryName, modifier = Modifier.clickable { onNav(Route.Category(info.categoryId)) })
 

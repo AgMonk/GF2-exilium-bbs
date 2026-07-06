@@ -53,6 +53,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -149,6 +150,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     var declare by remember { mutableStateOf(TopicDeclare.FORBIDDEN) }
     // 表单数据:参与话题
     var themeInfo by remember { mutableStateOf(listOf<GF2HotTheme>()) }
+    // 表单数据:包含AI生成内容
+    var hasAi by remember { mutableStateOf(false) }
 
     // 版面选择状态
     var selectedCategoryId by remember { mutableStateOf(route.categoryId) }
@@ -199,6 +202,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 declare = detail.declare
                 themeInfo = detail.themeInfo.map { GF2HotTheme(it) }
                 selectedCategoryId = detail.categoryId
+                hasAi = detail.hasAi
                 // 将原图片添加到上传任务列表（标记为已上传状态）
                 detail.picList?.forEach { imageUrl ->
                     uploadTasks.let { currentTasks ->
@@ -223,6 +227,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                     themeInfo = draft.themeInfo?.map { GF2HotTheme(it) } ?: emptyList()
                     // 加载投票配置（如果有）
                     voteConfig = draft.voteInfo
+                    hasAi = draft.hasAi
                 }
             }
         }
@@ -282,7 +287,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                         info
                                     },
                                     declare = declare,
-                                    voteInfo = voteConfig
+                                    voteInfo = voteConfig,
+                                    hasAi = hasAi,
                                 )
                             }
                         }) {
@@ -352,7 +358,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                                     info.name = it.name
                                                     info
                                                 },
-                                                vote = voteConfig
+                                                vote = voteConfig,
+                                                hasAi = hasAi,
                                             )
                                         )
                                         // 发布成功后清除当前草稿ID
@@ -398,6 +405,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                                     info.name = it.name
                                                     info
                                                 },
+                                                hasAi = hasAi,
                                             )
                                         )
                                         refreshViewModel.triggerRefresh(route.type)
@@ -619,9 +627,11 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
     if (declarePickerVisible) {
         DeclarePickerDialog(
             currentDeclare = declare,
+            currentHasAi = hasAi,
             onDismiss = { declarePickerVisible = false },
-            onConfirm = { selected ->
+            onConfirm = { selected, aiChecked ->
                 declare = selected
+                hasAi = aiChecked
                 declarePickerVisible = false
             }
         )
@@ -666,6 +676,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                         declare = draft.declare
                         themeInfo = draft.themeInfo?.map { GF2HotTheme(it) } ?: emptyList()
                         voteConfig = draft.voteInfo
+                        hasAi = draft.hasAi
                     }
                     draftListVisible = false
                 }
@@ -1225,10 +1236,12 @@ fun ThemePickerDialog(
 @Composable
 fun DeclarePickerDialog(
     currentDeclare: TopicDeclare,
+    currentHasAi: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: (TopicDeclare) -> Unit
+    onConfirm: (TopicDeclare, Boolean) -> Unit
 ) {
     var selected by remember { mutableStateOf(currentDeclare) }
+    var aiChecked by remember { mutableStateOf(currentHasAi) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1253,10 +1266,29 @@ fun DeclarePickerDialog(
                         Text(declare.description)
                     }
                 }
+                // 分隔线
+                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(8.dp))
+                // AI生成内容复选框
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { aiChecked = !aiChecked }
+                        .padding(vertical = 8.dp)
+                ) {
+                    androidx.compose.material3.Checkbox(
+                        checked = aiChecked,
+                        onCheckedChange = { aiChecked = it }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("包含AI生成内容", color = MaterialTheme.colorScheme.tertiary)
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selected) }) {
+            TextButton(onClick = { onConfirm(selected, aiChecked) }) {
                 Text("确定")
             }
         },

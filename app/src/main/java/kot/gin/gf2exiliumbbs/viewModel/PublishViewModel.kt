@@ -516,7 +516,8 @@ class PublishViewModel : ViewModel() {
         pictureList: List<String> = emptyList(),
         themeInfo: List<kot.gin.retrofit.response.theme.ThemeInfo> = emptyList(),
         declare: kot.gin.retrofit.enums.TopicDeclare = kot.gin.retrofit.enums.TopicDeclare.FORBIDDEN,
-        voteInfo: List<VoteAdd>? = null
+        voteInfo: List<VoteAdd>? = null,
+        hasAi: Boolean = false,
     ): Int? {
         draftLoading.postValue(true)
         return try {
@@ -530,7 +531,8 @@ class PublishViewModel : ViewModel() {
                     pictureList = pictureList,
                     themeInfo = themeInfo,
                     declare = declare,
-                    vote = voteInfo
+                    vote = voteInfo,
+                    hasAi = hasAi,
                 )
             ).awaitSuspend()
 
