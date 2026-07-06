@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -56,6 +57,7 @@ import kot.gin.gf2exiliumbbs.utils.copyText
 import kot.gin.gf2exiliumbbs.viewModel.GameDataViewModel
 import kot.gin.retrofit.response.game.GameData
 import kot.gin.retrofit.response.game.Hero
+import kot.gin.retrofit.response.game.StageInfo
 
 /**
  * 游戏数据页
@@ -357,16 +359,25 @@ private fun HeroCard(hero: Hero) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    //                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // 角色等级
-                Text(
-                    text = "Lv.${hero.lv}",
-                    fontSize = 16.sp,
-                    color = Color.Black
-                )
+                // 角色等级 + 椎体
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Lv.${hero.lv}",
+                        fontSize = 16.sp,
+                        color = Color.Black
+                    )
+                    if (hero.grade > 0) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "✦${hero.grade}",
+                            color = Color.Black,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
             }
         }
     }
@@ -461,6 +472,30 @@ private fun StageInfoTab(data: GameData) {
                     }
                 }
             }
+            // 异位冲突
+            item {
+                CommonStageCard(stage = stages.darkZone, title = "异位冲突")
+            }
+            // 尘烟前线
+            item {
+                CommonStageCard(stage = stages.guildBattle, title = "尘烟前线")
+            }
+            // 拓界征途
+            item {
+                CommonStageCard(stage = stages.guildwarPoint, title = "拓界征途")
+            }
+            // 极限峰值
+            item {
+                CommonStageCard(stage = stages.simCombat, title = "极限峰值")
+            }
+            // 迭代回廊
+            item {
+                CommonStageCard(stage = stages.endlessTower, title = "迭代回廊")
+            }
+            // 遗珍回收（多赛季列表）
+            items(stages.rougeSeason.mapIndexed { index, stage -> (index + 1) to stage }) { (season, stage) ->
+                CommonStageCard(stage = stage, title = "赛季$season")
+            }
         }
     }
 }
@@ -506,5 +541,30 @@ private fun InfoItem(label: String, value: String) {
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium
         )
+    }
+}
+
+/**
+ * 通用战绩卡片（异位冲突、迭代回廊、尘烟前线、拓界征途、极限峰值、遗珍回收赛季）
+ */
+@Composable
+private fun CommonStageCard(stage: StageInfo.CommonStage, title: String) {
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
+        val pic = stage.showPic
+        AsyncImage(
+            model = pic,
+            contentDescription = title,
+            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.FillWidth
+        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalAlignment = Alignment.End,
+            modifier = Modifier.padding(12.dp)
+        ) {
+            Text(title, color = Color.White, fontSize = 20.sp)
+            Text("${stage.stageName}: ${stage.completePercent}", color = Color.White, fontSize = 20.sp)
+            Text(stage.name, color = Color.White, fontSize = 18.sp)
+        }
     }
 }
