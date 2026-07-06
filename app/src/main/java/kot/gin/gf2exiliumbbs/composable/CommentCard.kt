@@ -95,6 +95,14 @@ fun CommentCard(
                     Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
                         onNav(Route.UserCenter(info.userId))
                     })
+                    // 迭代回廊勋章
+                    if (info.endlessFloor > 0) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "🏛️${info.endlessFloor}",
+                            fontSize = 12.sp
+                        )
+                    }
 
                     // 回复目标
                     if (info.replyToUid != null) {
