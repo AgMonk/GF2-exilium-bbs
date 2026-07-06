@@ -313,6 +313,22 @@ private fun DetailCard(
                     Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
                         onNav(Route.UserCenter(info.userId))
                     })
+                    if (info.userTitle.isNotEmpty()) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "[${info.userTitle}]",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 12.sp
+                        )
+                    }
+                    // 迭代回廊勋章
+                    if (info.endlessFloor > 0) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "🏛️${info.endlessFloor}",
+                            fontSize = 12.sp
+                        )
+                    }
 
                     if (info.showType != ShowType.NORMAL) {
                         Text("[${info.showType.description}]", color = MaterialTheme.colorScheme.error)
@@ -334,6 +350,17 @@ private fun DetailCard(
         // 创作声明
         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             Text(info.declare.description, modifier = Modifier.graphicsLayer { alpha = 0.4f })
+        }
+        // AI生成内容标签
+        if (info.hasAi) {
+            Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    "🤖 包含AI生成内容",
+                    color = MaterialTheme.colorScheme.tertiary,
+                    fontSize = 12.sp,
+                    modifier = Modifier.graphicsLayer { alpha = 0.7f }
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) { // 所属版面
             Text(info.categoryName, modifier = Modifier.clickable { onNav(Route.Category(info.categoryId)) })

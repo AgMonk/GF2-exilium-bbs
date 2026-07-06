@@ -349,7 +349,7 @@ private fun SearchTopicCard(topic: TopicSearch, onClickImage: (String) -> Unit) 
                 Avatar(avatar = topic.userAvatar, frame = null)
                 Text("${topic.userNickName} Lv${topic.userLevel}")
             }
-            SimpleDateTime(topic.createDateTime)
+            topic.createDateTime?.also { SimpleDateTime(it) }
         }
     }
 }

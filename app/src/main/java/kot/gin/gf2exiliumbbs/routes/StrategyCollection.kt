@@ -115,7 +115,7 @@ fun StrategyCollectionRoute(route: Route.StrategyCollection, onNav: (Route) -> U
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text("浏览 ${post.viewNumber}")
-                                        SimpleDateTime(post.publishDateTime)
+                                        post.publishDateTime?.also { SimpleDateTime(it) }
                                     }
                                 }
                             }

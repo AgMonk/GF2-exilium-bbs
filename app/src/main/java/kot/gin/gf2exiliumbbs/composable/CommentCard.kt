@@ -95,6 +95,14 @@ fun CommentCard(
                     Text(info.userNickName, fontSize = 22.sp, modifier = Modifier.clickable {
                         onNav(Route.UserCenter(info.userId))
                     })
+                    // 迭代回廊勋章
+                    if (info.endlessFloor > 0) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "🏛️${info.endlessFloor}",
+                            fontSize = 12.sp
+                        )
+                    }
 
                     // 回复目标
                     if (info.replyToUid != null) {
@@ -104,11 +112,13 @@ fun CommentCard(
                     }
                 }
                 // 创建时间
-                Row(Modifier.clickable { showFullCreateTime = !showFullCreateTime }) {
-                    if (showFullCreateTime) {
-                        Text(DateTimeUtils.DEFAULT_DATE_TIME_FORMATTER.format(info.createDateTime))
-                    } else {
-                        SimpleDateTime(info.createDateTime)
+                info.createDateTime?.also {
+                    Row(Modifier.clickable { showFullCreateTime = !showFullCreateTime }) {
+                        if (showFullCreateTime) {
+                            Text(DateTimeUtils.DEFAULT_DATE_TIME_FORMATTER.format(it))
+                        } else {
+                            SimpleDateTime(it)
+                        }
                     }
                 }
                 //                Text(info.content)
@@ -145,7 +155,10 @@ fun CommentCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         // 最新回复时间
-                        SimpleDateTime(info.commentReply.maxBy { it.createDateTime }.createDateTime)
+                        info.commentReply.filter { it.createDateTime != null }
+                            .maxByOrNull { it.createDateTime!! }?.createDateTime?.also {
+                            SimpleDateTime(it)
+                        }
                         if (info.replyNum > 2) Text("共计 ${info.replyNum} 个回复")
                     }
                 }

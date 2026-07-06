@@ -185,7 +185,7 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                                                 // 标题加粗
                                                 Text(comment.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                                 Spacer(Modifier.width(8.dp))
-                                                SimpleDateTime(comment.createDateTime)
+                                                comment.createDateTime?.also { SimpleDateTime(it) }
                                             }
                                         }
                                     }
@@ -386,6 +386,21 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(R.drawable.ic_recommend_24), contentDescription = "个人认证")
                             Text(text = "个人认证: $it", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+
+                    // 迭代回廊勋章
+                    if (userDetail.endlessFloor > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ic_recommend_24), contentDescription = "迭代回廊")
+                            Text(text = "迭代回廊 ${userDetail.endlessFloor}层", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (userDetail.endlessRank > 0) {
+                                Text(
+                                    text = " (前${userDetail.endlessRank}%)",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
                     }
 
