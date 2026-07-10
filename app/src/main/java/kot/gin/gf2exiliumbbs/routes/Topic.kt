@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
@@ -300,6 +301,7 @@ private fun DetailCard(
     var showVoteDialog by remember { mutableStateOf(false) }
     var selectedVoteId by remember { mutableStateOf<Int?>(null) }
     var selectedVoteOptions by remember { mutableStateOf<Map<Int, List<Int>>>(emptyMap()) }
+    var voteSortOrder by remember { mutableStateOf(VoteSortOrder.ORIGINAL) }
 
     Column {
         Row { // 头像，IP，等级
@@ -529,7 +531,36 @@ private fun DetailCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        vote.options.forEach { option ->
+                        // 投票结果排序
+                        if (vote.hasVoted) {
+                            Spacer(Modifier.height(4.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("排序: ", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.width(4.dp))
+                                val sortEntries = listOf(
+                                    "原排序" to VoteSortOrder.ORIGINAL,
+                                    "升序" to VoteSortOrder.ASC,
+                                    "降序" to VoteSortOrder.DESC,
+                                )
+                                sortEntries.forEach { (label, order) ->
+                                    Text(
+                                        text = if (voteSortOrder == order) "● $label" else "○ $label",
+                                        fontSize = 12.sp,
+                                        color = if (voteSortOrder == order) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .clickable { voteSortOrder = order }
+                                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        val sortedOptions = when (voteSortOrder) {
+                            VoteSortOrder.ASC -> vote.options.sortedBy { it.count }
+                            VoteSortOrder.DESC -> vote.options.sortedByDescending { it.count }
+                            VoteSortOrder.ORIGINAL -> vote.options
+                        }
+                        sortedOptions.forEach { option ->
                             val isSelected = selectedVoteOptions[vote.voteId]?.contains(option.id) ?: false
                             fun onSelect() {
                                 if (vote.hasVoted) return
@@ -557,7 +588,10 @@ private fun DetailCard(
                                 modifier = Modifier
                                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
                                     .fillMaxWidth()
-                                    .background(if (option.isChecked) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerHighest)
+                                    .background(
+                                        if (option.isChecked) MaterialTheme.colorScheme.inversePrimary
+                                        else MaterialTheme.colorScheme.surfaceContainerHighest
+                                    )
                             ) {
                                 Row(modifier = Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (!vote.hasVoted) {
@@ -696,4 +730,13 @@ private fun DetailCard(
             }
         }
     }
+}
+
+/**
+ * 投票结果排序方式
+ */
+enum class VoteSortOrder {
+    ORIGINAL,
+    ASC,
+    DESC,
 }
