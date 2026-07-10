@@ -530,48 +530,57 @@ private fun DetailCard(
                         )
 
                         vote.options.forEach { option ->
+                            val isSelected = selectedVoteOptions[vote.voteId]?.contains(option.id) ?: false
+                            fun onSelect() {
+                                if (vote.hasVoted) return
+                                if (vote.maxSelect == 1) {
+                                    selectedVoteOptions = selectedVoteOptions.toMutableMap().apply {
+                                        put(vote.voteId, listOf(option.id))
+                                    }
+                                } else {
+                                    val currentSelected =
+                                        selectedVoteOptions[vote.voteId].orEmpty().toMutableList()
+                                    if (!isSelected) {
+                                        if (currentSelected.size < vote.maxSelect) {
+                                            currentSelected.add(option.id)
+                                        }
+                                    } else {
+                                        currentSelected.remove(option.id)
+                                    }
+                                    selectedVoteOptions = selectedVoteOptions.toMutableMap().apply {
+                                        put(vote.voteId, currentSelected)
+                                    }
+                                }
+                            }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
                                     .fillMaxWidth()
-                                    .background(if (option.isChecked) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerHighest),
-
-                                ) {
+                                    .background(if (option.isChecked) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerHighest)
+                            ) {
                                 Row(modifier = Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (!vote.hasVoted) {
                                         if (vote.maxSelect == 1) {
                                             RadioButton(
-                                                selected = selectedVoteOptions[vote.voteId]?.contains(option.id) ?: false,
-                                                onClick = {
-                                                    selectedVoteOptions = selectedVoteOptions.toMutableMap().apply {
-                                                        put(vote.voteId, listOf(option.id))
-                                                    }
-                                                },
+                                                selected = isSelected,
+                                                onClick = { onSelect() },
                                                 enabled = vote.maxSelect > 0
                                             )
                                         } else {
                                             Checkbox(
-                                                checked = selectedVoteOptions[vote.voteId]?.contains(option.id) ?: false,
-                                                onCheckedChange = { isChecked ->
-                                                    val currentSelected =
-                                                        selectedVoteOptions[vote.voteId].orEmpty().toMutableList()
-                                                    if (isChecked) {
-                                                        if (currentSelected.size < vote.maxSelect) {
-                                                            currentSelected.add(option.id)
-                                                        }
-                                                    } else {
-                                                        currentSelected.remove(option.id)
-                                                    }
-                                                    selectedVoteOptions = selectedVoteOptions.toMutableMap().apply {
-                                                        put(vote.voteId, currentSelected)
-                                                    }
-                                                },
+                                                checked = isSelected,
+                                                onCheckedChange = { onSelect() },
                                                 enabled = vote.maxSelect > 0
                                             )
                                         }
                                     }
-                                    Text(option.name, modifier = Modifier.weight(1f))
+                                    Text(
+                                        option.name,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable(enabled = !vote.hasVoted, onClick = { onSelect() })
+                                    )
                                     if (vote.hasVoted) {
                                         Text("${option.count}票 (${option.percent}%)", fontSize = 14.sp)
                                     }
@@ -594,10 +603,10 @@ private fun DetailCard(
                                             showVoteDialog = false
                                             onRefresh()
                                         } catch (e: Exception) {
-                                            if (e is kot.gin.retrofit.exception.GF2Exception) {
+                                            if (e is GF2Exception) {
                                                 toast("投票失败: ${e.code}, ${e.message}")
                                             } else {
-                                                kot.gin.gf2exiliumbbs.app.App.Companion.dLog("投票失败: ${e.message}")
+                                                App.dLog("投票失败: ${e.message}")
                                                 e.printStackTrace()
                                                 toast("投票失败")
                                             }
