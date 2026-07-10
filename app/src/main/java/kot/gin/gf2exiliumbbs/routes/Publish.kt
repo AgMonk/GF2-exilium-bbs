@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
@@ -1324,7 +1326,11 @@ fun VoteConfigDialog(
             )
         },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 if (voteList.isEmpty()) {
                     // 空状态
                     Text(
@@ -1335,20 +1341,14 @@ fun VoteConfigDialog(
                     )
                 } else {
                     // 投票卡片列表
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp)
-                    ) {
-                        itemsIndexed(voteList) { index, vote ->
-                            VoteCard(
-                                vote = vote,
-                                onEdit = { editingIndex = index },
-                                onDelete = {
-                                    voteList = voteList.toMutableList().also { it.removeAt(index) }
-                                }
-                            )
-                        }
+                    voteList.forEachIndexed { index, vote ->
+                        VoteCard(
+                            vote = vote,
+                            onEdit = { editingIndex = index },
+                            onDelete = {
+                                voteList = voteList.toMutableList().also { it.removeAt(index) }
+                            }
+                        )
                     }
                 }
 
@@ -1555,7 +1555,9 @@ fun VoteEditDialog(
         title = { Text("编辑投票") },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
             ) {
                 // 投票标题
                 TextField(
@@ -1626,12 +1628,8 @@ fun VoteEditDialog(
                 Text("投票选项:", style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(4.dp))
 
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                ) {
-                    itemsIndexed(options) { index, option ->
+                Column {
+                    options.forEachIndexed { index, option ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
