@@ -87,6 +87,13 @@ fun HeroListRoute(route: Route.HeroList, onNav: (Route) -> Unit) {
                     }
                 },
                 actions = {
+                    // 清空按钮
+                    TextButton(
+                        onClick = { selectedIds.clear() },
+                        enabled = selectedIds.isNotEmpty()
+                    ) {
+                        Text("清空")
+                    }
                     TextButton(
                         onClick = {
                             viewModel.submitHeroSeq(selectedIds.toList()) {
@@ -252,11 +259,8 @@ private fun HeroCard(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "Lv.${hero.heroLevel}",
-                    fontSize = 14.sp,
-                    color = Color.White
-                )
+                // 角色等级 + 椎体（对齐游戏数据界面格式）
+                HeroLevel(level = hero.heroLevel, grade = hero.heroGrade)
             }
         }
     }
