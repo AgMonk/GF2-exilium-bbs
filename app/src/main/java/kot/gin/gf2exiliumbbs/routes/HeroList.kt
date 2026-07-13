@@ -5,11 +5,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -87,6 +90,13 @@ fun HeroListRoute(route: Route.HeroList, onNav: (Route) -> Unit) {
                     }
                 },
                 actions = {
+                    // 清空按钮
+                    TextButton(
+                        onClick = { selectedIds.clear() },
+                        enabled = selectedIds.isNotEmpty()
+                    ) {
+                        Text("清空")
+                    }
                     TextButton(
                         onClick = {
                             viewModel.submitHeroSeq(selectedIds.toList()) {
@@ -252,11 +262,22 @@ private fun HeroCard(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "Lv.${hero.heroLevel}",
-                    fontSize = 14.sp,
-                    color = Color.White
-                )
+                // 角色等级 + 椎体（对齐游戏数据界面格式）
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Lv.${hero.heroLevel}",
+                        fontSize = 14.sp,
+                        color = Color.Black,
+                    )
+                    if (hero.heroGrade > 0) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "✦${hero.heroGrade}",
+                            color = Color(0xFFFFD700),
+                            fontSize = 14.sp
+                        )
+                    }
+                }
             }
         }
     }

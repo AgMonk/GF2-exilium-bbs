@@ -373,7 +373,7 @@ private fun HeroCard(hero: Hero) {
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = "✦${hero.grade}",
-                            color = Color.Black,
+                            color = Color(0xFFFFD700),
                             fontSize = 14.sp
                         )
                     }
