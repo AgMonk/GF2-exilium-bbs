@@ -1,5 +1,6 @@
 package kot.gin.gf2exiliumbbs.routes
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ContentCopy
@@ -363,21 +365,32 @@ private fun HeroCard(hero: Hero) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // 角色等级 + 椎体
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Lv.${hero.lv}",
-                        fontSize = 16.sp,
-                        color = Color.Black
-                    )
-                    if (hero.grade > 0) {
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = "✦${hero.grade}",
-                            color = Color(0xFFFFD700),
-                            fontSize = 14.sp
-                        )
-                    }
-                }
+                HeroLevel(level = hero.lv, grade = hero.grade)
+            }
+        }
+    }
+}
+
+@Composable
+fun HeroLevel(level: Int, grade: Int) {
+    // 角色等级 + 椎体
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = "Lv.${level}",
+            fontSize = 16.sp,
+            color = Color.Black
+        )
+        if (grade > 0) {
+            Spacer(Modifier.width(4.dp))
+            Box(
+                modifier = Modifier
+                    .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
+            ) {
+                Text(
+                    text = "✦${grade}",
+                    color = Color(0xFFFFD700),
+                    fontSize = 14.sp
+                )
             }
         }
     }
