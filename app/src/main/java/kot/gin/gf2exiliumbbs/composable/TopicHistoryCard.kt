@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kot.gin.gf2exiliumbbs.database.entity.GF2TopicHistory
-import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
 
 @Composable
 fun TopicHistoryCard(history: GF2TopicHistory, onClickImage: (String) -> Unit, onClick: () -> Unit) {
@@ -43,8 +42,7 @@ fun TopicHistoryCard(history: GF2TopicHistory, onClickImage: (String) -> Unit, o
                         modifier = Modifier
                             .size(100.dp)
                             .clickable { onClickImage(url) },
-                        loading = { LoadingSop(100.dp) },
-                        useThumbnail = MMKVPreference.topicImageUseThumbnail
+                        loading = { LoadingSop(100.dp) }
                     )
                 }
             }

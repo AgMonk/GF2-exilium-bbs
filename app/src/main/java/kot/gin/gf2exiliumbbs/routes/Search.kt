@@ -325,8 +325,7 @@ private fun SearchTopicCard(topic: TopicSearch, onClickImage: (String) -> Unit) 
                         modifier = Modifier
                             .size(100.dp)
                             .clickable { onClickImage(url) },
-                        loading = { LoadingSop(100.dp) },
-                        useThumbnail = MMKVPreference.topicImageUseThumbnail
+                        loading = { LoadingSop(100.dp) }
                     )
                 }
             }

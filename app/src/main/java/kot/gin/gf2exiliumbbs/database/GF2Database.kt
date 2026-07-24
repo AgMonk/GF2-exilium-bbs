@@ -22,7 +22,6 @@ import kot.gin.gf2exiliumbbs.database.dao.GF2StrategyModuleDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2TopicCategoryDao
 import kot.gin.gf2exiliumbbs.database.dao.GF2TopicHistoryDao
 import kot.gin.gf2exiliumbbs.database.dao.ReplyDraftDao
-import kot.gin.gf2exiliumbbs.database.dao.ThumbnailCacheDao
 import kot.gin.gf2exiliumbbs.database.entity.CustomEmojiGroupE
 import kot.gin.gf2exiliumbbs.database.entity.CustomEmojiItemE
 import kot.gin.gf2exiliumbbs.database.entity.EmojiGroupE
@@ -40,11 +39,10 @@ import kot.gin.gf2exiliumbbs.database.entity.GF2StrategyModule
 import kot.gin.gf2exiliumbbs.database.entity.GF2TopicCategory
 import kot.gin.gf2exiliumbbs.database.entity.GF2TopicHistory
 import kot.gin.gf2exiliumbbs.database.entity.ReplyDraft
-import kot.gin.gf2exiliumbbs.database.entity.ThumbnailCache
 
 @Database(
-    version = 2,
-    entities = [GF2Account::class, ThumbnailCache::class, EmojiItemE::class, EmojiGroupE::class,
+    version = 3,
+    entities = [GF2Account::class, EmojiItemE::class, EmojiGroupE::class,
         CustomEmojiGroupE::class, CustomEmojiItemE::class,
         EmojiUsageHistory::class, FavoriteImage::class, GF2AppRelease::class, GF2TopicCategory::class,
         GF2PublishCategory::class, GF2Banner::class, GF2HotTheme::class, GF2TopicHistory::class,
@@ -56,7 +54,6 @@ import kot.gin.gf2exiliumbbs.database.entity.ThumbnailCache
 @TypeConverters(MyTypeConverter::class)
 abstract class GF2Database : RoomDatabase() {
     abstract fun accountDao(): GF2AccountDao
-    abstract fun thumbnailCacheDao(): ThumbnailCacheDao
     abstract fun emojiItemEDao(): EmojiItemEDao
     abstract fun emojiGroupEDao(): EmojiGroupEDao
     abstract fun emojiUsageHistoryDao(): EmojiUsageHistoryDao
