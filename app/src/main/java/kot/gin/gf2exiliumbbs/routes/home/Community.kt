@@ -140,7 +140,7 @@ private fun Banner(duration: Int = 5, onNav: (Route) -> Unit) {
                         val route = item.jumpAddr.toRoute()
                         if (item.jumpType == BannerInfo.JumpType.INNER_LINK && route != null) {
                             onNav(route)
-                        } else {
+                        } else if (item.jumpType == BannerInfo.JumpType.OUT_LINK) {
                             App.openUrl(item.jumpAddr, context)
                         }
                     })
@@ -443,20 +443,21 @@ private fun StrategyModuleContent(
 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         list.forEach {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
-                .width(width)
-                .clickable {
-                    if (it.contentType == StrategyModuleType.SINGLE) {
-                        val route = it.content.toRoute()
-                        if (route != null) {
-                            onNav(route)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
+                    .width(width)
+                    .clickable {
+                        if (it.contentType == StrategyModuleType.SINGLE) {
+                            val route = it.content.toRoute()
+                            if (route != null) {
+                                onNav(route)
+                            } else {
+                                App.openUrl(it.content, context)
+                            }
                         } else {
-                            App.openUrl(it.content, context)
+                            onNav(Route.StrategyCollection(it.id))
                         }
-                    } else {
-                        onNav(Route.StrategyCollection(it.id))
-                    }
-                }) {
+                    }) {
                 AsyncImage(model = it.imgUrl, contentDescription = "主题封面")
                 Text(it.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
