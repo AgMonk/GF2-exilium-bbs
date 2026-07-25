@@ -40,6 +40,22 @@ import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.utils.downloadManager
 import kot.gin.gf2exiliumbbs.utils.enqueue
 import kot.gin.gf2exiliumbbs.viewModel.PublishViewModel
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
+private fun getOriginalImageUrl(url: String): String {
+    val httpUrl = url.toHttpUrlOrNull() ?: return url
+    val builder = httpUrl.newBuilder()
+    httpUrl.queryParameterNames.forEach { param ->
+        if (param.startsWith("x-oss-process") ||
+            param.startsWith("w_") ||
+            param.startsWith("h_") ||
+            param == "quality"
+        ) {
+            builder.removeAllQueryParameters(param)
+        }
+    }
+    return builder.build().toString()
+}
 
 /**
  */
@@ -51,6 +67,8 @@ fun ImagePreview(route: Route.ImagePreview, onNav: (Route) -> Unit) {
     var dragOffsetX by remember { mutableFloatStateOf(0F) }
     var dragOffsetY by remember { mutableFloatStateOf(0F) }
     val viewModel: PublishViewModel = viewModel()
+
+    val originalUrl = getOriginalImageUrl(route.url)
 
     // 从 LiveData 中观察收藏状态
     val favoriteImages by viewModel.favoriteImages.observeAsState(listOf())
@@ -82,7 +100,7 @@ fun ImagePreview(route: Route.ImagePreview, onNav: (Route) -> Unit) {
                 Icon(Icons.Filled.Refresh, contentDescription = "重置")
             }
             IconButton(onClick = {
-                App.INSTANCE.downloadManager.enqueue(route.url, dir = "gf2exiliumbbs/images")
+                App.INSTANCE.downloadManager.enqueue(originalUrl, dir = "gf2exiliumbbs/images")
                 toast("下载已开始")
             }) {
                 Icon(Icons.Filled.Download, contentDescription = "下载原图")
@@ -91,9 +109,9 @@ fun ImagePreview(route: Route.ImagePreview, onNav: (Route) -> Unit) {
             // 收藏/取消收藏按钮
             IconButton(onClick = {
                 if (isFavorited) {
-                    viewModel.removeFavoriteImage(route.url)
+                    viewModel.removeFavoriteImage(originalUrl)
                 } else {
-                    viewModel.addFavoriteImage(route.url)
+                    viewModel.addFavoriteImage(originalUrl)
                 }
             }) {
                 Icon(
@@ -123,7 +141,7 @@ fun ImagePreview(route: Route.ImagePreview, onNav: (Route) -> Unit) {
                 }
         ) {
             SubcomposeAsyncImage(
-                model = route.url,
+                model = originalUrl,
                 contentDescription = "全屏预览图",
                 loading = { LoadingSop(120.dp) },
                 modifier = Modifier
