@@ -4,6 +4,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -73,6 +76,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import kot.gin.gf2exiliumbbs.MainActivity
 import kot.gin.gf2exiliumbbs.R
 import kot.gin.gf2exiliumbbs.app.App
+import kot.gin.gf2exiliumbbs.app.App.Companion.awaitSuspend
 import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.onClickLink
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
@@ -85,6 +89,7 @@ import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.ThemeRow
 import kot.gin.gf2exiliumbbs.composable.ZebraBox
 import kot.gin.gf2exiliumbbs.enums.PublishType
+import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.utils.TopicOps
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
@@ -94,8 +99,10 @@ import kot.gin.retrofit.enums.CommentSortType
 import kot.gin.retrofit.enums.ComplaintReason
 import kot.gin.retrofit.enums.ShowType
 import kot.gin.retrofit.exception.GF2Exception
+import kot.gin.retrofit.parameter.topic.TopicLikesForm
 import kot.gin.retrofit.response.comment.CommentInfo
 import kot.gin.retrofit.response.topic.TopicDetail
+import kot.gin.retrofit.response.topic.TopicLikeUser
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -279,6 +286,24 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
     }
 }
 
+/**
+ * AI生成内容标签文案 (has_ai: 0=无,1=声明,2=疑似,3=判定)
+ */
+@Composable
+private fun AiTagText(text: String) {
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text,
+            color = MaterialTheme.colorScheme.tertiary,
+            fontSize = 12.sp,
+            modifier = Modifier.graphicsLayer { alpha = 0.7f }
+        )
+    }
+}
+
 @Composable
 private fun DetailCard(
     info: TopicDetail,
@@ -302,6 +327,20 @@ private fun DetailCard(
     var selectedVoteId by remember { mutableStateOf<Int?>(null) }
     var selectedVoteOptions by remember { mutableStateOf<Map<Int, List<Int>>>(emptyMap()) }
     var voteSortOrder by remember { mutableStateOf(VoteSortOrder.ORIGINAL) }
+
+    // 最近赞过的用户列表
+    var likeUsers by remember { mutableStateOf<List<TopicLikeUser>>(emptyList()) }
+    LaunchedEffect(info.topicId) {
+        if (info.likeNum > 0) {
+            try {
+                likeUsers = Repo.get().topicApi.likes(
+                    TopicLikesForm(topicId = info.topicId, pageNum = 1, pageSize = 15)
+                ).awaitSuspend()?.list ?: emptyList()
+            } catch (e: Exception) {
+                dLog("查询点赞用户列表失败: ${e.message}")
+            }
+        }
+    }
 
     Column {
         Row { // 头像，IP，等级
@@ -355,16 +394,11 @@ private fun DetailCard(
         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             Text(info.declare.description, modifier = Modifier.graphicsLayer { alpha = 0.4f })
         }
-        // AI生成内容标签
-        if (info.hasAi) {
-            Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    "🤖 包含AI生成内容",
-                    color = MaterialTheme.colorScheme.tertiary,
-                    fontSize = 12.sp,
-                    modifier = Modifier.graphicsLayer { alpha = 0.7f }
-                )
-            }
+        // AI生成内容标签 (0=无,1=声明,2=疑似,3=判定)
+        when (info.hasAi) {
+            1 -> AiTagText("🤖 包含AI生成内容")
+            2 -> AiTagText("🤖 疑似包含AI生成内容")
+            3 -> AiTagText("🤖 判定为AI生成内容")
         }
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) { // 所属版面
             Text(info.categoryName, modifier = Modifier.clickable { onNav(Route.Category(info.categoryId)) })
@@ -471,6 +505,43 @@ private fun DetailCard(
                     Text(dislikeNum.toString())
                 }
 
+            }
+        }
+
+        // 最近赞过的人
+        if (likeUsers.isNotEmpty()) {
+            Column(modifier = Modifier.padding(top = 4.dp)) {
+                Text(
+                    "最近赞过的人",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .horizontalScroll(rememberScrollState())
+                ) {
+                    likeUsers.forEach { user ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .width(48.dp)
+                                .clickable { onNav(Route.UserCenter(user.id)) }
+                        ) {
+                            Avatar(size = 36.dp, avatar = user.avatar)
+                            Text(
+                                user.nickName,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
             }
         }
 

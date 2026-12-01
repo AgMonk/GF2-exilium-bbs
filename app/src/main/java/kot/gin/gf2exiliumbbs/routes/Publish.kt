@@ -206,7 +206,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                 declare = detail.declare
                 themeInfo = detail.themeInfo.map { GF2HotTheme(it) }
                 selectedCategoryId = detail.categoryId
-                hasAi = detail.hasAi
+                // hasAi为Int状态值(0=无,1=声明,2=疑似,3=判定)，编辑表单仅还原"已声明"状态
+                hasAi = detail.hasAi == 1
                 // 将原图片添加到上传任务列表（标记为已上传状态）
                 detail.picList?.forEach { imageUrl ->
                     uploadTasks.let { currentTasks ->
@@ -231,7 +232,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                     themeInfo = draft.themeInfo?.map { GF2HotTheme(it) } ?: emptyList()
                     // 加载投票配置（如果有）
                     voteConfig = draft.voteInfo
-                    hasAi = draft.hasAi
+                    // hasAi为Int状态值(0=无,1=声明,2=疑似,3=判定)，仅还原"已声明"状态
+                    hasAi = draft.hasAi == 1
                 }
             }
         }
@@ -363,7 +365,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                                     info
                                                 },
                                                 vote = voteConfig,
-                                                hasAi = hasAi,
+                                                aiContent = hasAi,
                                             )
                                         )
                                         // 发布成功后清除当前草稿ID
@@ -409,7 +411,7 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                                                     info.name = it.name
                                                     info
                                                 },
-                                                hasAi = hasAi,
+                                                aiContent = hasAi,
                                             )
                                         )
                                         refreshViewModel.triggerRefresh(route.type)
@@ -680,7 +682,8 @@ fun PublishRoute(route: Route.Publish, onNav: (Route) -> Unit, onBack: () -> Uni
                         declare = draft.declare
                         themeInfo = draft.themeInfo?.map { GF2HotTheme(it) } ?: emptyList()
                         voteConfig = draft.voteInfo
-                        hasAi = draft.hasAi
+                        // hasAi为Int状态值(0=无,1=声明,2=疑似,3=判定)，仅还原"已声明"状态
+                        hasAi = draft.hasAi == 1
                     }
                     draftListVisible = false
                 }

@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -55,14 +57,16 @@ import kot.gin.gf2exiliumbbs.viewModel.ExchangeViewModel
 import kot.gin.gf2exiliumbbs.viewModel.SignInViewModel
 import kot.gin.gf2exiliumbbs.viewModel.TaskViewModel
 import kot.gin.retrofit.response.exchangeableItem.ExchangeableItem
-import kot.gin.retrofit.response.task.MonthSignInStatus
 import kot.gin.retrofit.response.task.ScoreLog
+import kot.gin.retrofit.response.task.SignInHistory
+import kot.gin.retrofit.response.task.SignInMonth
+import kot.gin.retrofit.response.task.SignInRewardDay
 import kot.gin.retrofit.response.user.UserDetail
 import kot.gin.retrofit.utils.DateTimeUtils.Companion.DEFAULT_DATE_TIME_FORMATTER
+import kot.gin.retrofit.utils.secToZdt
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 
 /**
  * TabPage-日常
@@ -103,9 +107,10 @@ fun Daily(onNav: (Route) -> Unit) {
                 modifier = Modifier.weight(1f),
                 tabList = listOf(
                     TabInfo(text = "签到") { CheckInTabContent() },
-                    TabInfo(text = "任务列表") { TaskTabContent() },
-                    TabInfo(text = "兑换道具") { ExchangeTabContent() },
-                    TabInfo(text = "积分历史") { HistoryTabContent() }
+                    TabInfo(text = "任务") { TaskTabContent() },
+                    TabInfo(text = "兑换") { ExchangeTabContent() },
+                    TabInfo(text = "已签到") { SignInHistoryTabContent() },
+                    TabInfo(text = "积分") { HistoryTabContent() }
                 )
             )
         }
@@ -190,8 +195,12 @@ private fun UserDailyInfoSection(userDetail: UserDetail) {
 private fun CheckInTabContent() {
     val viewModel: SignInViewModel = viewModel()
     val isTodaySigned by viewModel.isTodaySigned.observeAsState(false)
+    val canRepair by viewModel.canRepair.observeAsState(false)
     val loadingCalendar by viewModel.loadingCalendar.observeAsState(false)
     val loadingSignIn by viewModel.loadingSignIn.observeAsState(false)
+    val loadingRepair by viewModel.loadingRepair.observeAsState(false)
+    val monthData by viewModel.monthDataValue.observeAsState(null)
+    val limitedData by viewModel.limitedDataValue.observeAsState(null)
 
     Column(
         modifier = Modifier
@@ -199,7 +208,7 @@ private fun CheckInTabContent() {
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 标题和签到按钮
+        // 标题和签到/补签按钮
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -210,23 +219,42 @@ private fun CheckInTabContent() {
                 style = MaterialTheme.typography.titleLarge
             )
 
-            Button(
-                onClick = { viewModel.signIn() },
-                enabled = !loadingSignIn && !isTodaySigned,
-                modifier = Modifier.padding(horizontal = 8.dp)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (loadingSignIn) {
-                    LoadingSop(size = 32.dp)
-                } else {
-                    Text(if (isTodaySigned) "已签到" else "签到")
+                // 补签按钮（消耗积分，次数有限）
+                if (canRepair) {
+                    Button(
+                        onClick = { viewModel.repair() },
+                        enabled = !loadingRepair
+                    ) {
+                        if (loadingRepair) {
+                            LoadingSop(size = 32.dp)
+                        } else {
+                            Text("补签")
+                        }
+                    }
+                }
+
+                Button(
+                    onClick = { viewModel.signIn() },
+                    enabled = !loadingSignIn && !isTodaySigned,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                ) {
+                    if (loadingSignIn) {
+                        LoadingSop(size = 32.dp)
+                    } else {
+                        Text(if (isTodaySigned) "已签到" else "签到")
+                    }
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // 显示加载状态或日历
-        if (loadingCalendar) {
+        // 显示加载状态或日历（普通 + 限定双日历）
+        if (loadingCalendar && monthData == null) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -234,24 +262,55 @@ private fun CheckInTabContent() {
                 LoadingSop(size = 160.dp)
             }
         } else {
-            // 签到日历 - 直接调用，不需要传递数据
-            SignInCalendar()
+            SignInGrid(monthData, limitedData)
         }
     }
 }
 
 /**
- * 签到日历组件
+ * 签到日历网格（普通日历 + 可选的限定活动日历）
  */
 @Composable
-private fun SignInCalendar() {
-    val viewModel: SignInViewModel = viewModel()
-    val calendarData: MonthSignInStatus? by viewModel.calendarDataValue.observeAsState(null)
+private fun SignInGrid(month: SignInMonth?, limited: SignInMonth?) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(7),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        // 普通签到日历
+        signInMonthItems(month)
 
-    // 使用北京时间获取当前月份
+        // 限定签到活动日历
+        if (limited != null) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "限定签到",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+            signInMonthItems(limited)
+        }
+    }
+}
+
+/**
+ * 单个月历的星期标题、空白填充与日期格子
+ */
+private fun LazyGridScope.signInMonthItems(month: SignInMonth?) {
     val beijingZone = ZoneId.of("Asia/Shanghai")
     val nowBeijing = ZonedDateTime.now(beijingZone)
-    val currentMonth = YearMonth.from(nowBeijing)
+    // 优先使用服务端返回的年月，缺省时使用当前北京时间
+    val currentMonth =
+        if (month != null && month.year > 0 && month.month > 0) YearMonth.of(month.year, month.month)
+        else YearMonth.from(nowBeijing)
     val daysInMonth = currentMonth.lengthOfMonth()
     val firstDayOfMonth = currentMonth.atDay(1)
     // ISO标准：周一=1, 周日=7。调整为：周一=0, 周日=6
@@ -259,166 +318,150 @@ private fun SignInCalendar() {
 
     // 星期标题
     val weekDays = listOf("一", "二", "三", "四", "五", "六", "日")
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        // 月份标题
-        Text(
-            text = currentMonth.format(DateTimeFormatter.ofPattern("yyyy年MM月")),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        // 星期标题行
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+    items(weekDays.size) { index ->
+        Box(
+            modifier = Modifier.aspectRatio(1f),
+            contentAlignment = Alignment.Center
         ) {
-            weekDays.forEach { day ->
+            Text(
+                text = weekDays[index],
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    // 空白填充（月初前的空白天数）
+    items(dayOfWeekOffset) {
+        Box(modifier = Modifier.aspectRatio(1f))
+    }
+
+    // 日期格子
+    items(daysInMonth) { index ->
+        val day = index + 1
+        // 使用北京时间判断是否为今天
+        val isToday = day == nowBeijing.dayOfMonth && currentMonth == YearMonth.from(nowBeijing)
+
+        // 该日奖励与签到/补签状态直接来自服务端
+        val reward = month?.days?.firstOrNull { it.day == day }
+
+        SignInDayCell(day = day, reward = reward, isToday = isToday)
+    }
+}
+
+/**
+ * 签到日历日期格子：展示当日奖励图标与签到/补签状态
+ */
+@Composable
+private fun SignInDayCell(
+    day: Int,
+    reward: SignInRewardDay?,
+    isToday: Boolean
+) {
+    val isSigned = reward?.isSigned == true
+    val isRepair = reward?.isRepair == true
+
+    Card(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(8.dp)),
+        border = if (isToday) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        } else null
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            // 背景图片（无论是否已签到都显示）
+            if (reward?.itemPic?.isNotEmpty() == true) {
+                AsyncImage(
+                    model = reward.itemPic,
+                    contentDescription = reward.itemName,
+                    modifier = Modifier.fillMaxSize(),
+                    alpha = if (isSigned || isRepair) 0.5f else 1.0f // 已签到/补签50%，未签到100%
+                )
+            }
+
+            // 半透明遮罩（仅已签到/补签用黑色）
+            if (isSigned || isRepair) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .aspectRatio(1f),
-                    contentAlignment = Alignment.Center
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.5f))
+                )
+            }
+
+            // 内容层
+            if (isSigned || isRepair) {
+                // 已签到/补签：居中显示日期和文字
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
+                    // 日期数字
                     Text(
-                        text = day,
+                        text = day.toString(),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = Color.White
+                        )
+                    )
+
+                    // 签到状态文字
+                    Text(
+                        text = if (isRepair) "已补签" else "已签到",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.White,
+                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
-            }
-        }
+            } else {
+                // 未签到：左上角显示日期，右下角显示奖励数量
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // 日历网格
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(7),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            // 空白填充（月初前的空白天数）
-            items(dayOfWeekOffset) {
-                Box(modifier = Modifier.aspectRatio(1f))
-            }
-
-            // 日期格子
-            items(daysInMonth) { index ->
-                val day = index + 1
-                // 使用北京时间判断是否为今天
-                val isToday = day == nowBeijing.dayOfMonth
-
-                // 根据API数据计算该天是否已签到
-                val currentDate = currentMonth.atDay(day)
-                val isSigned = calendarData?.let {
-                    !currentDate.isBefore(it.startDate) &&
-                            !currentDate.isAfter(it.endDate) &&
-                            day <= it.signInDays
-                } == true
-
-                // 获取奖励信息（不判断是否已签到，直接显示）
-                val reward = calendarData?.list?.get((index))
-
-                Card(
+                // 日期数字（左上角，带小遮罩）
+                Box(
                     modifier = Modifier
-                        .aspectRatio(1f)
-                        .clip(RoundedCornerShape(8.dp)),
-                    border = if (isToday) {
-                        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                    } else null
+                        .align(Alignment.TopStart)
+                        .padding(4.dp)
+                        .background(
+                            Color.Black.copy(alpha = 0.5f),
+                            RoundedCornerShape(4.dp)
+                        )
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
+                    Text(
+                        text = day.toString(),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = Color.White
+                        )
+                    )
+                }
+
+                // 奖励数量（右下角，带小遮罩，>=1000 显示 x1k 缩写）
+                if (reward != null && reward.itemCount > 0) {
+                    val countText = if (reward.itemCount >= 1000) {
+                        "x${reward.itemCount / 1000}k"
+                    } else {
+                        "x${reward.itemCount}"
+                    }
                     Box(
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(4.dp)
+                            .background(
+                                Color.Black.copy(alpha = 0.6f),
+                                RoundedCornerShape(4.dp)
+                            )
+                            .padding(horizontal = 4.dp, vertical = 1.dp)
                     ) {
-                        // 背景图片（无论是否已签到都显示）
-                        if (reward?.itemPic?.isNotEmpty() == true) {
-                            AsyncImage(
-                                model = reward.itemPic,
-                                contentDescription = reward.itemName,
-                                modifier = Modifier.fillMaxSize(),
-                                alpha = if (isSigned) 0.5f else 1.0f // 已签到50%，未签到100%
+                        Text(
+                            text = countText,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = Color.White
                             )
-                        }
-
-                        // 半透明遮罩（仅已签到用黑色）
-                        if (isSigned) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.5f))
-                            )
-                        }
-
-                        // 内容层
-                        if (isSigned) {
-                            // 已签到：居中显示日期和“已签到”文字
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                // 日期数字
-                                Text(
-                                    text = day.toString(),
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        color = Color.White
-                                    )
-                                )
-
-                                // 已签到文字
-                                Text(
-                                    text = "已签到",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(top = 2.dp)
-                                )
-                            }
-                        } else {
-                            // 未签到：左上角显示日期，右下角显示奖励数量
-
-                            // 日期数字（左上角，带小遮罩）
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(4.dp)
-                                    .background(
-                                        Color.Black.copy(alpha = 0.5f),
-                                        RoundedCornerShape(4.dp)
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = day.toString(),
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        color = Color.White
-                                    )
-                                )
-                            }
-
-                            // 奖励数量（右下角，带小遮罩）
-                            if (reward != null && reward.itemCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(4.dp)
-                                        .background(
-                                            Color.Black.copy(alpha = 0.6f),
-                                            RoundedCornerShape(4.dp)
-                                        )
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = "x${reward.itemCount}",
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            color = Color.White
-                                        )
-                                    )
-                                }
-                            }
-                        }
+                        )
                     }
                 }
             }
@@ -745,6 +788,102 @@ private fun ExchangeableItemCard(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * 签到历史标签页内容 - 签到领取记录
+ */
+@Composable
+private fun SignInHistoryTabContent() {
+    val viewModel: TaskViewModel = viewModel()
+    val signInHistoryPagingItems = viewModel.signInHistoryFlow.collectAsLazyPagingItems()
+
+    // 使用 LazyColumn 显示签到领取记录
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        items(signInHistoryPagingItems.itemCount) { index ->
+            val record = signInHistoryPagingItems[index]
+            if (record != null) {
+                SignInHistoryCard(record = record)
+            }
+        }
+
+        // 加载状态
+        if (signInHistoryPagingItems.loadState.append is LoadState.Loading) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LoadingSop(size = 32.dp)
+                }
+            }
+        }
+
+        // 初始加载状态
+        if (signInHistoryPagingItems.loadState.refresh is LoadState.Loading && signInHistoryPagingItems.itemCount == 0) {
+            item {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LoadingSop(size = 160.dp)
+                }
+            }
+        }
+
+        // 空数据状态
+        if (signInHistoryPagingItems.loadState.refresh is LoadState.NotLoading && signInHistoryPagingItems.itemCount == 0) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("暂无签到领取记录")
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 签到领取记录卡片组件
+ */
+@Composable
+private fun SignInHistoryCard(record: SignInHistory.Item) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // 奖励内容
+            Text(
+                text = record.rewardItems,
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // 领取时间 (Unix秒级时间戳)
+            Text(
+                text = DEFAULT_DATE_TIME_FORMATTER.format(record.createTime.secToZdt()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

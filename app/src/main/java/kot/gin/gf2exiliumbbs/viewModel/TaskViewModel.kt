@@ -13,7 +13,9 @@ import kot.gin.gf2exiliumbbs.app.App.Companion.dLog
 import kot.gin.gf2exiliumbbs.app.App.Companion.toast
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.paging.source.ScoreLogPagingSource
+import kot.gin.gf2exiliumbbs.paging.source.SignInHistoryPagingSource
 import kot.gin.retrofit.response.task.ScoreLog
+import kot.gin.retrofit.response.task.SignInHistory
 import kot.gin.retrofit.response.task.TaskInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -40,6 +42,16 @@ class TaskViewModel : ViewModel() {
         )
     ) {
         ScoreLogPagingSource()
+    }.flow.cachedIn(viewModelScope)
+
+    // 签到领取记录分页数据 (游标分页)
+    val signInHistoryFlow: Flow<PagingData<SignInHistory.Item>> = Pager(
+        config = PagingConfig(
+            pageSize = 20,
+            enablePlaceholders = false
+        )
+    ) {
+        SignInHistoryPagingSource()
     }.flow.cachedIn(viewModelScope)
 
     init {

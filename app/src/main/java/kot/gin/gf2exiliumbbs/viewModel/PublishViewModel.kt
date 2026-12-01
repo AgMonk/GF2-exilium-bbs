@@ -528,11 +528,11 @@ class PublishViewModel : ViewModel() {
                     draftId = draftId,
                     title = title,
                     content = content,
-                    pictureList = pictureList,
+                    pictures = pictureList,
                     themeInfo = themeInfo,
                     declare = declare,
                     vote = voteInfo,
-                    hasAi = hasAi,
+                    aiContent = hasAi,
                 )
             ).awaitSuspend()
 

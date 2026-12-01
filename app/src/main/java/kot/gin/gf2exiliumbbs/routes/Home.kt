@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.rounded.DateRange
@@ -40,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -163,6 +165,8 @@ private fun DrawerContent(onNav: (Route) -> Unit) {
     val account by accountViewModel.account.observeAsState()
     // 当前用户详情
     val user by accountViewModel.userDetail.observeAsState()
+    // 用户反馈弹窗
+    var feedbackVisible by remember { mutableStateOf(false) }
 
     ModalDrawerSheet(modifier = Modifier.requiredWidth(240.dp), content = {
         // 纵向排列
@@ -230,6 +234,17 @@ private fun DrawerContent(onNav: (Route) -> Unit) {
             }, label = { Text("隐私设置") }, selected = false, onClick = {
                 onNav(Route.PrivacySettings)
             })
+            NavigationDrawerItem(icon = {
+                Icon(
+                    imageVector = Icons.Filled.Feedback, contentDescription = "用户反馈"
+                )
+            }, label = { Text("用户反馈") }, selected = false, onClick = {
+                feedbackVisible = true
+            })
+        }
+        // 用户反馈弹窗
+        if (feedbackVisible) {
+            FeedbackDialog(onDismiss = { feedbackVisible = false })
         }
     })
 }
