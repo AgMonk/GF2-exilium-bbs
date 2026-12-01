@@ -279,6 +279,24 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
     }
 }
 
+/**
+ * AI生成内容标签文案 (has_ai: 0=无,1=声明,2=疑似,3=判定)
+ */
+@Composable
+private fun AiTagText(text: String) {
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text,
+            color = MaterialTheme.colorScheme.tertiary,
+            fontSize = 12.sp,
+            modifier = Modifier.graphicsLayer { alpha = 0.7f }
+        )
+    }
+}
+
 @Composable
 private fun DetailCard(
     info: TopicDetail,
@@ -355,16 +373,11 @@ private fun DetailCard(
         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             Text(info.declare.description, modifier = Modifier.graphicsLayer { alpha = 0.4f })
         }
-        // AI生成内容标签
-        if (info.hasAi) {
-            Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    "🤖 包含AI生成内容",
-                    color = MaterialTheme.colorScheme.tertiary,
-                    fontSize = 12.sp,
-                    modifier = Modifier.graphicsLayer { alpha = 0.7f }
-                )
-            }
+        // AI生成内容标签 (0=无,1=声明,2=疑似,3=判定)
+        when (info.hasAi) {
+            1 -> AiTagText("🤖 包含AI生成内容")
+            2 -> AiTagText("🤖 疑似包含AI生成内容")
+            3 -> AiTagText("🤖 判定为AI生成内容")
         }
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) { // 所属版面
             Text(info.categoryName, modifier = Modifier.clickable { onNav(Route.Category(info.categoryId)) })
