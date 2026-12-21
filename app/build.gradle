@@ -29,7 +29,7 @@ android {
         minSdk 26
         targetSdk 36
         versionCode 1
-        versionName "0.2.1"
+        versionName "0.2.2"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -127,7 +127,7 @@ dependencies {
     ksp "androidx.room:room-compiler:2.6.1"
 
     // 论坛API
-    implementation "kot.gin.retrofit:api-gf2bbs-exilium:0.0.1"
+    implementation "kot.gin.retrofit:api-gf2bbs-exilium:0.0.6"
     implementation "kot.gin.retrofit:api-gitee-rest:0.0.1"
 
     // live-data

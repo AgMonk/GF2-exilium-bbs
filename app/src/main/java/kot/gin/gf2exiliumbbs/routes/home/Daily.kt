@@ -1,6 +1,5 @@
 package kot.gin.gf2exiliumbbs.routes.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -296,7 +295,7 @@ private fun SignInGrid(month: SignInMonth?, limited: SignInMonth?) {
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             }
-            signInMonthItems(limited)
+            signInLimitedItems(limited)
         }
     }
 }
@@ -339,130 +338,94 @@ private fun LazyGridScope.signInMonthItems(month: SignInMonth?) {
     // 日期格子
     items(daysInMonth) { index ->
         val day = index + 1
-        // 使用北京时间判断是否为今天
-        val isToday = day == nowBeijing.dayOfMonth && currentMonth == YearMonth.from(nowBeijing)
-
         // 该日奖励与签到/补签状态直接来自服务端
         val reward = month?.days?.firstOrNull { it.day == day }
 
-        SignInDayCell(day = day, reward = reward, isToday = isToday)
+        SignInDayCell(day = day, reward = reward)
     }
 }
 
 /**
- * 签到日历日期格子：展示当日奖励图标与签到/补签状态
+ * 限时签到活动日历：按服务端返回的活动天数顺序 7 列展示（非自然月，不做星期对齐）
+ */
+private fun LazyGridScope.signInLimitedItems(limited: SignInMonth) {
+    val rewards = limited.days.sortedBy { it.day }
+    items(rewards.size) { index ->
+        val reward = rewards[index]
+        SignInDayCell(day = reward.day, reward = reward)
+    }
+}
+
+/**
+ * 签到日历日期格子：展示当日奖励图标与领取状态
+ * 左上角为日期，已领取（已签到/已补签）时显示“已领”；右下角显示奖励数量
  */
 @Composable
 private fun SignInDayCell(
     day: Int,
-    reward: SignInRewardDay?,
-    isToday: Boolean
+    reward: SignInRewardDay?
 ) {
-    val isSigned = reward?.isSigned == true
-    val isRepair = reward?.isRepair == true
+    val isObtained = reward?.isSigned == true || reward?.isRepair == true
 
     Card(
         modifier = Modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(8.dp)),
-        border = if (isToday) {
-            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        } else null
+            .clip(RoundedCornerShape(8.dp))
     ) {
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
-            // 背景图片（无论是否已签到都显示）
+            // 奖励图片（无论是否已领取都完整展示）
             if (reward?.itemPic?.isNotEmpty() == true) {
                 AsyncImage(
                     model = reward.itemPic,
                     contentDescription = reward.itemName,
-                    modifier = Modifier.fillMaxSize(),
-                    alpha = if (isSigned || isRepair) 0.5f else 1.0f // 已签到/补签50%，未签到100%
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 
-            // 半透明遮罩（仅已签到/补签用黑色）
-            if (isSigned || isRepair) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.5f))
+            // 左上角：日期 / 已领
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(4.dp)
+                    .background(
+                        Color.Black.copy(alpha = 0.5f),
+                        RoundedCornerShape(4.dp)
+                    )
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = if (isObtained) "已领" else day.toString(),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = Color.White
+                    )
                 )
             }
 
-            // 内容层
-            if (isSigned || isRepair) {
-                // 已签到/补签：居中显示日期和文字
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    // 日期数字
-                    Text(
-                        text = day.toString(),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = Color.White
-                        )
-                    )
-
-                    // 签到状态文字
-                    Text(
-                        text = if (isRepair) "已补签" else "已签到",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
+            // 奖励数量（右下角，带小遮罩，>=1000 显示 x1k 缩写）
+            if (reward != null && reward.itemCount > 0) {
+                val countText = if (reward.itemCount >= 1000) {
+                    "x${reward.itemCount / 1000}k"
+                } else {
+                    "x${reward.itemCount}"
                 }
-            } else {
-                // 未签到：左上角显示日期，右下角显示奖励数量
-
-                // 日期数字（左上角，带小遮罩）
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopStart)
+                        .align(Alignment.BottomEnd)
                         .padding(4.dp)
                         .background(
-                            Color.Black.copy(alpha = 0.5f),
+                            Color.Black.copy(alpha = 0.6f),
                             RoundedCornerShape(4.dp)
                         )
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
                 ) {
                     Text(
-                        text = day.toString(),
+                        text = countText,
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = Color.White
                         )
                     )
-                }
-
-                // 奖励数量（右下角，带小遮罩，>=1000 显示 x1k 缩写）
-                if (reward != null && reward.itemCount > 0) {
-                    val countText = if (reward.itemCount >= 1000) {
-                        "x${reward.itemCount / 1000}k"
-                    } else {
-                        "x${reward.itemCount}"
-                    }
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(4.dp)
-                            .background(
-                                Color.Black.copy(alpha = 0.6f),
-                                RoundedCornerShape(4.dp)
-                            )
-                            .padding(horizontal = 4.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = countText,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = Color.White
-                            )
-                        )
-                    }
                 }
             }
         }

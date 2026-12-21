@@ -316,7 +316,7 @@ private fun DetailCard(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isLike by remember { mutableStateOf(info.isLike) }
-    var likeNum by remember { mutableIntStateOf(info.likeNum) }
+    var likeNum by remember { mutableStateOf(info.likeNum) }
     var isDislike by remember { mutableStateOf(info.isBad) }
     var dislikeNum by remember { mutableIntStateOf(info.badNum) }
     val accountViewModel: AccountViewModel = viewModel()
@@ -330,8 +330,13 @@ private fun DetailCard(
 
     // 最近赞过的用户列表
     var likeUsers by remember { mutableStateOf<List<TopicLikeUser>>(emptyList()) }
+    // 点赞数可能是“x.x万”文本，仅当可解析为纯数字时才本地增减，否则保持服务端文本
+    fun adjustLikeNum(delta: Int) {
+        val n = likeNum.toIntOrNull()
+        likeNum = if (n != null) (n + delta).toString() else likeNum
+    }
     LaunchedEffect(info.topicId) {
-        if (info.likeNum > 0) {
+        if (info.likeNum.isNotBlank() && info.likeNum != "0") {
             try {
                 likeUsers = Repo.get().topicApi.likes(
                     TopicLikesForm(topicId = info.topicId, pageNum = 1, pageSize = 15)
@@ -441,10 +446,10 @@ private fun DetailCard(
                         try {
                             TopicOps.like(info.topicId)
                             if (isLike) {
-                                likeNum--
+                                adjustLikeNum(-1)
                                 toast("取消成功")
                             } else {
-                                likeNum++
+                                adjustLikeNum(1)
                                 toast("点赞成功")
                             }
                             isLike = !isLike // 赞踩联动
@@ -468,7 +473,7 @@ private fun DetailCard(
                         Icon(painterResource(R.drawable.ic_thumb_up_off_alt_24), contentDescription = "未赞")
                     }
                     Spacer(Modifier.width(2.dp))
-                    Text(likeNum.toString())
+                    Text(likeNum)
                 } // 点踩按钮
                 Row(Modifier.clickable {
                     scope.launch {
@@ -484,7 +489,7 @@ private fun DetailCard(
                             isDislike = !isDislike // 赞踩联动
                             if (isLike && isDislike) {
                                 isLike = false
-                                likeNum--
+                                adjustLikeNum(-1)
                             }
                         } catch (e: Exception) {
                             if (e is GF2Exception) {

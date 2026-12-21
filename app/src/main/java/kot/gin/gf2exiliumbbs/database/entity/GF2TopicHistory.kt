@@ -14,7 +14,7 @@ data class GF2TopicHistory(
     val topicId: Int,
     val title: String = "",
     val commentNum: Int = 0,
-    val likeNum: Int = 0,
+    val likeNum: String = "",
     val userAvatar: String = "",
     val userAvatarFrame: String = "",  // 头像框
     val userNickName: String = "",
