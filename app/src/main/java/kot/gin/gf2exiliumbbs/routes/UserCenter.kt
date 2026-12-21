@@ -68,6 +68,7 @@ import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.utils.copyText
 import kot.gin.gf2exiliumbbs.viewModel.UserCenterViewModel
 import kot.gin.retrofit.enums.ComplaintUserReason
+import kot.gin.retrofit.parameter.user.ComplaintUserForm
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.parameter.user.BlockUserForm
 import kot.gin.retrofit.parameter.user.UserDetailForm
@@ -228,7 +229,8 @@ fun UserCenterRoute(route: Route.UserCenter, onNav: (Route) -> Unit) {
                                     .clickable {
                                         scope.launch {
                                             try {
-                                                Repo.get().userApi.complaint(reason).awaitSuspend()
+                                                val uid = userDetail?.uid ?: return@launch
+                                                Repo.get().userApi.complaint(ComplaintUserForm(uid, reason)).awaitSuspend()
                                                 toast("举报已提交")
                                                 dialogComplaintVisible = false
                                             } catch (e: Exception) {

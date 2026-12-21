@@ -70,6 +70,11 @@ class ProfileViewModel : ViewModel() {
      */
     val selectedAvatarFrame = MutableLiveData("")
 
+    /**
+     * 表单数据 - 选中的头像框ID（0 表示不带头像框）
+     */
+    val selectedAvatarFrameId = MutableLiveData(0)
+
     init {
         dLog("ProfileViewModel 初始化", TAG)
         loadUserProfile()
@@ -93,6 +98,7 @@ class ProfileViewModel : ViewModel() {
                     signature.postValue(user.signature)
                     selectedAvatar.postValue(user.avatar)
                     selectedAvatarFrame.postValue(user.avatarFrame)
+                    selectedAvatarFrameId.postValue(user.avatarFrameId)
                 }
 
                 dLog("获取用户资料成功", TAG)
@@ -145,7 +151,7 @@ class ProfileViewModel : ViewModel() {
         val nick = nickName.value?.trim() ?: ""
         val sign = signature.value?.trim() ?: ""
         val avatar = selectedAvatar.value ?: ""
-        val avatarFrame = selectedAvatarFrame.value ?: ""
+        val avatarFrameId = selectedAvatarFrameId.value ?: 0
 
         // 验证昵称
         if (nick.isEmpty()) {
@@ -164,7 +170,7 @@ class ProfileViewModel : ViewModel() {
             try {
                 val form = UserModifyForm(
                     avatar = avatar,
-                    avatarFrame = avatarFrame,
+                    avatarFrame = avatarFrameId,
                     nickName = nick,
                     signature = sign
                 )
@@ -196,10 +202,12 @@ class ProfileViewModel : ViewModel() {
     /**
      * 选择头像框
      * @param avatarFrameUrl 头像框URL
+     * @param avatarFrameId 头像框ID，0 表示不带头像框
      */
-    fun selectAvatarFrame(avatarFrameUrl: String) {
+    fun selectAvatarFrame(avatarFrameUrl: String, avatarFrameId: Int = 0) {
         selectedAvatarFrame.postValue(avatarFrameUrl)
-        dLog("选择头像框: $avatarFrameUrl", TAG)
+        selectedAvatarFrameId.postValue(avatarFrameId)
+        dLog("选择头像框: $avatarFrameId $avatarFrameUrl", TAG)
     }
 
     /**

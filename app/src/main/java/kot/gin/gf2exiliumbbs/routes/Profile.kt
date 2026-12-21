@@ -72,6 +72,7 @@ fun ProfileRoute(onNav: (Route) -> Unit) {
     val signature by viewModel.signature.observeAsState("")
     val selectedAvatar by viewModel.selectedAvatar.observeAsState("")
     val selectedAvatarFrame by viewModel.selectedAvatarFrame.observeAsState("")
+    val selectedAvatarFrameId by viewModel.selectedAvatarFrameId.observeAsState(0)
 
     // 头像选择对话框状态
     var showAvatarPicker by remember { mutableStateOf(false) }
@@ -327,9 +328,9 @@ fun ProfileRoute(onNav: (Route) -> Unit) {
                         items(avatarFrameList) { frame ->
                             AvatarFrameItem(
                                 frame = frame,
-                                isSelected = frame.imgAddr == selectedAvatarFrame,
+                                isSelected = frame.id == selectedAvatarFrameId,
                                 onClick = {
-                                    viewModel.selectAvatarFrame(frame.imgAddr)
+                                    viewModel.selectAvatarFrame(frame.imgAddr, frame.id)
                                     showAvatarFramePicker = false
                                 }
                             )
