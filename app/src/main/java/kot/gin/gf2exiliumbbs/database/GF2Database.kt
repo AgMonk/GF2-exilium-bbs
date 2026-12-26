@@ -41,7 +41,7 @@ import kot.gin.gf2exiliumbbs.database.entity.GF2TopicHistory
 import kot.gin.gf2exiliumbbs.database.entity.ReplyDraft
 
 @Database(
-    version = 4,
+    version = 5,
     entities = [GF2Account::class, EmojiItemE::class, EmojiGroupE::class,
         CustomEmojiGroupE::class, CustomEmojiItemE::class,
         EmojiUsageHistory::class, FavoriteImage::class, GF2AppRelease::class, GF2TopicCategory::class,

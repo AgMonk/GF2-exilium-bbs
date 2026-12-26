@@ -438,8 +438,8 @@ private fun UserInfoHeader(userDetail: UserDetail, onNav: (Route) -> Unit) {
             StatItem(label = "属地", value = userDetail.ipLocation)
             StatItem(label = "等级", value = userDetail.level.toString())
             StatItem(label = "获赞", value = userDetail.likes)
-            StatItem(label = "粉丝", value = userDetail.fans.toString())
-            StatItem(label = "关注", value = userDetail.follows.toString())
+            StatItem(label = "粉丝", value = userDetail.fans)
+            StatItem(label = "关注", value = userDetail.follows)
         }
         // 关注按钮 - 仅在其他人的用户中心显示
         if (!isCurrentUser) {

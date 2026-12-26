@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +41,8 @@ import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.utils.CommentOps
 import kot.gin.gf2exiliumbbs.utils.HtmlText
+import kot.gin.gf2exiliumbbs.utils.adjustCountText
+import kot.gin.gf2exiliumbbs.utils.countTextGreaterThan
 import kot.gin.retrofit.enums.ComplaintReason
 import kot.gin.retrofit.exception.GF2Exception
 import kot.gin.retrofit.response.comment.CommentInfo
@@ -71,9 +72,9 @@ fun CommentCard(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isLike by remember { mutableStateOf(info.isLike) }
-    var likeNum by remember { mutableIntStateOf(info.likeNum) }
+    var likeNum by remember { mutableStateOf(info.likeNum) }
     var isDislike by remember { mutableStateOf(info.isDislike) }
-    var dislikeNum by remember { mutableIntStateOf(info.dislikeNum) }
+    var dislikeNum by remember { mutableStateOf(info.dislikeNum) }
     var dialogDeleteVisible by remember { mutableStateOf(false) }
     var dialogComplaintVisible by remember { mutableStateOf(false) }
     var showFullCreateTime by remember { mutableStateOf(false) }
@@ -159,7 +160,7 @@ fun CommentCard(
                             .maxByOrNull { it.createDateTime!! }?.createDateTime?.also {
                             SimpleDateTime(it)
                         }
-                        if (info.replyNum > 2) Text("共计 ${info.replyNum} 个回复")
+                        if (countTextGreaterThan(info.replyNum, 2)) Text("共计 ${info.replyNum} 个回复")
                     }
                 }
             }
@@ -190,9 +191,9 @@ fun CommentCard(
                     )
                 }) {
                     Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "回复数")
-                    if (info.replyNum > 0) {
+                    if (countTextGreaterThan(info.replyNum, 0)) {
                         Spacer(Modifier.width(2.dp))
-                        Text(info.replyNum.toString())
+                        Text(info.replyNum)
                     }
                 }
                 Row(Modifier.clickable {
@@ -200,12 +201,12 @@ fun CommentCard(
                         try {
                             CommentOps.like(topicId, info.commentId)
                             if (isLike) {
-                                likeNum--
-                                info.likeNum--
+                                likeNum = adjustCountText(likeNum, -1)
+                                info.likeNum = adjustCountText(info.likeNum, -1)
                                 toast("取消成功")
                             } else {
-                                likeNum++
-                                info.likeNum++
+                                likeNum = adjustCountText(likeNum, 1)
+                                info.likeNum = adjustCountText(info.likeNum, 1)
                                 toast("点赞成功")
                             }
                             isLike = !isLike
@@ -214,7 +215,8 @@ fun CommentCard(
                             // 赞踩联动
                             if (isLike && isDislike) {
                                 isDislike = false
-                                dislikeNum--
+                                dislikeNum = adjustCountText(dislikeNum, -1)
+                                info.dislikeNum = adjustCountText(info.dislikeNum, -1)
                             }
                         } catch (e: Exception) {
                             if (e is GF2Exception) {
@@ -232,19 +234,19 @@ fun CommentCard(
                         Icon(painterResource(R.drawable.ic_thumb_up_off_alt_24), contentDescription = "未赞")
                     }
                     Spacer(Modifier.width(2.dp))
-                    Text(likeNum.toString())
+                    Text(likeNum)
                 }
                 Row(Modifier.clickable {
                     scope.launch {
                         try {
                             CommentOps.dislike(topicId, info.commentId)
                             if (isDislike) {
-                                dislikeNum--
-                                info.dislikeNum--
+                                dislikeNum = adjustCountText(dislikeNum, -1)
+                                info.dislikeNum = adjustCountText(info.dislikeNum, -1)
                                 toast("取消成功")
                             } else {
-                                dislikeNum++
-                                info.dislikeNum++
+                                dislikeNum = adjustCountText(dislikeNum, 1)
+                                info.dislikeNum = adjustCountText(info.dislikeNum, 1)
                                 toast("点踩成功")
                             }
                             isDislike = !isDislike
@@ -252,7 +254,8 @@ fun CommentCard(
                             // 赞踩联动
                             if (isLike && isDislike) {
                                 isLike = false
-                                likeNum--
+                                likeNum = adjustCountText(likeNum, -1)
+                                info.likeNum = adjustCountText(info.likeNum, -1)
                             }
                         } catch (e: Exception) {
                             if (e is GF2Exception) {
@@ -270,7 +273,7 @@ fun CommentCard(
                         Icon(painterResource(R.drawable.ic_thumb_down_off_alt_24), contentDescription = "未踩")
                     }
                     Spacer(Modifier.width(2.dp))
-                    Text(dislikeNum.toString())
+                    Text(dislikeNum)
                 }
             }
         }

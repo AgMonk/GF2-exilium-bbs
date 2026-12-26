@@ -26,7 +26,7 @@ class CommentPagingSource(
             result.add(res)
             result.addAll(res.commentReply)
             res.commentReply = listOf()
-            res.replyNum = 0
+            res.replyNum = "0"
 
             return LoadResult.Page(
                 data = result,

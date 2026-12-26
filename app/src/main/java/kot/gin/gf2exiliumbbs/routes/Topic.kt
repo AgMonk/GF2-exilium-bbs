@@ -92,6 +92,7 @@ import kot.gin.gf2exiliumbbs.enums.PublishType
 import kot.gin.gf2exiliumbbs.network.Repo
 import kot.gin.gf2exiliumbbs.utils.HtmlText
 import kot.gin.gf2exiliumbbs.utils.TopicOps
+import kot.gin.gf2exiliumbbs.utils.adjustCountText
 import kot.gin.gf2exiliumbbs.viewModel.AccountViewModel
 import kot.gin.gf2exiliumbbs.viewModel.RefreshViewModel
 import kot.gin.gf2exiliumbbs.viewModel.TopicViewModel
@@ -160,7 +161,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
     val selfAuthor = account?.uid == topicDetail?.userId
     // 是否已收藏
     var isFavor by remember(topicDetail) { mutableStateOf(topicDetail?.isFavor ?: false) }
-    var favorNum by remember(topicDetail) { mutableIntStateOf(topicDetail?.favorNum ?: 0) }
+    var favorNum by remember(topicDetail) { mutableStateOf(topicDetail?.favorNum ?: "") }
 
     // 当主楼信息加载成功后，记录浏览历史
     LaunchedEffect(topicDetail) {
@@ -173,6 +174,7 @@ fun TopicRoute(route: Route.Topic, onNav: (Route) -> Unit) {
         coroutineScope.launch {
             try {
                 TopicOps.favor(route.topicId)
+                favorNum = adjustCountText(favorNum, if (isFavor) -1 else 1)
                 isFavor = !isFavor
                 toast(if (isFavor) "已收藏" else "已取消收藏")
             } catch (e: Exception) {
@@ -310,7 +312,7 @@ private fun DetailCard(
     onNav: (Route) -> Unit,
     isFavor: Boolean,
     toggleFavor: () -> Job,
-    favorNum: Int,
+    favorNum: String,
     onRefresh: () -> Unit
 ) {
     val context = LocalContext.current
@@ -318,7 +320,7 @@ private fun DetailCard(
     var isLike by remember { mutableStateOf(info.isLike) }
     var likeNum by remember { mutableStateOf(info.likeNum) }
     var isDislike by remember { mutableStateOf(info.isBad) }
-    var dislikeNum by remember { mutableIntStateOf(info.badNum) }
+    var dislikeNum by remember { mutableStateOf(info.badNum) }
     val accountViewModel: AccountViewModel = viewModel()
     val account by accountViewModel.account.observeAsState()
     var dialogDeleteVisible by remember { mutableStateOf(false) }
@@ -332,8 +334,7 @@ private fun DetailCard(
     var likeUsers by remember { mutableStateOf<List<TopicLikeUser>>(emptyList()) }
     // 点赞数可能是“x.x万”文本，仅当可解析为纯数字时才本地增减，否则保持服务端文本
     fun adjustLikeNum(delta: Int) {
-        val n = likeNum.toIntOrNull()
-        likeNum = if (n != null) (n + delta).toString() else likeNum
+        likeNum = adjustCountText(likeNum, delta)
     }
     LaunchedEffect(info.topicId) {
         if (info.likeNum.isNotBlank() && info.likeNum != "0") {
@@ -430,7 +431,7 @@ private fun DetailCard(
                 Row {
                     Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "回复数")
                     Spacer(Modifier.width(2.dp))
-                    Text(info.commentNum.toString())
+                    Text(info.commentNum)
                 } // 收藏按钮
                 Row(Modifier.clickable { toggleFavor() }) {
                     if (isFavor) {
@@ -439,7 +440,7 @@ private fun DetailCard(
                         Icon(Icons.Filled.StarBorder, contentDescription = "未收藏")
                     }
                     Spacer(Modifier.width(2.dp))
-                    Text(favorNum.toString())
+                    Text(favorNum)
                 } // 点赞按钮
                 Row(Modifier.clickable {
                     scope.launch {
@@ -455,7 +456,7 @@ private fun DetailCard(
                             isLike = !isLike // 赞踩联动
                             if (isLike && isDislike) {
                                 isDislike = false
-                                dislikeNum--
+                                dislikeNum = adjustCountText(dislikeNum, -1)
                             }
                         } catch (e: Exception) {
                             if (e is GF2Exception) {
@@ -480,10 +481,10 @@ private fun DetailCard(
                         try {
                             TopicOps.dislike(info.topicId)
                             if (isDislike) {
-                                dislikeNum--
+                                dislikeNum = adjustCountText(dislikeNum, -1)
                                 toast("取消成功")
                             } else {
-                                dislikeNum++
+                                dislikeNum = adjustCountText(dislikeNum, 1)
                                 toast("点踩成功")
                             }
                             isDislike = !isDislike // 赞踩联动
@@ -507,7 +508,7 @@ private fun DetailCard(
                         Icon(painterResource(R.drawable.ic_thumb_down_off_alt_24), contentDescription = "未踩")
                     }
                     Spacer(Modifier.width(2.dp))
-                    Text(dislikeNum.toString())
+                    Text(dislikeNum)
                 }
 
             }
