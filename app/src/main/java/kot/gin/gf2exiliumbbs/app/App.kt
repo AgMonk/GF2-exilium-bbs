@@ -40,6 +40,7 @@ import kotlin.coroutines.resumeWithException
 
 class App : Application(), SingletonImageLoader.Factory {
     lateinit var versionName: String
+    var versionCode: Long = 0L
     lateinit var database: GF2Database
     lateinit var emojiImageLoader: ImageLoader
 
@@ -87,7 +88,14 @@ class App : Application(), SingletonImageLoader.Factory {
                 .build()
 
         // 获取当前应用版本
-        this.versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        val packageInfo = packageManager.getPackageInfo(packageName, 0)
+        this.versionName = packageInfo.versionName ?: ""
+        this.versionCode = if (android.os.Build.VERSION.SDK_INT >= 28) {
+            packageInfo.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            packageInfo.versionCode.toLong()
+        }
 
         dLog("当前应用版本: $versionName")
 

@@ -28,7 +28,7 @@
             - ✅默认排序方式: 主题、回复
             - ✅图片显示策略: 决定镇楼图和正文图何时显示以及何时显示原图
         - ✅表情包管理
-        - ✅版本更新（启动时自动检查）
+        - ✅版本更新（GitHub Releases 正式/开发双通道，代理下载，启动时静默检查）
 - ✅攻略主题列表
 - 版面主题列表
     - ✅选择排序方式
@@ -90,6 +90,12 @@
     - ✅发表回复时的草稿
     - ✅自定义表情包: 允许用户自己创建表情包分组，并向其中上传表情包图片，自定义分组可以在发帖界面调用
     - ~~横屏适配~~
+
+#### 版本发布
+
+- 发布源：GitHub Releases（`AgMonk/GF2-exilium-bbs`），正式版 tag 形如 `v0.2.3`，开发版 tag 形如 `android-dev-20261227-120000`
+- 自动构建：推送对应 tag 或手动触发 `.github/workflows/android-release.yml`，自动运行单测、构建正式 APK 并上传到 GitHub Release
+- 详细说明与首次配置：见 [`plan/GitHub Actions 发布计划.md`](plan/GitHub%20Actions%20发布计划.md)
 
 #### TODO
 

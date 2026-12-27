@@ -29,6 +29,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kot.gin.gf2exiliumbbs.composable.LoadingSop
 import kot.gin.gf2exiliumbbs.routes.AccountRoute
+import kot.gin.gf2exiliumbbs.routes.AppReleaseRoute
 import kot.gin.gf2exiliumbbs.routes.CategoryRoute
 import kot.gin.gf2exiliumbbs.routes.CommentRoute
 import kot.gin.gf2exiliumbbs.routes.GameDataRoute
@@ -114,6 +115,7 @@ class MainActivity : ComponentActivity() {
                         entry<Route.LoginByBrowser> { LoginByBrowserRoute(route = it, onBack = { onBack(it) }) }
                         entry<Route.LoginByCode> { LoginByCodeRoute(route = it, onBack = { onBack(it) }, onNav = onNav) }
                         entry<Route.Message> { MessageRoute(onNav = onNav) }
+                        entry<Route.AppRelease> { AppReleaseRoute(onBack = { onBack(it) }) }
                         entry<Route.Topic> { TopicRoute(it, onNav = onNav) }
                         entry<Route.Comment> { CommentRoute(it, onNav = onNav) }
                         entry<Route.Category> { CategoryRoute(it, onNav = onNav) }

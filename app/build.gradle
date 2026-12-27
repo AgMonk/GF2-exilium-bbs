@@ -11,6 +11,14 @@ plugins {
 //引入密码文件
 def props = new Properties()
 props.load(new FileInputStream(rootProject.file("/jks/props.properties")))
+// 签名文件路径兼容本地与 CI：优先按原路径查找，不存在则按仓库根目录相对路径解析（如 /jks/debug.jks -> <repo>/jks/debug.jks）
+def signingFile = { String key ->
+    def raw = props.getProperty(key)?.trim()
+    if (!raw) throw new GradleException("缺少签名配置: ${key}")
+    def direct = new File(raw)
+    if (direct.isAbsolute() && direct.exists()) return direct
+    return rootProject.file(raw.replaceFirst('^/+', ''))
+}
 // 按照指定格式生成打包时间
 static def packageTime() {
     return new SimpleDateFormat("yyyy-MM-dd_HHmmss").format(new Date())
@@ -42,7 +50,7 @@ android {
     signingConfigs {
         // 开发证书
         debug {
-            storeFile rootProject.file(props['DEBUG_FILE'])
+            storeFile signingFile('DEBUG_FILE')
             keyAlias props['DEBUG_KEY_ALIAS']
             storePassword props['DEBUG_STORE_PASSWORD']
             keyPassword props['DEBUG_KEY_PASSWORD']
@@ -51,7 +59,7 @@ android {
             v2SigningEnabled true
         }
         release {
-            storeFile rootProject.file(props['RELEASE_FILE'])
+            storeFile signingFile('RELEASE_FILE')
             keyAlias props['RELEASE_KEY_ALIAS']
             storePassword props['RELEASE_STORE_PASSWORD']
             keyPassword props['RELEASE_KEY_PASSWORD']
@@ -129,6 +137,9 @@ dependencies {
     // 论坛API
     implementation "kot.gin.retrofit:api-gf2bbs-exilium:0.0.8"
     implementation "kot.gin.retrofit:api-gitee-rest:0.0.1"
+
+    // JSON 序列化（GitHub Releases 解析）
+    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1"
 
     // live-data
     implementation "androidx.compose.runtime:runtime-livedata"

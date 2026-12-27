@@ -79,6 +79,7 @@ import kot.gin.gf2exiliumbbs.database.entity.EmojiGroupE
 import kot.gin.gf2exiliumbbs.database.entity.GF2AppRelease
 import kot.gin.gf2exiliumbbs.enums.ImageStrategy
 import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
+import kot.gin.gf2exiliumbbs.routes.AppReleaseContent
 import kot.gin.gf2exiliumbbs.routes.Route
 import kot.gin.gf2exiliumbbs.utils.copyText
 import kot.gin.gf2exiliumbbs.utils.downloadManager
@@ -412,63 +413,7 @@ private fun CacheSizeDialog(
 
 @Composable
 private fun Release(onNav: (Route) -> Unit) {
-    val viewModel = viewModel<ReleaseViewModel>()
-    val releaseList by viewModel.releaseList.observeAsState(emptyList())
-    var dialogVisible by remember { mutableStateOf(false) }
-    var selectedRelease by remember { mutableStateOf<GF2AppRelease?>(null) }
-
-    LazyColumn(
-        modifier = Modifier.padding(4.dp)
-    ) {
-        items(releaseList.size) { index ->
-            val info = releaseList[index]
-            ZebraBox(
-                index, modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        if (info.url.isNotEmpty()) {
-                            selectedRelease = info
-                            dialogVisible = true
-                        } else {
-                            App.toast("该版本无APK可下载")
-                        }
-                    }) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(info.tagName)
-                    Text(info.body)
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text(SIMPLE_DATE_TIME_FORMATTER.format(info.createdAt))
-                        if (info.preRelease) Text("[预览版]")
-                    }
-                }
-            }
-        }
-    }
-
-    if (dialogVisible) {
-        Dialog(onDismissRequest = { dialogVisible = false }) {
-            Card {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(8.dp)) {
-                    Text("版本: ${selectedRelease?.tagName}", fontSize = 22.sp)
-                    if (selectedRelease?.url?.isNotEmpty() == true) {
-                        Box(
-                            Modifier
-                                .border(
-                                    4.dp, MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(8.dp)
-                                )
-                                .clickable {
-                                    dialogVisible = false // 下载APK
-                                    App.INSTANCE.downloadManager.enqueue(selectedRelease!!.url, dir = "gf2exiliumbbs/apk")
-                                    App.toast("开始下载: ${selectedRelease!!.filename}")
-                                }) {
-                            Text(selectedRelease!!.filename, fontSize = 18.sp, modifier = Modifier.padding(16.dp))
-                        }
-                    }
-                }
-
-            }
-        }
-    }
+    AppReleaseContent(modifier = Modifier.padding(4.dp))
 }
 
 // ========== 自定义表情包分组管理 ==========

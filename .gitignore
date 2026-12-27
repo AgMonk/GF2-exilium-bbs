@@ -16,3 +16,6 @@ local.properties
 /.idea/
 /jks
 /.trae/documents
+/.kotlin/
+/.opencode/
+/build-*.log

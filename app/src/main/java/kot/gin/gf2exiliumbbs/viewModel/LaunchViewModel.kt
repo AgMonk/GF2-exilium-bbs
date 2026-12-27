@@ -70,7 +70,6 @@ class LaunchViewModel : ViewModel() {
         viewModelScope.launch {
             tokenCheck()
             emojiUpdate()
-            releaseCheck()
             customEmojiSubscribeUpdate()
 
             addLog("APP启动完成...")
@@ -179,101 +178,6 @@ class LaunchViewModel : ViewModel() {
         }
     }
 
-
-    /**
-     * 检查版本更新
-     */
-    private suspend fun releaseCheck() {
-        val thisVersion = App.INSTANCE.versionName
-        addLog("APP当前版本: $thisVersion")
-
-        try {
-            // 直接查询全表，按更新时间降序取第一条记录
-            val dao = App.INSTANCE.database.gf2AppReleaseDao()
-            val latestRelease = dao.getLatest()
-
-            if (latestRelease != null) {
-                // 使用第一条记录的更新时间
-                val updateTime = latestRelease.updateTime
-                val now = ZonedDateTime.now()
-                val hoursSinceUpdate = Duration.between(updateTime, now).toHours()
-
-                addLog("距离上次更新已过 $hoursSinceUpdate 小时")
-
-                // 如果超过4小时，才执行网络请求
-                if (hoursSinceUpdate >= 4) {
-                    addLog("超过4小时，开始检查版本更新...")
-                    fetchAndUpdateReleases()
-                } else {
-                    addLog("未超过4小时，使用缓存数据")
-                }
-            } else {
-                // 数据库中没有数据，首次获取
-                addLog("数据库中无版本信息，开始检查版本更新...")
-                fetchAndUpdateReleases()
-            }
-
-            // 检查是否有新版本
-            checkForNewVersion(thisVersion)
-        } catch (e: Exception) {
-            addLog("版本检查异常: ${e.message}")
-            e.printStackTrace()
-        }
-    }
-
-    /**
-     * 从网络获取版本信息并更新数据库
-     */
-    private suspend fun fetchAndUpdateReleases() {
-        try {
-            val releases = ReleaseViewModel.fetchReleases()
-            if (releases.isNullOrEmpty()) {
-                addLog("未获取到版本列表...")
-                return
-            }
-
-            // 转换为实体
-            val entities = releases.map { GF2AppRelease(it) }
-            val dao = App.INSTANCE.database.gf2AppReleaseDao()
-
-            // 清空全表
-            dao.clearAll()
-            addLog("已清空数据库")
-
-            // 插入新数据
-            dao.insertOrUpdateAll(entities)
-            addLog("已插入 ${entities.size} 个版本信息到数据库")
-        } catch (e: Exception) {
-            addLog("获取版本信息失败: ${e.message}")
-            e.printStackTrace()
-        }
-    }
-
-    /**
-     * 检查是否有新版本
-     */
-    private suspend fun checkForNewVersion(thisVersion: String) {
-        try {
-            val dao = App.INSTANCE.database.gf2AppReleaseDao()
-            val latestRelease = dao.getLatest()
-
-            if (latestRelease == null) {
-                addLog("数据库中无版本信息...")
-                return
-            }
-
-            val newVersion = latestRelease.tagName.replace("v", "", true)
-
-            if (thisVersion < newVersion) {
-                addLog("发现新版本: $newVersion", true)
-            } else {
-                addLog("当前版本为最新版本...")
-            }
-        } catch (e: Exception) {
-            addLog("版本比较失败: ${e.message}")
-            e.printStackTrace()
-        }
-    }
 
     /**
      * 检查账号Token有效期, 如果提供了密码且Token临期，自动更新Token

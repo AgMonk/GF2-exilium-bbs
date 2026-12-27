@@ -58,6 +58,12 @@ sealed interface Route : NavKey {
     data object Message : Route
 
     /**
+     * 应用更新
+     */
+    @Serializable
+    data object AppRelease : Route
+
+    /**
      * 主题
      */
     @Serializable

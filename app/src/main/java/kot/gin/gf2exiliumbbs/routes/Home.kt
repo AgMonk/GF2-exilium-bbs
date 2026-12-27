@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +36,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,9 +58,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import kot.gin.gf2exiliumbbs.R
+import kot.gin.gf2exiliumbbs.app.App
 import kot.gin.gf2exiliumbbs.composable.MessageActionButton
 import kot.gin.gf2exiliumbbs.composable.OpenLinkActionButton
 import kot.gin.gf2exiliumbbs.composable.SearchActionButton
+import kot.gin.gf2exiliumbbs.mmkv.MMKVPreference
+import kot.gin.gf2exiliumbbs.release.GithubRelease
+import kot.gin.gf2exiliumbbs.release.RELEASE_STARTUP_CHECK_INTERVAL_MILLIS
+import kot.gin.gf2exiliumbbs.release.ReleaseRepository
 import kot.gin.gf2exiliumbbs.routes.home.Community
 import kot.gin.gf2exiliumbbs.routes.home.Daily
 import kot.gin.gf2exiliumbbs.routes.home.Setting
@@ -96,6 +103,19 @@ fun HomeRoute(onNav: (Route) -> Unit) {
             selectedIndex = page
         }
     }
+    // 启动静默检查新版本：冷启动只查一次，距上次检查 ≥24h 才发请求。
+    // 只查 GitHub 正式版 Release；失败静默（不 toast、不重试），不做下载/安装。
+    var pendingRelease by remember { mutableStateOf<GithubRelease?>(null) }
+    LaunchedEffect(Unit) {
+        if (!MMKVPreference.checkReleaseOnStartup) return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        val last = MMKVPreference.lastReleaseCheckAt
+        if (last > 0 && now - last < RELEASE_STARTUP_CHECK_INTERVAL_MILLIS) return@LaunchedEffect
+        // 先记时刻再请求：断网/超时也算「查过了」，避免每次冷启动都白等超时
+        MMKVPreference.lastReleaseCheckAt = now
+        pendingRelease = ReleaseRepository.checkOnStartup(App.INSTANCE.versionName)
+    }
+
     // 界面
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     ModalNavigationDrawer(
@@ -148,6 +168,35 @@ fun HomeRoute(onNav: (Route) -> Unit) {
                 states[page].content()
             }
         }
+    }
+
+    pendingRelease?.let { release ->
+        AlertDialog(
+            onDismissRequest = { pendingRelease = null },
+            title = { Text("发现新版本") },
+            text = {
+                Text(
+                    buildString {
+                        append(release.tagName.orEmpty())
+                        release.body?.takeIf { it.isNotBlank() }?.let {
+                            append("\n\n")
+                            append(it)
+                        }
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingRelease = null
+                        onNav(Route.AppRelease)
+                    },
+                ) { Text("查看") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRelease = null }) { Text("稍后") }
+            },
+        )
     }
 }
 
