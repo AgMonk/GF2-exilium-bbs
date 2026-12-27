@@ -1,21 +1,40 @@
 pluginManagement {
     repositories {
         mavenLocal()
-        maven { url 'https://maven.aliyun.com/repository/public' }
-        maven { url 'https://maven.aliyun.com/repository/google' }
-        maven { url 'https://maven.aliyun.com/repository/jcenter' }
-        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-        maven { url 'https://maven.aliyun.com/repository/spring-plugin' }
-        maven { url 'https://www.jitpack.io' }
-        google {
-            content {
-                includeGroupByRegex("com\\.android.*")
-                includeGroupByRegex("com\\.google.*")
-                includeGroupByRegex("androidx.*")
+        if (System.getenv("CI") == "true") {
+            // CI（GitHub Actions 位于海外）优先官方仓库，阿里云镜像偶发 502 时放在兜底
+            google {
+                content {
+                    includeGroupByRegex("com\\.android.*")
+                    includeGroupByRegex("com\\.google.*")
+                    includeGroupByRegex("androidx.*")
+                }
             }
+            mavenCentral()
+            gradlePluginPortal()
+            maven { url = uri('https://www.jitpack.io') }
+            maven { url = uri('https://maven.aliyun.com/repository/public') }
+            maven { url = uri('https://maven.aliyun.com/repository/google') }
+            maven { url = uri('https://maven.aliyun.com/repository/jcenter') }
+            maven { url = uri('https://maven.aliyun.com/repository/gradle-plugin') }
+            maven { url = uri('https://maven.aliyun.com/repository/spring-plugin') }
+        } else {
+            maven { url = uri('https://maven.aliyun.com/repository/public') }
+            maven { url = uri('https://maven.aliyun.com/repository/google') }
+            maven { url = uri('https://maven.aliyun.com/repository/jcenter') }
+            maven { url = uri('https://maven.aliyun.com/repository/gradle-plugin') }
+            maven { url = uri('https://maven.aliyun.com/repository/spring-plugin') }
+            maven { url = uri('https://www.jitpack.io') }
+            google {
+                content {
+                    includeGroupByRegex("com\\.android.*")
+                    includeGroupByRegex("com\\.google.*")
+                    includeGroupByRegex("androidx.*")
+                }
+            }
+            mavenCentral()
+            gradlePluginPortal()
         }
-        mavenCentral()
-        gradlePluginPortal()
     }
 }
 plugins {
@@ -25,16 +44,25 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         mavenLocal()
-        //仅顶级build.gradle需配置插件仓库
-        maven { url 'https://maven.aliyun.com/repository/google' }
-        maven { url 'https://maven.aliyun.com/repository/public' }
-        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-        //central和jcenter的聚合仓库
-        maven { url 'https://maven.aliyun.com/repository/jcenter' }
-        maven { url 'https://www.jitpack.io' }
-
-        google()
-        mavenCentral()
+        if (System.getenv("CI") == "true") {
+            google()
+            mavenCentral()
+            maven { url = uri('https://www.jitpack.io') }
+            maven { url = uri('https://maven.aliyun.com/repository/google') }
+            maven { url = uri('https://maven.aliyun.com/repository/public') }
+            maven { url = uri('https://maven.aliyun.com/repository/gradle-plugin') }
+            maven { url = uri('https://maven.aliyun.com/repository/jcenter') }
+        } else {
+            //仅顶级build.gradle需配置插件仓库
+            maven { url = uri('https://maven.aliyun.com/repository/google') }
+            maven { url = uri('https://maven.aliyun.com/repository/public') }
+            maven { url = uri('https://maven.aliyun.com/repository/gradle-plugin') }
+            //central和jcenter的聚合仓库
+            maven { url = uri('https://maven.aliyun.com/repository/jcenter') }
+            maven { url = uri('https://www.jitpack.io') }
+            google()
+            mavenCentral()
+        }
     }
 }
 
