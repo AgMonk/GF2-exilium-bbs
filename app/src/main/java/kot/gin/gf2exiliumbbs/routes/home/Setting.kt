@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.RoomPreferences
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
@@ -97,9 +98,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun Setting(onNav: (Route) -> Unit) { // tabPager
     TabRowPager(
+        scrollable = true,
         tabList = listOf(
             TabInfo("偏好", iconVector = Icons.Filled.RoomPreferences) { Preference(onNav = onNav) },
             TabInfo("更新", iconVector = Icons.Filled.SystemUpdate) { Release(onNav = onNav) },
+            TabInfo("缓存", iconVector = Icons.Filled.Storage) { CacheSettings() },
             TabInfo("表情包", iconVector = Icons.Filled.EmojiEmotions) { Emoji(onNav = onNav) },
             TabInfo("自定义", iconVector = Icons.Filled.EmojiEmotions) { CustomEmoji(onNav = onNav) },
         ),
@@ -228,8 +231,6 @@ private fun EmojiPreviewDialog(
 
 @Composable
 private fun Preference(onNav: (Route) -> Unit) {
-    var imageCacheDialogVisible by remember { mutableStateOf(false) }
-    var emojiCacheDialogVisible by remember { mutableStateOf(false) }
     var autoReadMessage by remember { mutableStateOf(MMKVPreference.autoReadMessage) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -293,29 +294,6 @@ private fun Preference(onNav: (Route) -> Unit) {
 
             Spacer(Modifier.height(12.dp))
 
-            Text("缓存设置", fontSize = 22.sp)
-            HorizontalDivider(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(4.dp))) {
-                    Text(
-                        "图片缓存: ${MMKVPreference.imageCacheSizeMB}MB", modifier = Modifier
-                            .padding(4.dp)
-                            .clickable {
-                                imageCacheDialogVisible = true
-                            })
-                }
-                Box(Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(4.dp))) {
-                    Text(
-                        "表情包缓存: ${MMKVPreference.emojiCacheSizeMB}MB", modifier = Modifier
-                            .padding(4.dp)
-                            .clickable {
-                                emojiCacheDialogVisible = true
-                            })
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
             Text("提醒消息", fontSize = 22.sp)
             HorizontalDivider(Modifier.height(4.dp))
             Row(
@@ -342,70 +320,6 @@ private fun Preference(onNav: (Route) -> Unit) {
                         MMKVPreference.autoReadMessage = it
                     }
                 )
-            }
-        }
-    }
-
-    // 图片缓存大小对话框
-    if (imageCacheDialogVisible) {
-        CacheSizeDialog(
-            title = "图片缓存大小",
-            currentValue = MMKVPreference.imageCacheSizeMB,
-            onDismiss = { imageCacheDialogVisible = false },
-            onConfirm = { newSize ->
-                MMKVPreference.imageCacheSizeMB = newSize
-                App.toast("图片缓存大小已修改，重启后生效")
-            })
-    }
-
-    // 表情包缓存大小对话框
-    if (emojiCacheDialogVisible) {
-        CacheSizeDialog(
-            title = "表情包缓存大小",
-            currentValue = MMKVPreference.emojiCacheSizeMB,
-            onDismiss = { emojiCacheDialogVisible = false },
-            onConfirm = { newSize ->
-                MMKVPreference.emojiCacheSizeMB = newSize
-                App.toast("表情包缓存大小已修改，重启后生效")
-            })
-    }
-}
-
-@Composable
-private fun CacheSizeDialog(
-    title: String, currentValue: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit
-) {
-    var sliderValue by remember { mutableFloatStateOf(currentValue.toFloat()) }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(modifier = Modifier.fillMaxWidth(0.9f)) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(title, fontSize = 20.sp)
-                HorizontalDivider(Modifier.height(8.dp))
-
-                Text("${sliderValue.toInt()} MB", fontSize = 18.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-
-                Slider(
-                    value = sliderValue,
-                    onValueChange = { sliderValue = it },
-                    valueRange = 50f..1000f,
-                    steps = 18, // 50MB steps from 50 to 1000 (1000-50)/50 - 1 = 18 steps
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text("取消")
-                    }
-                    TextButton(onClick = {
-                        onConfirm(sliderValue.toInt())
-                        onDismiss()
-                    }) {
-                        Text("确定")
-                    }
-                }
             }
         }
     }
