@@ -29,8 +29,10 @@
 GitHub Runner 上不存在本机 `D:\work\repo\cvpt_maven_repository` 的本地 Maven 产物，所以工作流在同一 job、构建 App 之前：
 
 1. 从 `https://github.com/AgMonk/retrofit-api.git` 克隆 API 仓库（公开仓库，无需额外凭据；Gitee 同名仓库匿名 clone 会被要求登录，因此 GitHub Actions 使用 GitHub 上的镜像仓库）；
-2. 执行 `./gradlew :api-gf2bbs-exilium:publishToMavenLocal --no-daemon`，把 `0.0.8` 发布到 Runner 的 `~/.m2/repository`；
+2. 执行 `./gradlew :common-jackson:publishToMavenLocal :common-retrofit:publishToMavenLocal :api-gitee-rest:publishToMavenLocal :api-gf2bbs-exilium:publishToMavenLocal --no-daemon`，把 App 依赖的 `api-gf2bbs-exilium:0.0.8`、`api-gitee-rest:0.0.1` 及其传递依赖 `common-retrofit`、`common-jackson` 发布到 Runner 的 `~/.m2/repository`；
 3. App 的 `settings.gradle` 第一顺位仓库是 `mavenLocal()`，随后正常解析依赖。
+
+补充：CI 环境下 `settings.gradle` 只使用 `google()`、`mavenCentral()`、`gradlePluginPortal()`、`JitPack` 官方仓库，不使用阿里云镜像（海外 Runner 访问阿里云偶发 502）；签名配置读取 `jks/props.properties` 使用仓库根目录相对路径，兼容 Windows 本地与 Linux Runner。
 
 本地开发仍通过 `mavenLocal()` 读取 `D:\work\repo\cvpt_maven_repository` 中已发布的 `0.0.8`；推送 API 仓库改动时需同时同步到 Gitee `origin` 和 GitHub `github` 两个远端。
 

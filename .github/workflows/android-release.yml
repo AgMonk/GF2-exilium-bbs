@@ -76,7 +76,7 @@ jobs:
           git clone --depth 1 https://github.com/AgMonk/retrofit-api.git /tmp/retrofit-api
           cd /tmp/retrofit-api
           chmod +x gradlew
-          ./gradlew :api-gf2bbs-exilium:publishToMavenLocal --no-daemon
+          ./gradlew :common-jackson:publishToMavenLocal :common-retrofit:publishToMavenLocal :api-gitee-rest:publishToMavenLocal :api-gf2bbs-exilium:publishToMavenLocal --no-daemon
 
       - name: Make gradlew executable
         if: steps.meta.outputs.valid == 'true'
