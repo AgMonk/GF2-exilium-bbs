@@ -28,9 +28,11 @@
 
 GitHub Runner 上不存在本机 `D:\work\repo\cvpt_maven_repository` 的本地 Maven 产物，所以工作流在同一 job、构建 App 之前：
 
-1. 从 `https://gitee.com/AgMonk/retrofit-api.git` 克隆 API 仓库（公开仓库，无需额外凭据）；
+1. 从 `https://github.com/AgMonk/retrofit-api.git` 克隆 API 仓库（公开仓库，无需额外凭据；Gitee 同名仓库匿名 clone 会被要求登录，因此 GitHub Actions 使用 GitHub 上的镜像仓库）；
 2. 执行 `./gradlew :api-gf2bbs-exilium:publishToMavenLocal --no-daemon`，把 `0.0.8` 发布到 Runner 的 `~/.m2/repository`；
 3. App 的 `settings.gradle` 第一顺位仓库是 `mavenLocal()`，随后正常解析依赖。
+
+本地开发仍通过 `mavenLocal()` 读取 `D:\work\repo\cvpt_maven_repository` 中已发布的 `0.0.8`；推送 API 仓库改动时需同时同步到 Gitee `origin` 和 GitHub `github` 两个远端。
 
 后续可选优化：把 API 包发布到 GitHub Packages 或 Maven Central，改为 `githubPackages` 仓库 + `GITHUB_TOKEN` 拉取，去掉对 Gitee 仓库的构建时依赖。
 

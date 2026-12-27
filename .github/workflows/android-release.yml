@@ -73,7 +73,7 @@ jobs:
         if: steps.meta.outputs.valid == 'true'
         shell: bash
         run: |
-          git clone --depth 1 https://gitee.com/AgMonk/retrofit-api.git /tmp/retrofit-api
+          git clone --depth 1 https://github.com/AgMonk/retrofit-api.git /tmp/retrofit-api
           cd /tmp/retrofit-api
           chmod +x gradlew
           ./gradlew :api-gf2bbs-exilium:publishToMavenLocal --no-daemon
