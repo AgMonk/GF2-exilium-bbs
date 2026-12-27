@@ -78,6 +78,11 @@ jobs:
           chmod +x gradlew
           ./gradlew :api-gf2bbs-exilium:publishToMavenLocal --no-daemon
 
+      - name: Make gradlew executable
+        if: steps.meta.outputs.valid == 'true'
+        shell: bash
+        run: chmod +x gradlew
+
       - name: Prepare signing files
         if: steps.meta.outputs.valid == 'true'
         shell: bash
